@@ -9,7 +9,7 @@ const Persona := preload("res://persona.gd")
 const QUALITY := 2
 const SAVE_PATH := "user://save.cfg"
 # true = tutti i livelli giocabili subito (versione di prova). Metti false per il gioco normale.
-const SBLOCCA_TUTTO := true
+const SBLOCCA_TUTTO := false
 const CAM_POS := Vector3(0, 3.0, 10.0)
 const CAM_TARGET := Vector3(0, 3.3, -8.0)
 const SON_X := 6.0
@@ -498,12 +498,19 @@ func _build_ui() -> void:
 	levels_root.modulate.a = 0.0
 	ui.add_child(levels_root)
 	_label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 214), Vector2(1280, 50), font_bold, 30, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
-	var cw := 204.0
-	var gap := 16.0
-	var x0 := 640.0 - (cw * 5.0 + gap * 4.0) * 0.5
+	# schede in righe da massimo 5, centrate (funziona anche con 10 o piu' livelli)
+	var per_row := 5
+	var rows := int(ceil(float(LEVELS.size()) / float(per_row)))
+	var cw := 190.0
+	var ch := 196.0 if rows == 1 else 150.0
+	var gap := 18.0
+	var top := 290.0 if rows == 1 else 275.0
 	for i in LEVELS.size():
-		_level_card(i, Vector2(x0 + float(i) * (cw + gap), 280), Vector2(cw, 272))
-	var back := _button(levels_root, "INDIETRO", Vector2(640 - 110, 584), Vector2(220, 52), false)
+		var r := i / per_row
+		var in_row := mini(per_row, LEVELS.size() - r * per_row)
+		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
+		_level_card(i, Vector2(x0 + float(i % per_row) * (cw + gap), top + float(r) * (ch + gap)), Vector2(cw, ch))
+	var back := _button(levels_root, "INDIETRO", Vector2(640 - 110, maxf(584.0, top + float(rows) * (ch + gap) + 10.0)), Vector2(220, 52), false)
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
@@ -524,15 +531,49 @@ func _level_card(i: int, pos: Vector2, sz: Vector2) -> void:
 	var locked := i >= unlocked
 	var b := _button(levels_root, "", pos, sz, false)
 	b.disabled = locked
-	_label(b, "%02d" % (i + 1), Vector2(18, 14), Vector2(120, 70), font_bold, 52, ORANGE if not locked else Color(1, 1, 1, 0.25))
-	_label(b, str(data[0]), Vector2(18, 92), Vector2(sz.x - 36, 60), font_bold, 18, Color(1, 1, 1, 0.95 if not locked else 0.35))
-	_label(b, str(data[1]), Vector2(18, 152), Vector2(sz.x - 36, 70), font_reg, 13, Color(1, 1, 1, 0.7 if not locked else 0.25))
-	var badge := "BLOCCATO" if locked else "GIOCA"
-	if not locked and str(data[2]) != "":
-		badge = "GIOCA  ·  " + str(data[2])
-	var bl := _label(b, badge, Vector2(18, sz.y - 42), Vector2(sz.x - 36, 26), font_bold, 14, ORANGE if not locked else Color(1, 1, 1, 0.3))
-	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	if locked:
+		# scheda grigia: si capisce subito che non si puo' giocare
+		b.add_theme_stylebox_override("disabled", _style(Color(0.2, 0.2, 0.22, 0.78), 16, Color(1, 1, 1, 0.08), 1))
+	var small := sz.y < 170.0
+	var num_y := 10.0 if small else 18.0
+	# numero del livello, senza zeri davanti (1, 2, 3 ... 10, 11)
+	var num := _label(b, str(i + 1), Vector2(0, num_y), Vector2(sz.x, 70), font_bold, 46 if small else 58, ORANGE if not locked else Color(0.62, 0.62, 0.64), HORIZONTAL_ALIGNMENT_CENTER)
+	num.autowrap_mode = TextServer.AUTOWRAP_OFF
+	# titolo, centrato e sempre dentro la scheda
+	var tl := _label(b, str(data[0]), Vector2(12, num_y + (56.0 if small else 76.0)), Vector2(sz.x - 24, 46), font_bold, 16, Color(1, 1, 1, 0.95) if not locked else Color(0.6, 0.6, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
+	tl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	tl.clip_text = false
+	if locked:
+		_lock_icon(b, Vector2(sz.x - 30, 14))
+		_label(b, "BLOCCATO", Vector2(0, sz.y - 30), Vector2(sz.x, 22), font_bold, 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 	b.pressed.connect(func(): _start_level(i))
+
+
+# lucchetto disegnato con due rettangoli (non dipende dai caratteri del font)
+func _lock_icon(parent: Control, pos: Vector2) -> void:
+	var col := Color(0.72, 0.72, 0.75)
+	var shackle := Panel.new()
+	var ss := StyleBoxFlat.new()
+	ss.draw_center = false
+	ss.border_color = col
+	ss.set_border_width_all(3)
+	ss.corner_radius_top_left = 7
+	ss.corner_radius_top_right = 7
+	ss.anti_aliasing = true
+	shackle.add_theme_stylebox_override("panel", ss)
+	shackle.position = pos + Vector2(3, 0)
+	shackle.size = Vector2(12, 14)
+	shackle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(shackle)
+	var body := Panel.new()
+	var bs := StyleBoxFlat.new()
+	bs.bg_color = col
+	bs.set_corner_radius_all(3)
+	body.add_theme_stylebox_override("panel", bs)
+	body.position = pos + Vector2(0, 9)
+	body.size = Vector2(18, 13)
+	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(body)
 
 
 func _show_levels() -> void:

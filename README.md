@@ -13,7 +13,8 @@ Serve una scheda video che supporti Vulkan (quasi tutti i PC degli ultimi 8-10 a
 ## Schermata iniziale (home)
 Tramonto in montagna, in 3D: a sinistra la mamma che urla dalla roccia col cucchiaio di legno e il telefono, a destra il figlio in equilibrio su un cavo tra due vette, al telefono. Il cavo si flette sotto il suo peso, le nuvole scorrono e la camera segue un po' il mouse.
 - **GIOCA** apre la scelta dei livelli (schede cliccabili, quelli non ancora sbloccati sono grigi)
-- **Tutti i livelli sbloccati**: in questa versione `const SBLOCCA_TUTTO := true` (in `home3d.gd` e in `main.gd`) rende giocabili subito tutti e 5 i livelli, senza doverli vincere in ordine. In basso a sinistra compare "tutti i livelli sbloccati". Per tornare al gioco normale metti `false` in entrambi i file.
+- **Scelta dei livelli**: ogni scheda mostra solo il numero (1, 2, 3...) e il titolo. Un livello si sblocca vincendo il precedente; quelli ancora chiusi sono grigi, col lucchetto e la scritta BLOCCATO. Le schede vanno su righe da 5, quindi la pagina regge anche 10 o più livelli.
+- **Per provare tutti i livelli subito**: metti `const SBLOCCA_TUTTO := true` in `home3d.gd` e in `main.gd` (ora è `false`, come nel gioco vero).
 - **IMPOSTAZIONI**: volume e luminosità (vedi sotto)
 - **CREDITI**: in arrivo
 - **ESCI** chiude il gioco

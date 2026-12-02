@@ -53,7 +53,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - OGNI NUOVO LIVELLO deve: chiamare `Pausa.start()` quando passa a PLAY, `Pausa.stop()` in `_finish` e in `_exit_tree()`. Timer: usare `get_tree().create_timer(t, false)` (con `false`, altrimenti scattano anche in pausa). Pulsante pausa: di default a (864, 35), a sinistra della barra dell'ansia dell'HUD 3D; nei livelli 2D `main.gd` lo mette a (1196, 2) piu' piccolo.
 
 ## Cose da sapere
-- **Versione con tutti i livelli sbloccati**: `const SBLOCCA_TUTTO := true` in `home3d.gd` e `main.gd` (forza `unlocked = 5` dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
+- **Interruttore per sbloccare tutto** (ora SPENTO, `false`): `const SBLOCCA_TUTTO` in `home3d.gd` e `main.gd` (forza `unlocked = 5` dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
 - Godot importa gli asset al primo avvio: finche' non finisce, l'audio e' muto.
 - Costanti da ritoccare se serve: `QUALITY` (0/1/2) in `cameriere3d.gd` e in `appuntamento3d.gd`.
 - La cartella `tools/` ha un file `.gdignore`: Godot la ignora (script Python e anteprime).
