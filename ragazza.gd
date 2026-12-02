@@ -28,6 +28,15 @@ const AT_MOUTH := Vector3(-0.072, 1.013, 0.21)   # polso quando beve
 const GRIP := Vector3(0.0, 0.074, 0.03)       # dove la mano stringe lo stelo (spazio della mano)
 
 var t := 0.0
+var variant := ""              # "" = Giulia; "figlio" / "mamma" per la scena della bomba (da impostare prima di add_child)
+var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
+var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
+var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba); posa "bomba": dove vanno le tronchesi
+var bust_mi: MeshInstance3D
+var dress_mi: MeshInstance3D
+var necklace_mi: MeshInstance3D
+var head_mi: MeshInstance3D
+var hair_mi: MeshInstance3D
 var mode := "ascolta"
 var mode_t := 0.0
 var talking := false
@@ -86,18 +95,18 @@ func _ready() -> void:
 	torso = Node3D.new()
 	torso.position = PELVIS
 	add_child(torso)
-	_mi(torso, _mesh(D.BUSTO), skin)
-	_mi(torso, _mesh(D.VESTITO), dress_m)
-	_mi(torso, _mesh(D.COLLANA), gold)
+	bust_mi = _mi(torso, _mesh(D.BUSTO), skin)
+	dress_mi = _mi(torso, _mesh(D.VESTITO), dress_m)
+	necklace_mi = _mi(torso, _mesh(D.COLLANA), gold)
 	neck = Node3D.new()
 	neck.position = D.COLLO
 	torso.add_child(neck)
 	head = Node3D.new()
 	head.position = D.TESTA_DAL_COLLO
 	neck.add_child(head)
-	_mi(head, _mesh(D.TESTA), skin)
+	head_mi = _mi(head, _mesh(D.TESTA), skin)
 	_mi(head, _mesh(D.BOCCA_DENTRO), inside)
-	_mi(head, _mesh(D.CAPELLI), hair_m)
+	hair_mi = _mi(head, _mesh(D.CAPELLI), hair_m)
 	# bocca: zona del viso che si deforma (aperta / sorriso), ricostruita quando cambia
 	var bd: Dictionary = D.BOCCA
 	mb_v = _v3(bd["v"])
@@ -146,6 +155,8 @@ func _ready() -> void:
 		brow_base.append(b.position)
 	_build_arms(skin)
 	_build_props()
+	if variant != "":
+		_apply_variant(skin)
 	_apply(0.0)
 
 
@@ -433,6 +444,46 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["l"] = [L_REST.lerp(Vector3(0.25 + 0.025 * sin(mt * 9.0), 1.2, 0.3), k), Vector3(0.0, 1.0, 0.25), Vector3(-0.2, 0.0, 1.0), "PIATTA"]
 			p["open"] = 0.35 * k * absf(sin(mt * 7.0))
 			p["smile"] = 0.3
+		"bomba":
+			# chino sulla bomba: sguardo fisso sui fili, sopracciglia in su (paura), mani che tremano
+			var tr := Vector3(sin(mt * 23.0), sin(mt * 19.0), sin(mt * 29.0)) * 0.004
+			var glance := clampf(sin(mt * 0.8) * 3.0 - 2.2, 0.0, 1.0)     # ogni tanto occhiata verso la mamma
+			p["lean"] = 0.24
+			p["hp"] = 0.38 - 0.12 * glance
+			p["hy"] = -0.45 * glance
+			p["hr"] = 0.04
+			p["look"] = 0.0
+			p["eye"] = bomb_local.lerp(Vector3(-0.6, 1.3, 0.1), glance)
+			p["brow"] = 0.9
+			p["smile"] = 0.0
+			p["open"] = 0.12 + 0.05 * sin(mt * 3.1)
+			p["lid"] = 0.18
+			# sinistra: impugna le tronchesi sopra il filo rosso; destra: tiene ferma la bomba dall'alto
+			var cut := point_local if point_local != Vector3.ZERO else bomb_local + Vector3(0.15, 0.05, 0.08)
+			p["l"] = [cut + Vector3(-0.03, 0.1, -0.11) + tr * 1.5, Vector3(0.15, -0.5, 0.85), Vector3(-0.85, -0.3, 0.1), "PRESA"]
+			p["r"] = [bomb_local + Vector3(-0.12, 0.1, -0.03) + tr, Vector3(0.05, -0.6, 0.8), Vector3(0.0, -1.0, 0.2), "RILASSATA"]
+		"urla":
+			# gli urla nell'orecchio: bocca spalancata, sopracciglia aggrottate, mano a coppa, dito puntato
+			var cyc := fmod(mt, 2.3) / 2.3
+			var sh := clampf(sin(cyc * TAU) * 1.8, 0.0, 1.0)
+			p["lean"] = 0.3 + 0.06 * sh
+			p["hp"] = -0.05 - 0.05 * sh
+			p["hr"] = 0.06 * sin(mt * 17.0) * sh
+			p["look"] = 1.0
+			p["brow"] = -1.0
+			p["smile"] = 0.0
+			p["open"] = 0.35 + 0.65 * sh
+			p["lid"] = 0.0
+			if grab_local != Vector3.ZERO:
+				p["r"] = [grab_local + Vector3(0, 0.01 * sin(mt * 8.0) * sh, 0), Vector3(0.0, -0.3, 1.0), Vector3(0.0, -1.0, 0.0), "RILASSATA"]
+			else:
+				p["r"] = [Vector3(-0.085, 1.09, 0.2), Vector3(0.15, 1.0, 0.2), Vector3(0.9, 0.0, 0.3), "RILASSATA"]
+			if point_local != Vector3.ZERO:
+				var pdir := (point_local - Vector3(0.2, 1.05, 0.1)).normalized()
+				p["l"] = [Vector3(0.2, 1.05, 0.1) + pdir * 0.42 + Vector3(0, 0.012 * sin(mt * 9.0) * sh, 0), pdir, Vector3(0.0, -1.0, 0.0), "PIATTA"]
+			else:
+				# mano sul fianco: la posa della mamma severa
+				p["l"] = [Vector3(0.2, 0.68, 0.06), Vector3(-0.2, -1.0, 0.3), Vector3(-1.0, 0.0, 0.2), "RILASSATA"]
 		"vino":
 			var reach := _ss(0.0, 0.35, mt)
 			var swing := _ss(0.45, 0.7, mt)
@@ -596,3 +647,112 @@ func _place_props(_delta: float) -> void:
 	phone.transform = Transform3D(pb, PHONE_REST.lerp(Vector3(0.0, 0.86, 0.38), pk))
 	var scr := phone.get_child(1) as MeshInstance3D
 	(scr.material_override as StandardMaterial3D).emission_energy_multiplier = 1.5 * pk
+
+
+# ------------------------------------------------------------ varianti: il figlio e la mamma (scena della bomba)
+
+func _apply_variant(skin: Material) -> void:
+	var hair_col := Color(0.09, 0.06, 0.04)
+	var top_col := Color(0.32, 0.36, 0.44)       # felpa del figlio
+	var tint := Color(0.96, 0.86, 0.8)
+	if variant == "mamma":
+		hair_col = Color(0.06, 0.04, 0.035)
+		top_col = Color(0.42, 0.1, 0.17)         # golfino bordeaux della mamma
+		tint = Color(1.0, 0.9, 0.86)
+	var my_skin := (skin as StandardMaterial3D).duplicate() as StandardMaterial3D
+	my_skin.albedo_color = tint
+	if variant == "figlio":
+		# niente rossetto ne' trucco di Giulia (sono nei colori dei vertici): pelle uniforme
+		my_skin.vertex_color_use_as_albedo = false
+		my_skin.albedo_color = Color(0.86, 0.71, 0.63)
+	var hair := Forme.mat("capelli_" + variant, "capelli", {"albedo_color": hair_col * 4.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.9, "metallic_specular": 0.25, "rim_enabled": true, "rim": 0.3})
+	var knit := Forme.mat("maglia_" + variant, "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
+	for mi in _all_meshes(self):
+		if mi.material_override == skin:
+			mi.material_override = my_skin
+	# niente vestito di raso, collana, capelli lunghi e oggetti di Giulia (calice, menu, telefono)
+	glass.visible = false
+	menu.visible = false
+	phone.visible = false
+	dress_mi.visible = false
+	necklace_mi.visible = false
+	hair_mi.visible = false
+	# busto: maglia a girocollo modellata sulle misure del busto
+	var bb := bust_mi.mesh.get_aabb()
+	var r := bb.size.x * 0.5 * 1.05
+	var yb := bb.position.y
+	var yt := D.COLLO.y - 0.005
+	var h := yt - yb
+	var prof := Forme.pts([[0.0, yb], [r * 0.9, yb], [r * 0.93, yb + h * 0.35], [r * 1.0, yb + h * 0.72], [r * 0.93, yb + h * 0.88], [r * 0.55, yb + h * 0.97], [r * 0.3, yt], [0.0, yt]])
+	var top := Forme.mi(torso, Forme.lathe("maglia_busto_" + variant, prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, (bb.size.z / bb.size.x) * 1.08))
+	top.name = "Maglia"
+	for side in arm_parts:
+		for part in side:
+			(part as MeshInstance3D).material_override = knit
+	var hb := head_mi.mesh.get_aabb()
+	var hc := hb.get_center()
+	if variant == "figlio":
+		# capelli corti: un guscio spostato indietro e in alto (il viso sporge davanti e resta scoperto)
+		Forme.mi(head, Forme.sphere(1.0, 40), hair, hc + Vector3(0, hb.size.y * 0.15, -hb.size.z * 0.18), Vector3.ZERO, Vector3(hb.size.x * 0.565, hb.size.y * 0.5, hb.size.z * 0.57))
+		# ciuffo sulla fronte
+		Forme.mi(head, Forme.sphere(1.0, 20), hair, hc + Vector3(hb.size.x * 0.06, hb.size.y * 0.42, hb.size.z * 0.18), Vector3(12, 15, -8), Vector3(hb.size.x * 0.34, hb.size.y * 0.1, hb.size.z * 0.24))
+		for b in brows:
+			b.scale = Vector3(1.15, 1.9, 1.2)       # sopracciglia piu' folte
+		var hood := TorusMesh.new()
+		hood.inner_radius = 0.055
+		hood.outer_radius = 0.1
+		Forme.mi(torso, hood, knit, Vector3(0, yt - 0.01, -0.03), Vector3(-12, 0, 0), Vector3(1.15, 0.8, 1.0))
+		# gocce di sudore sulla fronte
+		var drop := Forme.mat("sudore", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.35), "roughness": 0.02, "metallic_specular": 1.0})
+		for i in 4:
+			var x := (-0.03 + float(i) * 0.022) * hb.size.x * 6.0
+			Forme.mi(head, Forme.sphere(0.0045, 8), drop, hc + Vector3(x * 0.1, hb.size.y * 0.2 - float(i % 2) * 0.012, hb.size.z * 0.47), Vector3.ZERO, Vector3(1.0, 1.4, 0.7), false)
+	else:
+		# capelli ricci scuri con lo chignon, e i bigodini colorati in cima (come nella sua foto)
+		for i in 16:
+			var a := float(i) / 16.0 * TAU
+			var el := 0.35 + 0.25 * float(i % 3) / 2.0
+			var d := Vector3(cos(a) * cos(el), sin(el), sin(a) * cos(el))
+			if d.z > 0.55 and d.y < 0.6:
+				continue        # la fronte resta libera
+			var p := hc + Vector3(d.x * hb.size.x * 0.52, d.y * hb.size.y * 0.5 + hb.size.y * 0.06, d.z * hb.size.z * 0.5 - hb.size.z * 0.04)
+			Forme.mi(head, Forme.sphere(1.0, 12), hair, p, Vector3.ZERO, Vector3.ONE * hb.size.x * 0.2)
+		Forme.mi(head, Forme.sphere(1.0, 20), hair, hc + Vector3(0, hb.size.y * 0.2, -hb.size.z * 0.06), Vector3.ZERO, Vector3(hb.size.x * 0.52, hb.size.y * 0.36, hb.size.z * 0.5))
+		Forme.mi(head, Forme.sphere(1.0, 16), hair, hc + Vector3(0, hb.size.y * 0.42, -hb.size.z * 0.42), Vector3.ZERO, Vector3.ONE * hb.size.x * 0.25)
+		var cols := [Color(0.95, 0.45, 0.65), Color(0.4, 0.65, 0.95), Color(0.95, 0.8, 0.3)]
+		for i in 3:
+			var cm := Forme.mat("bigodino%d" % i, "", {"albedo_color": cols[i], "roughness": 0.45})
+			Forme.mi(head, Forme.cyl(0.018, 0.018, hb.size.x * 0.32, 16), cm, hc + Vector3((-0.33 + float(i) * 0.33) * hb.size.x * 0.5, hb.size.y * 0.53, hb.size.z * (0.12 - float(i % 2) * 0.12)), Vector3(0, 0, 90))
+		# occhiali rossi con la catenella
+		var frame := Forme.mat("occhiali_mamma", "", {"albedo_color": Color(0.6, 0.05, 0.08), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
+		var lens := Forme.mat("lenti_mamma", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.08), "roughness": 0.02, "metallic_specular": 1.0})
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.0175
+		ring.outer_radius = 0.021
+		ring.rings = 32
+		ring.ring_segments = 8
+		var eyes_p := [D.OCCHIO_SX, D.OCCHIO_DX]
+		for ep in eyes_p:
+			var e: Vector3 = ep
+			var c := e + Vector3(0, 0.0, 0.019)
+			Forme.mi(head, ring, frame, c, Vector3(90, 0, 0))
+			Forme.mi(head, Forme.cyl(0.018, 0.018, 0.001, 24), lens, c, Vector3(90, 0, 0), Vector3.ONE, false)
+			var side := signf(e.x)
+			Forme.mi(head, Forme.box(0.003, 0.003, hb.size.z * 0.5), frame, Vector3(e.x + side * 0.02, e.y + 0.004, c.z - hb.size.z * 0.25), Vector3.ZERO, Vector3.ONE, false)
+		var e0: Vector3 = eyes_p[0]
+		var e1: Vector3 = eyes_p[1]
+		Forme.mi(head, Forme.cyl(0.0025, 0.0025, absf(e0.x - e1.x) - 0.04, 8), frame, (e0 + e1) * 0.5 + Vector3(0, 0.006, 0.021), Vector3(0, 0, 90), Vector3.ONE, false)
+		# collana di perle sopra il golfino
+		var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
+		for i in 15:
+			var a := PI * (0.15 + 0.7 * float(i) / 14.0)
+			Forme.mi(torso, Forme.sphere(0.008, 8), pearl, Vector3(cos(a) * r * 0.5, yt - 0.03 - sin(a) * 0.05, bb.get_center().z + sin(a) * r * 0.5 * (bb.size.z / bb.size.x) * 1.1 + 0.01), Vector3.ZERO, Vector3.ONE, false)
+
+
+func _all_meshes(n: Node) -> Array:
+	var out: Array = []
+	for ch in n.get_children():
+		if ch is MeshInstance3D:
+			out.append(ch)
+		out.append_array(_all_meshes(ch))
+	return out

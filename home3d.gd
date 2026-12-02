@@ -364,10 +364,10 @@ func _process(delta: float) -> void:
 	if in_levels:
 		# scantinato: la camera respira e segue appena il mouse
 		Scantinato.animate(bomb, t, delta)
-		bomb_off = bomb_off.lerp(Vector3(mp.x * 0.35, -mp.y * 0.2, 0), minf(1.0, delta * 2.0))
+		bomb_off = bomb_off.lerp(Vector3(mp.x * 0.08, -mp.y * 0.05, 0), minf(1.0, delta * 2.0))
 		var cp: Vector3 = bomb["cam_pos"]
 		var ct: Vector3 = bomb["cam_target"]
-		cam.position = cp + bomb_off + Vector3(sin(t * 0.4) * 0.03, sin(t * 0.55) * 0.02, 0)
+		cam.position = cp + bomb_off + Vector3(sin(t * 0.4) * 0.008, sin(t * 0.55) * 0.006, 0)
 		cam.look_at(ct + bomb_off * 0.2, Vector3.UP)
 	else:
 		cam.position = CAM_POS + cam_off + Vector3(sin(t * 0.21) * 0.15, sin(t * 0.33) * 0.08, 0)
@@ -526,15 +526,15 @@ func _build_ui() -> void:
 	var per_row := 5
 	var rows := int(ceil(float(LEVELS.size()) / float(per_row)))
 	var cw := 190.0
-	var ch := 196.0 if rows == 1 else 150.0
+	var ch := 140.0 if rows == 1 else 118.0
 	var gap := 18.0
-	var top := 640.0 - float(rows) * (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
+	var top := 664.0 - float(rows) * (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
 	for i in LEVELS.size():
 		var r := i / per_row
 		var in_row := mini(per_row, LEVELS.size() - r * per_row)
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
 		_level_card(i, Vector2(x0 + float(i % per_row) * (cw + gap), top + float(r) * (ch + gap)), Vector2(cw, ch))
-	var back := _button(levels_root, "INDIETRO", Vector2(640 - 100, top + float(rows) * (ch + gap) - 2.0), Vector2(200, 46), false)
+	var back := _button(levels_root, "INDIETRO", Vector2(640 - 90, top + float(rows) * (ch + gap) - 10.0), Vector2(180, 40), false)
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
@@ -564,12 +564,12 @@ func _level_card(i: int, pos: Vector2, sz: Vector2) -> void:
 	var num := _label(b, str(i + 1), Vector2(0, num_y), Vector2(sz.x, 70), font_bold, 46 if small else 58, ORANGE if not locked else Color(0.62, 0.62, 0.64), HORIZONTAL_ALIGNMENT_CENTER)
 	num.autowrap_mode = TextServer.AUTOWRAP_OFF
 	# titolo, centrato e sempre dentro la scheda
-	var tl := _label(b, str(data[0]), Vector2(12, num_y + (56.0 if small else 76.0)), Vector2(sz.x - 24, 46), font_bold, 16, Color(1, 1, 1, 0.95) if not locked else Color(0.6, 0.6, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
+	var tl := _label(b, str(data[0]), Vector2(12, num_y + (54.0 if small else 76.0)), Vector2(sz.x - 24, 46), font_bold, 15 if small else 16, Color(1, 1, 1, 0.95) if not locked else Color(0.6, 0.6, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
 	tl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	tl.clip_text = false
 	if locked:
 		_lock_icon(b, Vector2(sz.x - 30, 14))
-		_label(b, "BLOCCATO", Vector2(0, sz.y - 30), Vector2(sz.x, 22), font_bold, 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
+		_label(b, "BLOCCATO", Vector2(0, sz.y - (24.0 if small else 30.0)), Vector2(sz.x, 22), font_bold, 12 if small else 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 	b.pressed.connect(func(): _start_level(i))
 
 
@@ -646,10 +646,10 @@ func _set_scene(levels: bool) -> void:
 	env.fog_light_color = Color(0.08, 0.06, 0.05) if levels else Color(0.82, 0.5, 0.42)
 	if QUALITY >= 1:
 		env.volumetric_fog_density = 0.035 if levels else 0.006
-	cam.fov = 50.0 if levels else 48.0
-	cam_attr.dof_blur_far_distance = 6.0 if levels else 40.0
-	cam_attr.dof_blur_far_transition = 4.0 if levels else 60.0
-	cam_attr.dof_blur_amount = 0.04 if levels else 0.05
+	cam.fov = 44.0 if levels else 48.0            # primo piano sul disinnesco
+	cam_attr.dof_blur_far_distance = 1.85 if levels else 40.0
+	cam_attr.dof_blur_far_transition = 1.2 if levels else 60.0
+	cam_attr.dof_blur_amount = 0.09 if levels else 0.05
 
 
 func _toast(txt: String) -> void:
