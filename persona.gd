@@ -13,14 +13,16 @@ const THIGH := 0.45
 const SHIN := 0.45
 
 var kind := "figlio"
+var pose := ""              # "" = home; "bomba" (figlio inginocchiato sulla bomba); "orecchio" (mamma che gli urla nell'orecchio)
 var t := 0.0
 var shout := 0.0            # mamma: intensita' dell'urlo 0..1
 var head_world := Vector3.ZERO
 var parts := {}
 
 
-func _init(k: String = "figlio") -> void:
+func _init(k: String = "figlio", p: String = "") -> void:
 	kind = k
+	pose = p
 
 
 func _ready() -> void:
@@ -63,6 +65,15 @@ func _ready() -> void:
 		var wood := Forme.mat("cucchiaio", "legno", {"uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4), "albedo_color": Color(1.2, 1.1, 0.9)})
 		_add("spoon_stick", Forme.capsule(0.012, 0.34), wood)
 		_add("spoon_bowl", sph, wood)
+	if pose == "bomba":
+		# tronchesi con i manici rossi
+		var red := Forme.mat("manici_tronchesi", "", {"albedo_color": Color(0.75, 0.05, 0.05), "roughness": 0.4})
+		var steel := Forme.mat("acciaio_tronchesi", "", {"albedo_color": Color(0.7, 0.7, 0.72), "metallic": 1.0, "roughness": 0.25})
+		_add("cutter_a", Forme.capsule(0.011, 0.12), red)
+		_add("cutter_b", Forme.capsule(0.011, 0.12), red)
+		_add("cutter_jaw", Forme.box(0.018, 0.05, 0.012), steel)
+	if pose != "":
+		(parts["phone"] as Node3D).visible = false
 	animate(0.0)
 
 
@@ -154,7 +165,11 @@ func _body(hips: Vector3, b: Basis, head_b: Basis, big: float) -> Array:
 
 func animate(dt: float) -> void:
 	t += dt
-	if kind == "mamma":
+	if pose == "bomba":
+		_pose_bomba()
+	elif pose == "orecchio":
+		_pose_orecchio()
+	elif kind == "mamma":
 		_pose_mamma()
 	else:
 		_pose_figlio()
@@ -218,3 +233,65 @@ func _pose_mamma() -> void:
 	# gambe ben piantate
 	_leg("l", hips + Vector3(-0.11, -0.03, 0), Vector3(-0.16, 0.075, 0.12), Vector3(0, 0, 1))
 	_leg("r", hips + Vector3(0.11, -0.03, 0), Vector3(0.17, 0.075, -0.14), Vector3(0.1, 0, 1).normalized())
+
+
+func _pose_bomba() -> void:
+	# in ginocchio davanti alla bomba, chino in avanti, le mani tremano con le tronchesi
+	var tremble := Vector3(sin(t * 23.0), sin(t * 19.0), sin(t * 29.0)) * 0.005
+	var breath := sin(t * 3.4) * 0.012
+	var hips := Vector3(0, 0.55 + breath * 0.3, -0.05)
+	var b := Basis.from_euler(Vector3(0.48 + breath, sin(t * 0.7) * 0.03, 0.0))
+	# ogni tanto si gira di scatto verso la mamma che urla
+	var look := clampf(sin(t * 0.9) * 2.5 - 1.6, 0.0, 1.0)
+	var head_b := b * Basis.from_euler(Vector3(0.35 - 0.25 * look, -0.55 * look, 0.12 * look))
+	var r := _body(hips, b, head_b, 1.0)
+	var sl: Vector3 = r[0]
+	var sr: Vector3 = r[1]
+	var head: Vector3 = r[2]
+	_ellip("hair", head + head_b * Vector3(0, 0.035, -0.01), head_b, Vector3(0.1, 0.095, 0.112))
+	var lh := Vector3(-0.1, 0.64, 0.5) + tremble
+	var rh := Vector3(0.09, 0.67, 0.48) + tremble * 1.4
+	_arm("l", sl, lh, sl + b * Vector3(-0.4, -0.4, 0.0))
+	var wr := _arm("r", sr, rh, sr + b * Vector3(0.4, -0.4, 0.0))
+	var fwd := Vector3(-0.15, -0.25, 1.0).normalized()
+	var open := 0.4 + 0.25 * sin(t * 6.0)
+	var side := fwd.cross(Vector3.UP).normalized()
+	_seg("cutter_a", wr - fwd * 0.02 + side * 0.012, wr + fwd * 0.1 + side * 0.006 * open)
+	_seg("cutter_b", wr - fwd * 0.02 - side * 0.012, wr + fwd * 0.1 - side * 0.006 * open)
+	_orient("cutter_jaw", wr + fwd * 0.15, fwd, Vector3.UP)
+	# gambe: ginocchia a terra, piedi dietro
+	_leg("l", hips + Vector3(-0.1, -0.03, 0), Vector3(-0.12, 0.07, -0.52), Vector3(0, -0.4, -1).normalized())
+	_leg("r", hips + Vector3(0.1, -0.03, 0), Vector3(0.13, 0.07, -0.5), Vector3(0, -0.4, -1).normalized())
+
+
+func _pose_orecchio() -> void:
+	# piegata verso il figlio, gli urla nell'orecchio con la mano a coppa; col cucchiaio di legno minaccia
+	var cyc := fmod(t, 2.3) / 2.3
+	shout = clampf(sin(cyc * TAU) * 1.8, 0.0, 1.0)
+	var shake := sin(t * 17.0) * (0.25 + shout)
+	var hips := Vector3(0, 0.9, 0)
+	var b := Basis.from_euler(Vector3(0.5 + 0.12 * shout, 0.0, shake * 0.02))
+	var head_b := b * Basis.from_euler(Vector3(-0.55 - 0.15 * shout, 0.0, shake * 0.04))
+	var r := _body(hips, b, head_b, 1.22)
+	var sl: Vector3 = r[0]
+	var sr: Vector3 = r[1]
+	var head: Vector3 = r[2]
+	_ellip("hair", head + head_b * Vector3(0, 0.04, -0.02), head_b, Vector3(0.115, 0.11, 0.125))
+	for i in 8:
+		var a := float(i) / 8.0 * TAU
+		_ellip("curl%d" % i, head + head_b * Vector3(cos(a) * 0.1, 0.06 + sin(a * 2.0) * 0.02, sin(a) * 0.1 - 0.02), head_b, Vector3.ONE * 0.06)
+	_ellip("bun", head + head_b * Vector3(0, 0.13, -0.07), head_b, Vector3(0.07, 0.065, 0.07))
+	(parts["skirt"] as Node3D).transform = Transform3D(Basis.from_euler(Vector3(0.12, 0, 0)), hips + Vector3(0, 0.05, 0))
+	# mano sinistra a coppa davanti alla bocca
+	var mouth := head + head_b * Vector3(0.0, -0.06, 0.14)
+	_arm("l", sl, mouth + head_b * Vector3(-0.06, -0.01, 0.05), sl + b * Vector3(-0.5, -0.4, 0.0))
+	# braccio destro col cucchiaio che si agita
+	var raise: Vector3 = sr + b * Vector3(0.22 + shake * 0.06, 0.42 + shake * 0.05, 0.1 + 0.12 * shout)
+	var wr := _arm("r", sr, raise, sr + b * Vector3(0.6, 0.1, -0.4))
+	var up := (raise - sr).normalized().lerp(Vector3.UP, 0.5).normalized()
+	_seg("spoon_stick", wr + up * 0.05, wr + up * 0.33)
+	var bx := up.cross(Vector3.FORWARD).normalized()
+	_ellip("spoon_bowl", wr + up * 0.37, Basis(bx, up, bx.cross(up).normalized()), Vector3(0.035, 0.05, 0.012))
+	# gambe: una avanti e una dietro per sporgersi
+	_leg("l", hips + Vector3(-0.11, -0.03, 0), Vector3(-0.14, 0.075, 0.25), Vector3(0, 0, 1))
+	_leg("r", hips + Vector3(0.11, -0.03, 0), Vector3(0.16, 0.075, -0.3), Vector3(0.1, 0, 1).normalized())

@@ -5,6 +5,7 @@ extends Node3D
 
 const Forme := preload("res://forme.gd")
 const Persona := preload("res://persona.gd")
+const Scantinato := preload("res://scantinato3d.gd")
 
 const QUALITY := 2
 const SAVE_PATH := "user://save.cfg"
@@ -22,6 +23,7 @@ const LEVELS := [
 ]
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
+const BOMB_O := Vector3(-500.0, 0.0, 0.0)     # lo scantinato della scelta livelli, lontano dalle montagne
 
 var t := 0.0
 var cam: Camera3D
@@ -51,6 +53,14 @@ var fade: ColorRect
 var busy := false
 var unlocked := 1
 var music: AudioStreamPlayer
+var env: Environment
+var sun: DirectionalLight3D
+var fill: DirectionalLight3D
+var bomb := {}
+var in_levels := false
+var title_lbl: Label
+var sub_lbl: Label
+var bomb_off := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -66,6 +76,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_landscape()
 	_build_characters()
+	bomb = Scantinato.build(self, BOMB_O)
 	_build_ui()
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 0.0, 1.4)
@@ -78,7 +89,7 @@ func _ready() -> void:
 # ------------------------------------------------------------ cielo, sole, nebbia
 
 func _build_environment() -> void:
-	var env := Environment.new()
+	env = Environment.new()
 	var sky := Sky.new()
 	var psm := ProceduralSkyMaterial.new()
 	Forme.put(psm, {
@@ -106,13 +117,13 @@ func _build_environment() -> void:
 	we.environment = env
 	add_child(we)
 	# sole basso, dietro le montagne: i personaggi sono in controluce
-	var sun := DirectionalLight3D.new()
+	sun = DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.12, -0.13, 1.0).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.62, 0.38), "light_energy": 1.6, "shadow_enabled": true,
 		"directional_shadow_max_distance": 40.0, "light_volumetric_fog_energy": 1.5, "light_angular_distance": 1.0})
 	add_child(sun)
 	# luce fredda da davanti, per leggere le forme
-	var fill := DirectionalLight3D.new()
+	fill = DirectionalLight3D.new()
 	fill.transform.basis = Basis.looking_at(Vector3(-0.3, -0.4, -1.0).normalized(), Vector3.UP)
 	Forme.put(fill, {"light_color": Color(0.45, 0.55, 0.9), "light_energy": 0.35, "shadow_enabled": false, "sky_mode": DirectionalLight3D.SKY_MODE_LIGHT_ONLY})
 	add_child(fill)
@@ -350,8 +361,17 @@ func _process(delta: float) -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var mp := get_viewport().get_mouse_position() / vs - Vector2(0.5, 0.5)
 	cam_off = cam_off.lerp(Vector3(mp.x * 0.6, -mp.y * 0.3, 0), minf(1.0, delta * 2.0))
-	cam.position = CAM_POS + cam_off + Vector3(sin(t * 0.21) * 0.15, sin(t * 0.33) * 0.08, 0)
-	cam.look_at(CAM_TARGET + cam_off * 0.3, Vector3.UP)
+	if in_levels:
+		# scantinato: la camera respira e segue appena il mouse
+		Scantinato.animate(bomb, t, delta)
+		bomb_off = bomb_off.lerp(Vector3(mp.x * 0.35, -mp.y * 0.2, 0), minf(1.0, delta * 2.0))
+		var cp: Vector3 = bomb["cam_pos"]
+		var ct: Vector3 = bomb["cam_target"]
+		cam.position = cp + bomb_off + Vector3(sin(t * 0.4) * 0.03, sin(t * 0.55) * 0.02, 0)
+		cam.look_at(ct + bomb_off * 0.2, Vector3.UP)
+	else:
+		cam.position = CAM_POS + cam_off + Vector3(sin(t * 0.21) * 0.15, sin(t * 0.33) * 0.08, 0)
+		cam.look_at(CAM_TARGET + cam_off * 0.3, Vector3.UP)
 	if toast_t > 0.0:
 		toast_t -= delta
 		toast.modulate.a = clampf(toast_t * 2.0, 0.0, 1.0)
@@ -473,6 +493,8 @@ func _build_ui() -> void:
 	var sub := _label(ui, "ALLA MAMMA", Vector2(0, 128), Vector2(1280, 70), font_bold, 46, ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
 	sub.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
 	sub.add_theme_constant_override("outline_size", 10)
+	title_lbl = title
+	sub_lbl = sub
 
 	# menu principale
 	menu_root = Control.new()
@@ -497,20 +519,22 @@ func _build_ui() -> void:
 	levels_root.visible = false
 	levels_root.modulate.a = 0.0
 	ui.add_child(levels_root)
-	_label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 214), Vector2(1280, 50), font_bold, 30, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	var lt := _label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 26), Vector2(1280, 60), font_bold, 40, Color(1, 0.98, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	lt.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
+	lt.add_theme_constant_override("outline_size", 10)
 	# schede in righe da massimo 5, centrate (funziona anche con 10 o piu' livelli)
 	var per_row := 5
 	var rows := int(ceil(float(LEVELS.size()) / float(per_row)))
 	var cw := 190.0
 	var ch := 196.0 if rows == 1 else 150.0
 	var gap := 18.0
-	var top := 290.0 if rows == 1 else 275.0
+	var top := 640.0 - float(rows) * (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
 	for i in LEVELS.size():
 		var r := i / per_row
 		var in_row := mini(per_row, LEVELS.size() - r * per_row)
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
 		_level_card(i, Vector2(x0 + float(i % per_row) * (cw + gap), top + float(r) * (ch + gap)), Vector2(cw, ch))
-	var back := _button(levels_root, "INDIETRO", Vector2(640 - 110, maxf(584.0, top + float(rows) * (ch + gap) + 10.0)), Vector2(220, 52), false)
+	var back := _button(levels_root, "INDIETRO", Vector2(640 - 100, top + float(rows) * (ch + gap) - 2.0), Vector2(200, 46), false)
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
@@ -577,23 +601,55 @@ func _lock_icon(parent: Control, pos: Vector2) -> void:
 
 
 func _show_levels() -> void:
-	levels_root.visible = true
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(menu_root, "modulate:a", 0.0, 0.25)
-	tw.tween_property(levels_root, "modulate:a", 1.0, 0.35)
-	tw.tween_property(cam_attr, "dof_blur_far_distance", 4.0, 0.6)
-	tw.tween_property(cam_attr, "dof_blur_amount", 0.1, 0.6)
-	tw.chain().tween_callback(func(): menu_root.visible = false)
+	if busy:
+		return
+	busy = true
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.25)
+	tw.tween_callback(func():
+		_set_scene(true)
+		menu_root.visible = false
+		levels_root.visible = true
+		levels_root.modulate.a = 1.0)
+	tw.tween_property(fade, "color:a", 0.0, 0.4)
+	tw.tween_callback(func(): busy = false)
 
 
 func _show_menu() -> void:
-	menu_root.visible = true
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(menu_root, "modulate:a", 1.0, 0.35)
-	tw.tween_property(levels_root, "modulate:a", 0.0, 0.25)
-	tw.tween_property(cam_attr, "dof_blur_far_distance", 40.0, 0.6)
-	tw.tween_property(cam_attr, "dof_blur_amount", 0.05, 0.6)
-	tw.chain().tween_callback(func(): levels_root.visible = false)
+	if busy:
+		return
+	busy = true
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.25)
+	tw.tween_callback(func():
+		_set_scene(false)
+		levels_root.visible = false
+		menu_root.visible = true
+		menu_root.modulate.a = 1.0)
+	tw.tween_property(fade, "color:a", 0.0, 0.4)
+	tw.tween_callback(func(): busy = false)
+
+
+# true = scantinato con la bomba (scelta livelli), false = montagne al tramonto (home)
+func _set_scene(levels: bool) -> void:
+	in_levels = levels
+	title_lbl.visible = not levels
+	sub_lbl.visible = not levels
+	shout_label.visible = not levels
+	for r in rings:
+		r.visible = not levels
+	# al chiuso: niente sole e niente cielo, solo la lampadina
+	sun.light_energy = 0.0 if levels else 1.6
+	fill.light_energy = 0.0 if levels else 0.35
+	env.ambient_light_energy = 0.12 if levels else 0.55
+	env.fog_density = 0.02 if levels else 0.006
+	env.fog_light_color = Color(0.08, 0.06, 0.05) if levels else Color(0.82, 0.5, 0.42)
+	if QUALITY >= 1:
+		env.volumetric_fog_density = 0.035 if levels else 0.006
+	cam.fov = 50.0 if levels else 48.0
+	cam_attr.dof_blur_far_distance = 6.0 if levels else 40.0
+	cam_attr.dof_blur_far_transition = 4.0 if levels else 60.0
+	cam_attr.dof_blur_amount = 0.04 if levels else 0.05
 
 
 func _toast(txt: String) -> void:
