@@ -19,11 +19,12 @@ const LEVEL_TIME := 50.0
 const MODULES := 9
 const EYE_H := 1.66
 const FOV_BASE := 72.0
-const SPEED0 := 6.8             # metri al secondo all'inizio
-const SPEED1 := 9.2             # alla fine (sempre piu' difficile)
+const SPEED0 := 7.82            # metri al secondo all'inizio (era 6.8: +15%)
+const SPEED1 := 10.58           # alla fine (era 9.2: +15%)
 const JUMP_T := 0.62
 const JUMP_H := 0.62
 const SPAWN_AHEAD := 58.0
+const OBST_MORE := 1.25          # quanti ostacoli in piu' rispetto alla prima versione (1.25 = +25%)
 const START_ADV := 60.0
 const SAVE_PATH := "user://save.cfg"
 const BLUE := Color(0.35, 0.55, 1.0)
@@ -55,7 +56,9 @@ var stumble := 0.0
 var shake := 0.0
 var step_ph := 0.0
 var last_step := 0
-var next_row := 18.0          # distanza (dalla partenza) della prossima fila di ostacoli
+var next_row := 14.4          # distanza (dalla partenza) della prima fila di ostacoli (era 18: file piu' fitte)
+var prev_row := -100.0        # dove stava la fila precedente
+var prev_free: Array = [0, 1, 2]   # corsie senza ostacoli alti nella fila precedente
 var adv := START_ADV          # vantaggio sui carabinieri 0..100
 var police_gap := 18.0        # metri tra me e l'auto che insegue
 var end_t := 0.0
@@ -261,6 +264,20 @@ func _spawn(diff: float) -> void:
 		var lanes := [0, 1, 2]
 		lanes.shuffle()
 		var blocked := 1 if rng.randf() > 0.35 + diff * 0.3 else 2
+		# equita': se questa fila arriva subito dopo la precedente (meno di ~0.9 s di corsa), la corsia
+		# libera deve essere raggiungibile con un solo spostamento da una corsia libera della fila prima
+		if blocked == 2:
+			var ok: Array = [0, 1, 2]
+			if next_row - prev_row < lerpf(SPEED0, SPEED1, diff) * 0.9:
+				ok = []
+				for l in 3:
+					for pf in prev_free:
+						if absi(l - int(pf)) <= 1 and not ok.has(l):
+							ok.append(l)
+			var keep: int = ok[rng.randi() % ok.size()]
+			lanes.erase(keep)
+			lanes.append(keep)          # le prime due vengono bloccate, l'ultima resta libera
+		var free_now: Array = [0, 1, 2]
 		for i in blocked:
 			var low := rng.randf() < 0.3
 			# con due corsie bloccate, una delle due e' sempre saltabile oppure resta una corsia libera
@@ -269,11 +286,16 @@ func _spawn(diff: float) -> void:
 			o.position = Vector3(Strada.LANES[lanes[i]], 0.0, z - rng.randf_range(-0.6, 0.6))
 			o.set_meta("lane", lanes[i])
 			o.set_meta("hit", false)
+			if not low:
+				free_now.erase(lanes[i])
 			add_child(o)
 			obstacles.append(o)
 			for l in o.get_meta("lights"):
 				obst_lights.append(l)
-		next_row += lerpf(17.0, 12.0, diff) + rng.randf_range(-1.5, 2.0)
+		prev_free = free_now if not free_now.is_empty() else [lanes[2]]
+		prev_row = next_row
+		# distanza tra le file: divisa per 1.25 rispetto all'inizio (era 17 -> 12): il 25% di ostacoli in piu'
+		next_row += (lerpf(17.0, 12.0, diff) + rng.randf_range(-1.5, 2.0)) / OBST_MORE
 
 
 func _check_obstacles() -> void:
