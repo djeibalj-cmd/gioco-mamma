@@ -59,7 +59,8 @@ static func materials() -> void:
 	M["rosso"] = Forme.mat("rosso_transenna", "", {"albedo_color": Color(0.8, 0.05, 0.05), "roughness": 0.5})
 	M["bianco"] = Forme.mat("bianco_transenna", "", {"albedo_color": Color(0.9, 0.9, 0.88), "roughness": 0.5})
 	M["catarifrangente"] = Forme.mat("catarifrangente", "", {"albedo_color": Color(1.0, 0.5, 0.05), "roughness": 0.3, "emission_enabled": true, "emission": Color(1.0, 0.4, 0.0), "emission_energy_multiplier": 0.6})
-	M["auto_blu"] = Forme.mat("auto_polizia", "", {"albedo_color": Color(0.03, 0.06, 0.17), "metallic": 0.6, "roughness": 0.28, "clearcoat_enabled": true, "clearcoat": 0.8})
+	M["auto_blu"] = Forme.mat("auto_polizia", "", {"albedo_color": Color(0.04, 0.08, 0.22), "metallic": 0.6, "roughness": 0.28, "clearcoat_enabled": true, "clearcoat": 0.8,
+		"rim_enabled": true, "rim": 0.6, "rim_tint": 0.4})   # il riflesso sui contorni fa leggere l'auto in controluce
 	M["auto_bianco"] = Forme.mat("auto_tetto", "", {"albedo_color": Color(0.85, 0.85, 0.86), "metallic": 0.4, "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
 	M["auto_rosso"] = Forme.mat("auto_striscia", "", {"albedo_color": Color(0.7, 0.03, 0.04), "roughness": 0.35})
 	M["auto_vetro"] = Forme.mat("auto_vetro", "", {"albedo_color": Color(0.02, 0.025, 0.035), "roughness": 0.04, "metallic": 0.4, "cull_mode": BaseMaterial3D.CULL_DISABLED})
@@ -462,6 +463,13 @@ static func build_police_car() -> Node3D:
 		Forme.mi(car, Forme.box(0.4, 0.12, 0.04), M["faro"], Vector3(sd * 0.58, 0.68, 2.2))
 		Forme.mi(car, Forme.box(0.38, 0.12, 0.04), M["stop"], Vector3(sd * 0.6, 0.72, -2.2))
 		Forme.mi(car, Forme.box(0.06, 0.08, 0.14), body, Vector3(sd * 0.95, 1.05, 0.5))           # specchietti
+	# fari accesi che illuminano la strada davanti (e chi scappa...)
+	var head := SpotLight3D.new()
+	head.position = Vector3(0, 0.75, 2.3)
+	Forme.put(head, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 9.0, "spot_range": 20.0, "spot_angle": 34.0, "spot_attenuation": 1.0,
+		"shadow_enabled": false, "light_volumetric_fog_energy": 0.35})
+	head.rotation_degrees = Vector3(-4, 180, 0)       # lo spot punta verso -Z locale: girato verso il muso (+Z)
+	car.add_child(head)
 	Forme.mi(car, Forme.box(1.8, 0.2, 0.12), M["gomma"], Vector3(0, 0.38, 2.22))
 	Forme.mi(car, Forme.box(1.8, 0.2, 0.12), M["gomma"], Vector3(0, 0.38, -2.22))
 	# barra dei lampeggianti sul tetto
