@@ -83,7 +83,7 @@ static func build(root: Node3D, o: Vector3) -> Dictionary:
 	mom.rotation.y = deg_to_rad(-36.0)       # girata verso di lui ma anche verso di noi: si vede la faccia
 	root.add_child(mom)
 	mom.grab_local = mom.to_local(son.to_global(Vector3(0.16, 1.0, 0.03)))      # mano sulla spalla vicina
-	son.point_local = RED_WIRE                                                  # le tronchesi vanno sul filo rosso
+	son.l_override = _left_grip()                                               # pugno sulle tronchesi, ganasce sul filo rosso
 	mom.set_mode("urla")
 	# gonna lunga della mamma (sotto il busto)
 	Forme.mi(root, Forme.lathe("gonna_mamma_lunga", Forme.pts([[0.0, 0.0], [0.27, 0.0], [0.24, 0.35], [0.19, 0.6], [0.16, 0.72], [0.0, 0.73]]), 28, 0.0, 0.04, 9), M["gonna"], mp + Vector3(0, -0.13, 0))
@@ -257,6 +257,29 @@ static func _bomb(root: Node3D, b: Vector3, M: Dictionary, info: Dictionary) -> 
 	info["tronchesi_m"] = [M["manici"], M["acciaio"]]
 
 
+# Presa delle tronchesi con la mano sinistra (specchiata: pollice verso -X della mano).
+# Le dita si chiudono attorno all'asse X della mano, nel punto Ragazza.GRIP: i manici passano li'
+# (uno nel palmo, uno sotto le dita), le ganasce escono dal lato del pollice (J = -X) e toccano il filo.
+const JAW_DIR := Vector3(0.18, -0.6, 0.78)       # verso cui puntano le ganasce (in avanti e in giu')
+const JAW_REACH := 0.085                         # distanza tra il punto di presa e la punta delle ganasce
+
+
+static func _grip_basis() -> Basis:
+	var j := JAW_DIR.normalized()
+	var x := -j
+	var p0 := Vector3(-0.35, -0.75, 0.1)           # il palmo guarda in giu' e verso l'interno
+	var z := (p0 - j * p0.dot(j)).normalized()
+	var y := z.cross(x).normalized()
+	return Basis(x, y, z)
+
+
+static func _left_grip() -> Array:
+	var b := _grip_basis()
+	var grip := RED_WIRE - JAW_DIR.normalized() * JAW_REACH
+	var wrist := grip - b * Ragazza.GRIP
+	return [wrist, b.y, b.z]
+
+
 static func _cutters(root: Node3D, info: Dictionary) -> void:
 	# tronchesi: manici rossi lungo +X verso la mano, ganasce d'acciaio in punta (-X); perno al centro
 	var mats: Array = info["tronchesi_m"]
@@ -267,7 +290,7 @@ static func _cutters(root: Node3D, info: Dictionary) -> void:
 		var sd: float = s
 		var arm := Node3D.new()
 		c.add_child(arm)
-		Forme.mi(arm, Forme.capsule(0.0095, 0.12), mats[0], Vector3(0.075, 0.0, sd * 0.012), Vector3(0, 0, 90), Vector3.ONE, false)
+		Forme.mi(arm, Forme.capsule(0.0072, 0.125), mats[0], Vector3(0.078, 0.0, sd * 0.0085), Vector3(0, 0, 90), Vector3.ONE, false)
 		Forme.mi(arm, Forme.box(0.035, 0.008, 0.0065), mats[1], Vector3(0.012, 0.0, sd * 0.005), Vector3.ZERO, Vector3.ONE, false)
 		Forme.mi(arm, Forme.box(0.03, 0.007, 0.006), mats[1], Vector3(-0.018, 0.0, sd * 0.0035), Vector3(0, sd * -8.0, 0), Vector3.ONE, false)
 		arms.append(arm)
@@ -281,17 +304,14 @@ static func animate(info: Dictionary, t: float, delta: float) -> void:
 	var mom = info["mom"]
 	if not info.has("cutters"):
 		_cutters(son.get_parent(), info)
-	# tronchesi: dalla presa della mano sinistra alle ganasce sul filo rosso, che si aprono e chiudono
+	# tronchesi: seguono il pugno sinistro. Asse dei manici = +X della mano (esce dal lato del mignolo),
+	# manici affiancati lungo il palmo (Z della mano), perno appena fuori dal pugno dal lato del pollice
 	var hand: Node3D = son.hands[1]
+	var hb := hand.global_transform.basis.orthonormalized()
 	var grip: Vector3 = hand.global_transform * Ragazza.GRIP
-	var tip: Vector3 = son.to_global(RED_WIRE)
-	var dir := (grip - tip)
 	var c: Node3D = info["cutters"]
-	var x := dir.normalized()
-	var z := x.cross(Vector3.UP).normalized()
-	var y := z.cross(x).normalized()
-	c.global_transform = Transform3D(Basis(x, y, z), tip + x * 0.025)
-	var open := 0.12 + 0.1 * sin(t * 5.0)
+	c.global_transform = Transform3D(Basis(hb.x, hb.z.cross(hb.x).normalized(), hb.z), grip - hb.x * 0.05)
+	var open := 0.06 + 0.06 * sin(t * 5.0)
 	var arms: Array = info["cutter_arms"]
 	(arms[0] as Node3D).rotation.y = open
 	(arms[1] as Node3D).rotation.y = -open
@@ -317,7 +337,9 @@ static func animate(info: Dictionary, t: float, delta: float) -> void:
 		shout.text = SHOUTS[int(info["shout_i"])]
 	var age := t - float(info["last"])
 	var head: Vector3 = (mom.head as Node3D).global_position
-	shout.position = head + Vector3(0.3, 0.02 + age * 0.03, 0.12) + Vector3(sin(t * 40.0), cos(t * 37.0), 0) * 0.004 * s
-	shout.scale = Vector3.ONE * (0.6 + 0.4 * clampf(age * 6.0, 0.0, 1.0))
-	shout.modulate.a = clampf(1.8 - age, 0.0, 1.0)
-	shout.outline_modulate.a = shout.modulate.a
+	shout.visible = false
+	info["shout_text"] = shout.text
+	info["shout_alpha"] = clampf(1.8 - age, 0.0, 1.0)
+	info["shout_pop"] = 0.7 + 0.3 * clampf(age * 6.0, 0.0, 1.0)
+	info["shout_shake"] = s
+	info["mouth"] = (mom.head as Node3D).global_transform * Vector3(0.0, -0.06, 0.1)

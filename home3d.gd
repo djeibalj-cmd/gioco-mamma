@@ -61,6 +61,7 @@ var in_levels := false
 var title_lbl: Label
 var sub_lbl: Label
 var bomb_off := Vector3.ZERO
+var shout2d: Label
 
 
 func _ready() -> void:
@@ -369,6 +370,7 @@ func _process(delta: float) -> void:
 		var ct: Vector3 = bomb["cam_target"]
 		cam.position = cp + bomb_off + Vector3(sin(t * 0.4) * 0.008, sin(t * 0.55) * 0.006, 0)
 		cam.look_at(ct + bomb_off * 0.2, Vector3.UP)
+		_place_shout()
 	else:
 		cam.position = CAM_POS + cam_off + Vector3(sin(t * 0.21) * 0.15, sin(t * 0.33) * 0.08, 0)
 		cam.look_at(CAM_TARGET + cam_off * 0.3, Vector3.UP)
@@ -534,6 +536,11 @@ func _build_ui() -> void:
 		var in_row := mini(per_row, LEVELS.size() - r * per_row)
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
 		_level_card(i, Vector2(x0 + float(i % per_row) * (cw + gap), top + float(r) * (ch + gap)), Vector2(cw, ch))
+	# urlo della mamma: scritta 2D che segue la sua bocca ma resta sempre dentro lo schermo
+	shout2d = _label(levels_root, "", Vector2.ZERO, Vector2(10, 10), font_bold, 30, Color(1.0, 0.95, 0.85))
+	shout2d.autowrap_mode = TextServer.AUTOWRAP_OFF
+	shout2d.add_theme_color_override("font_outline_color", Color(0.55, 0.08, 0.05))
+	shout2d.add_theme_constant_override("outline_size", 12)
 	var back := _button(levels_root, "INDIETRO", Vector2(640 - 90, top + float(rows) * (ch + gap) - 10.0), Vector2(180, 40), false)
 	back.pressed.connect(_show_menu)
 
@@ -650,6 +657,23 @@ func _set_scene(levels: bool) -> void:
 	cam_attr.dof_blur_far_distance = 1.85 if levels else 40.0
 	cam_attr.dof_blur_far_transition = 1.2 if levels else 60.0
 	cam_attr.dof_blur_amount = 0.09 if levels else 0.05
+
+
+func _place_shout() -> void:
+	if not bomb.has("mouth"):
+		return
+	shout2d.text = str(bomb["shout_text"])
+	shout2d.size = shout2d.get_minimum_size()
+	var sp := cam.unproject_position(bomb["mouth"])
+	var w := shout2d.size.x
+	var sh: float = bomb["shout_shake"]
+	# a destra della sua faccia, sullo sfondo scuro (mai sopra il viso, mai fuori dallo schermo)
+	var x := clampf(sp.x + 130.0, 24.0, 1256.0 - w) + sin(t * 40.0) * 2.0 * sh
+	var y := clampf(sp.y - 30.0, 96.0, 420.0) + cos(t * 37.0) * 2.0 * sh
+	shout2d.position = Vector2(x, y)
+	shout2d.pivot_offset = Vector2(0, shout2d.size.y)
+	shout2d.scale = Vector2.ONE * float(bomb["shout_pop"])
+	shout2d.modulate.a = float(bomb["shout_alpha"])
 
 
 func _toast(txt: String) -> void:

@@ -31,7 +31,8 @@ var t := 0.0
 var variant := ""              # "" = Giulia; "figlio" / "mamma" per la scena della bomba (da impostare prima di add_child)
 var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
 var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
-var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba); posa "bomba": dove vanno le tronchesi
+var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba)
+var l_override: Array = []                    # posa "bomba": bersaglio esatto della mano sinistra [polso, dita, palmo, posa]
 var bust_mi: MeshInstance3D
 var dress_mi: MeshInstance3D
 var necklace_mi: MeshInstance3D
@@ -458,10 +459,11 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["smile"] = 0.0
 			p["open"] = 0.12 + 0.05 * sin(mt * 3.1)
 			p["lid"] = 0.18
-			# sinistra: impugna le tronchesi sopra il filo rosso; destra: tiene ferma la bomba dall'alto
-			var cut := point_local if point_local != Vector3.ZERO else bomb_local + Vector3(0.15, 0.05, 0.08)
-			p["l"] = [cut + Vector3(-0.03, 0.1, -0.11) + tr * 1.5, Vector3(0.15, -0.5, 0.85), Vector3(-0.85, -0.3, 0.1), "PRESA"]
-			p["r"] = [bomb_local + Vector3(-0.12, 0.1, -0.03) + tr, Vector3(0.05, -0.6, 0.8), Vector3(0.0, -1.0, 0.2), "RILASSATA"]
+			# sinistra: pugno chiuso sui manici delle tronchesi (orientamento calcolato dalla scena);
+			# destra: piatta sul banco, la punta delle dita contro i candelotti per tenere ferma la bomba
+			if not l_override.is_empty():
+				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PRESA"]
+			p["r"] = [Vector3(-0.31, TABLE_Y + 0.018, bomb_local.z - 0.02) + tr * 0.6, Vector3(1.0, -0.06, 0.12), Vector3(0.0, -1.0, 0.0), "PIATTA"]
 		"urla":
 			# gli urla nell'orecchio: bocca spalancata, sopracciglia aggrottate, mano a coppa, dito puntato
 			var cyc := fmod(mt, 2.3) / 2.3
