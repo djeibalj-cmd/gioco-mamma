@@ -75,11 +75,11 @@ var blink := 0.0
 
 func _ready() -> void:
 	var skin := Forme.mat("pelle_giulia", "pelle_viso", {"normal_enabled": false, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true,
-		"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.3, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.12, "rim_tint": 0.6})
+		"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.3, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.12, "rim_tint": 0.6, "metallic_specular": 0.4})
 	var eye_m := Forme.mat("occhio_giulia", "occhio", {"normal_enabled": false, "clearcoat_enabled": true, "clearcoat": 1.0, "clearcoat_roughness": 0.03})
 	var brow_m := Forme.mat("sopracciglia", "", {"albedo_color": Color(0.13, 0.08, 0.05), "roughness": 0.85})
-	var hair_m := Forme.mat("capelli_giulia", "capelli", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.6, "metallic_specular": 0.6})
-	var dress_m := Forme.mat("raso_giulia", "raso", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.3, "metallic_specular": 0.7})
+	var hair_m := Forme.mat("capelli_giulia", "capelli", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.6, "metallic_specular": 0.32})
+	var dress_m := Forme.mat("raso_giulia", "raso", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.3, "metallic_specular": 0.55})
 	var gold := Forme.mat("oro_giulia", "", {"albedo_color": Color(0.95, 0.74, 0.4), "metallic": 1.0, "roughness": 0.22, "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	var inside := Forme.mat("bocca_dentro", "", {"vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "roughness": 0.45})
 

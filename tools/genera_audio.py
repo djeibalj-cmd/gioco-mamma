@@ -77,8 +77,8 @@ def master(x, peak=0.89):
     return x / np.max(np.abs(x)) * peak
 
 
-def save_wav(name, x):
-    x = master(x)
+def save_wav(name, x, peak=0.89):
+    x = master(x, peak)
     wavfile.write(f"{OUT}/{name}.wav", SR, (x * 32767).astype(np.int16))
 
 
@@ -273,7 +273,9 @@ def res(x, F, bw):
     return 1.0 / (1.0 + ((x - F) / bw) ** 2)
 
 
-def syllable(f0, dur, kind, contour):
+def syllable(f0, dur, kind, contour, fmul=1.0, kmax=4200, breath=0.0):
+    """Una sillaba cartoon. fmul alza le formanti (voce femminile), kmax = frequenza massima
+    delle armoniche, breath = quanto 'soffio' aggiungere (voce femminile piu' ariosa)."""
     n = int(dur * SR)
     t = np.arange(n) / SR
     u = t / dur
@@ -285,25 +287,44 @@ def syllable(f0, dur, kind, contour):
     else:  # "wah"
         F1 = 320 + 450 * np.clip(u * 2.5, 0, 1)
         F2 = 850 + 350 * np.clip(u * 2.5, 0, 1)
+    F1 = F1 * fmul
+    F2 = F2 * fmul
     y = np.zeros(n)
-    K = int(4200 / f0)
+    K = int(kmax / f0)
     for k in range(1, K + 1):
         x = f * k
-        a = res(x, F1, 90) + 0.65 * res(x, F2, 150) + 0.25 * res(x, 3000, 350)
+        a = res(x, F1, 90 * fmul) + 0.65 * res(x, F2, 150 * fmul) + 0.25 * res(x, 3000 * fmul, 350 * fmul)
         y += a * np.sin(k * ph) / np.sqrt(k)
+    if breath > 0.0:
+        # soffio: rumore nella zona delle formanti alte, che segue l'intensita' della voce
+        nz = bp(rng.uniform(-1, 1, n), 1800 * fmul, 4800, 2)
+        ry = np.sqrt(np.mean(y ** 2)) + 1e-9
+        rn = np.sqrt(np.mean(nz ** 2)) + 1e-9
+        y = y + nz * (ry / rn) * breath
     nasal = np.where(u < 0.25, 0.45, 1.0) if kind == "gne" else 1.0
     return y * nasal * env_ar(n, 0.008, 0.03)
+
+
+# Voce femminile e acuta: nota di base ~1.6 volte piu' alta della versione precedente,
+# formanti alzate del 18% (come in una voce di donna) e un filo di soffio.
+MAMMA_FORMANTI = 1.18
+MAMMA_SOFFIO = 0.09
+# Volume di ogni umore (RMS in dB), circa 3.5 dB sotto la voce precedente:
+# una voce piu' acuta sembra piu' forte, quindi va abbassata un po' di piu'.
+MAMMA_RMS_DB = {"parla": -17.5, "arrabbiata": -13.5, "felice": -16.3, "scioccata": -14.0, "preoccupata": -15.7}
 
 
 def mamma(style, seed):
     r = np.random.default_rng(seed)
     cfg = {
-        "parla": (330, (11, 16), (0.08, 0.14), (0.01, 0.04)),
-        "arrabbiata": (440, (15, 22), (0.06, 0.11), (0.003, 0.015)),
-        "felice": (380, (8, 12), (0.09, 0.15), (0.01, 0.03)),
-        "scioccata": (360, (3, 4), (0.08, 0.1), (0.02, 0.04)),
-        "preoccupata": (300, (8, 11), (0.11, 0.18), (0.02, 0.05)),
+        "parla": (530, (11, 16), (0.08, 0.14), (0.01, 0.04)),
+        "arrabbiata": (690, (15, 22), (0.06, 0.11), (0.003, 0.015)),
+        "felice": (600, (8, 12), (0.09, 0.15), (0.01, 0.03)),
+        "scioccata": (580, (3, 4), (0.08, 0.1), (0.02, 0.04)),
+        "preoccupata": (490, (8, 11), (0.11, 0.18), (0.02, 0.05)),
     }[style]
+    def syl(f0, d, kind, c):
+        return syllable(f0, d, kind, c, MAMMA_FORMANTI, 6500, MAMMA_SOFFIO)
     base, (s0, s1), (d0, d1), (g0, g1) = cfg
     ns = int(r.integers(s0, s1 + 1))
     parts = []
@@ -321,18 +342,18 @@ def mamma(style, seed):
             c = (lambda u: 1.08 - 0.22 * u)
         else:
             c = (lambda u, a=r.uniform(-0.12, 0.15): 1 + a * u)
-        parts.append(syllable(f0, d, kind, c))
+        parts.append(syl(f0, d, kind, c))
         parts.append(np.zeros(int(r.uniform(g0, g1) * SR)))
         if style == "parla" and r.random() < 0.12:
             parts.append(np.zeros(int(0.12 * SR)))
     if style == "scioccata":
-        parts.append(syllable(base * 1.1, 0.6, "gne", lambda u: 1 + 0.9 * u ** 1.5))
+        parts.append(syl(base * 1.1, 0.6, "gne", lambda u: 1 + 0.6 * u ** 1.5))
     if style == "felice":
-        parts.append(syllable(base * 1.5, 0.35, "wah", lambda u: 1 - 0.15 * u))
+        parts.append(syl(base * 1.35, 0.35, "wah", lambda u: 1 - 0.15 * u))
     y = np.concatenate(parts)
     if style == "arrabbiata":
         y = np.tanh(y / np.max(np.abs(y)) * 2.2)
-    y = bp(y, 280, 3600, 2)   # suono "da telefono"
+    y = bp(y, 380, 4400, 2)   # suono "da telefono" (banda un po' piu' larga: con la voce acuta servono piu' armoniche)
     return reverb(y, 0.25, 0.08)
 
 
@@ -596,6 +617,23 @@ def cuore():
     return lp(out, 300)
 
 
+def save_wav_rms(name, x, rms_db, peak=0.95):
+    """Salva con un volume preciso (RMS), senza superare il picco."""
+    x = master(x, peak)
+    x = x * (10 ** (rms_db / 20) / (np.sqrt(np.mean(x ** 2)) + 1e-9))
+    m = np.max(np.abs(x))
+    if m > peak:
+        x = x / m * peak
+    wavfile.write(f"{OUT}/{name}.wav", SR, (x * 32767).astype(np.int16))
+
+
+def voci_mamma():
+    for style, count in (("parla", 4), ("arrabbiata", 3), ("felice", 2), ("scioccata", 2), ("preoccupata", 2)):
+        for i in range(count):
+            save_wav_rms(f"mamma_{style}_{i + 1}", mamma(style, 100 + i * 17 + len(style)), MAMMA_RMS_DB[style])
+    print("ok voci della mamma")
+
+
 def livello2():
     save_ogg("musica_livello2", valzer()); print("ok musica_livello2")
     save_ogg("brusio_ristorante", brusio_elegante()); print("ok brusio_ristorante")
@@ -613,13 +651,13 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "livello2":
         livello2()
         sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "mamma":
+        voci_mamma()
+        sys.exit(0)
     save_ogg("musica_home", tarantella()); print("ok musica_home")
     save_ogg("musica_livello1", ansia()); print("ok musica_livello1")
     save_ogg("brusio_pub", brusio()); print("ok brusio_pub")
-    for style, count in (("parla", 4), ("arrabbiata", 3), ("felice", 2), ("scioccata", 2), ("preoccupata", 2)):
-        for i in range(count):
-            save_wav(f"mamma_{style}_{i + 1}", mamma(style, 100 + i * 17 + len(style)))
-    print("ok voci")
+    voci_mamma()
     for name, fn in (("squillo", squillo), ("giusto", lambda: campanella([84, 91])), ("sbagliato", errore), ("urto", urto),
                      ("splat", splat), ("vittoria", vittoria), ("trombone_triste", trombone_triste),
                      ("click", lambda: click(1500, 0.6)), ("hover", lambda: click(2600, 0.3))):

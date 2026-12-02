@@ -9,8 +9,8 @@ extends Node3D
 const Forme := preload("res://forme.gd")
 const Sala := preload("res://sala3d.gd")
 const Ragazza := preload("res://ragazza.gd")
-const GD := preload("res://giulia_dati.gd")
 const Hud := preload("res://hud3d.gd")
+const IoSeduto := preload("res://io_seduto.gd")
 const MainScript := preload("res://main.gd")
 
 # --- qualita' grafica: 0 = bassa (PC vecchi), 1 = media, 2 = alta
@@ -19,10 +19,11 @@ const QUALITY := 2
 const LEVEL_TIME := 60.0
 const EYE := Vector3(0.0, 1.22, 0.0)
 const FOV_UP := 44.0           # guardi lei (inquadratura stretta sul suo viso)
-const FOV_DOWN := 58.0          # guardi il telefono
+const FOV_DOWN := 50.0          # guardi il telefono
 const PITCH_UP := -8.0
-const PITCH_DOWN := -70.0       # il telefono e' in grembo, appena sotto il bordo del tavolo
-const PHONE_POS := Vector3(0.0, 0.73, -0.15)
+const PITCH_DOWN := -72.0       # testa china: il telefono e' sotto il bordo del tavolo
+const NECK := EYE + Vector3(0.0, -0.13, 0.07)   # la testa ruota sul collo: gli occhi vanno avanti e giu'
+const HEAD_SHARE := 0.8         # quanta parte dello sguardo e' testa (il resto sono gli occhi)
 const SAVE_PATH := "user://save.cfg"
 const START_INTEREST := 60.0
 const PINK := Color(1.0, 0.82, 0.9)
@@ -76,7 +77,10 @@ var giulia
 var sala := {}
 
 var t_play := 0.0
-var look_amt := 0.0            # 0 = guardi lei, 1 = guardi il telefono
+var look_amt := 0.0            # 0 = guardi lei, 1 = guardi il telefono (la testa)
+var phone_amt := 0.0           # quanto la mano ha sollevato il telefono (molla: arriva con un piccolo rimbalzo)
+var phone_v := 0.0
+var me
 var peek_was := false
 var shake := 0.0
 var won := false
@@ -167,15 +171,15 @@ func _build_environment() -> void:
 	env.background_mode = Environment.BG_SKY
 	Forme.put(env, {
 		"ambient_light_source": Environment.AMBIENT_SOURCE_SKY,
-		"ambient_light_energy": 0.45,
+		"ambient_light_energy": 0.32,
 		"reflected_light_source": Environment.REFLECTION_SOURCE_SKY,
 		"tonemap_mode": Environment.TONE_MAPPER_ACES,
-		"tonemap_exposure": 1.1,
+		"tonemap_exposure": 0.95,
 		"glow_enabled": true,
 		"glow_intensity": 0.8,
 		"glow_strength": 1.0,
 		"glow_bloom": 0.08,
-		"glow_hdr_threshold": 0.95,
+		"glow_hdr_threshold": 1.1,
 		"glow_blend_mode": Environment.GLOW_BLEND_MODE_SOFTLIGHT,
 		"fog_enabled": true,
 		"fog_light_color": Color(0.14, 0.07, 0.05),
@@ -203,13 +207,13 @@ func _build_environment() -> void:
 	add_child(we)
 	# luce calda morbida sul viso di lei (come il riflesso delle candele sulla tovaglia)
 	var key := OmniLight3D.new()
-	key.position = Vector3(0.25, 0.95, -0.95)
-	Forme.put(key, {"light_color": Color(1.0, 0.7, 0.5), "light_energy": 0.55, "omni_range": 1.4, "omni_attenuation": 1.5, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
+	key.position = Vector3(0.2, 1.05, -0.85)
+	Forme.put(key, {"light_color": Color(1.0, 0.72, 0.52), "light_energy": 0.16, "omni_range": 1.5, "omni_attenuation": 1.2, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
 	add_child(key)
 	# luce fredda dalle finestre (contrasto)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-1.6, 1.7, -1.2)
-	Forme.put(fill, {"light_color": Color(0.5, 0.6, 1.0), "light_energy": 0.35, "omni_range": 3.0, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
+	Forme.put(fill, {"light_color": Color(0.5, 0.6, 1.0), "light_energy": 0.25, "omni_range": 3.0, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
 	add_child(fill)
 
 
@@ -220,91 +224,16 @@ func _build_camera() -> void:
 	cam.rotation_degrees = Vector3(PITCH_UP, 0, 0)
 	add_child(cam)
 	cam_attr = CameraAttributesPractical.new()
-	Forme.put(cam_attr, {"dof_blur_far_enabled": QUALITY >= 1, "dof_blur_far_distance": 2.3, "dof_blur_far_transition": 3.0, "dof_blur_amount": 0.07,
+	Forme.put(cam_attr, {"dof_blur_far_enabled": QUALITY >= 1, "dof_blur_far_distance": 1.9, "dof_blur_far_transition": 1.4, "dof_blur_amount": 0.085,
 		"dof_blur_near_enabled": false})
 	cam.attributes = cam_attr
 
 
-# Il mio corpo seduto: busto con camicia, cravatta e giacca, gambe, tovagliolo, mani col telefono.
+# Il mio corpo seduto e il telefono in mano: vedi io_seduto.gd
 func _build_me() -> void:
-	var shirt := Forme.mat("camicia_io", "camicia", {"normal_scale": 0.6, "albedo_color": Color(0.78, 0.86, 1.0)})
-	var jacket := Forme.mat("giacca_io", "", {"albedo_color": Color(0.07, 0.08, 0.11), "roughness": 0.75, "rim_enabled": true, "rim": 0.2})
-	var trousers := Forme.mat("pantaloni_io", "", {"albedo_color": Color(0.1, 0.1, 0.12), "roughness": 0.8})
-	var tie := Forme.mat("cravatta_io", "", {"albedo_color": Color(0.45, 0.04, 0.08), "roughness": 0.4})
-	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
-	var napkin := Forme.mat("tovagliolo_io", "lino", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
-	var me := Node3D.new()
+	me = IoSeduto.new()
 	me.name = "Io"
 	add_child(me)
-	Forme.mi(me, Forme.capsule(0.17, 0.52), shirt, Vector3(0, 0.82, 0.08), Vector3(-4, 0, 0), Vector3(1.0, 1.0, 0.62))
-	for s in [-1.0, 1.0]:
-		var sd: float = s
-		Forme.mi(me, Forme.capsule(0.085, 0.52), jacket, Vector3(sd * 0.125, 0.82, 0.07), Vector3(-4, 0, sd * 4.0), Vector3(1.0, 1.0, 0.85))
-		_limb(me, Vector3(sd * 0.1, 0.57, 0.06), Vector3(sd * 0.115, 0.6, -0.44), 0.078, trousers)
-	Forme.mi(me, Forme.box(0.05, 0.34, 0.012), tie, Vector3(0, 0.95, -0.03), Vector3(-6, 0, 0))
-	Forme.mi(me, Forme.box(0.36, 0.008, 0.3), napkin, Vector3(0, 0.665, -0.23), Vector3(0, 3, 0))
-	# telefono in mano, schermo verso gli occhi
-	var n := (EYE - PHONE_POS).normalized()
-	var bx := Vector3.RIGHT
-	var by := n.cross(bx).normalized()
-	var phone := Node3D.new()
-	phone.transform = Transform3D(Basis(bx, by, n), PHONE_POS)
-	me.add_child(phone)
-	var body := Forme.mat("telefono_io", "", {"albedo_color": Color(0.03, 0.03, 0.035), "metallic": 0.6, "roughness": 0.15})
-	Forme.mi(phone, Forme.box(0.074, 0.156, 0.008), body)
-	var scr_m := StandardMaterial3D.new()
-	scr_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	scr_m.albedo_texture = Forme.tex("schermo_a.jpg")
-	scr_m.albedo_color = Color(1.1, 1.1, 1.1)
-	Forme.mi(phone, Forme.quad(0.068, 0.148), scr_m, Vector3(0, 0, 0.0042), Vector3.ZERO, Vector3.ONE, false)
-	var glow := OmniLight3D.new()
-	glow.position = PHONE_POS + n * 0.08
-	Forme.put(glow, {"light_color": Color(0.55, 0.8, 0.7), "light_energy": 0.25, "omni_range": 0.45, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
-	me.add_child(glow)
-	# mani (le stesse mani scolpite di Giulia, un po' piu' grandi e senza smalto):
-	# la destra regge il telefono da dietro (si vedono il palmo sotto e il pollice), la sinistra e' sul tovagliolo
-	var hands := [
-		[Ragazza._mesh(GD.MANO_PIATTA, false), PHONE_POS - by * 0.12 - n * 0.016 + bx * 0.008, by, n, Vector3(0.21, 0.79, 0.03)],
-		[Ragazza._mesh(GD.MANO_PIATTA, true), Vector3(-0.15, 0.69, -0.13), Vector3(0.25, 0.0, -1.0), Vector3(0.0, -1.0, 0.0), Vector3(-0.21, 0.79, 0.03)],
-	]
-	for hd in hands:
-		var wrist: Vector3 = hd[1]
-		var fwd: Vector3 = (hd[2] as Vector3).normalized()
-		var palm: Vector3 = hd[3]
-		palm = (palm - fwd * palm.dot(fwd)).normalized()
-		var hx := fwd.cross(palm).normalized()
-		var h := MeshInstance3D.new()
-		h.mesh = hd[0]
-		h.material_override = skin
-		h.transform = Transform3D(Basis(hx, fwd, palm).scaled(Vector3(1.12, 1.12, 1.12)), wrist)
-		me.add_child(h)
-		var elbow: Vector3 = hd[4]
-		_limb(me, elbow, wrist - fwd * 0.012, 0.042, jacket)
-		var cuff := Forme.mi(me, Forme.cyl(0.036, 0.036, 0.025, 20), shirt)
-		_place_between(cuff, wrist - fwd * 0.03, wrist - fwd * 0.005)
-
-
-func _limb(parent: Node3D, a: Vector3, b: Vector3, r: float, mat: Material) -> void:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = a.distance_to(b) + r * 2.0
-	m.radial_segments = 20
-	m.rings = 6
-	var mi := MeshInstance3D.new()
-	mi.mesh = m
-	mi.material_override = mat
-	parent.add_child(mi)
-	_place_between(mi, a, b)
-
-
-func _place_between(n: Node3D, a: Vector3, b: Vector3) -> void:
-	var y := (b - a).normalized()
-	var ref := Vector3.BACK
-	if absf(y.dot(ref)) > 0.95:
-		ref = Vector3.RIGHT
-	var x := y.cross(ref).normalized()
-	var z := x.cross(y).normalized()
-	n.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
 
 
 # ------------------------------------------------------------ loop
@@ -324,7 +253,13 @@ func _process(delta: float) -> void:
 	if want_down != peek_was:
 		peek_was = want_down
 		Forme.sfx(self, "fruscio.wav", -10.0, rng.randf_range(0.9, 1.1))
-	look_amt = move_toward(look_amt, 1.0 if want_down else 0.0, delta * 4.5)
+	# la testa si china in ~0.28 s e si rialza un po' piu' in fretta (colpa!)
+	look_amt = move_toward(look_amt, 1.0 if want_down else 0.0, delta * (3.6 if want_down else 4.8))
+	# la mano col telefono segue con una molla poco smorzata: sale, supera appena e si assesta
+	var pk := 190.0
+	phone_v += ((1.0 if want_down else 0.0) - phone_amt) * pk * delta - phone_v * 2.0 * sqrt(pk) * 0.72 * delta
+	phone_amt = clampf(phone_amt + phone_v * delta, -0.08, 1.08)
+	me.update(delta, phone_amt, hud.voice, hud.call_time)
 	hud.set_peek(look_amt > 0.65 or state == S.INTRO)
 	_update_camera(delta)
 	hud.voice = voice.playing if voice.stream != null else hud.talking
@@ -346,13 +281,20 @@ func _update_camera(delta: float) -> void:
 	var e := look_amt * look_amt * (3.0 - 2.0 * look_amt)
 	var sh := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0) * shake * 0.012
 	var breath := sin(t * 1.3) * 0.004
-	cam.position = EYE + Vector3(0, breath - 0.04 * e, -0.03 * e) + sh
 	var pitch := lerpf(PITCH_UP, PITCH_DOWN, e)
+	# la testa ruota sul collo: gli occhi scendono e vanno avanti, come quando ti chini davvero
+	var head := deg_to_rad(pitch - PITCH_UP) * HEAD_SHARE
+	var eye_off := Vector3(0.0, 0.13, -0.07).rotated(Vector3.RIGHT, head)
+	cam.position = NECK + eye_off + Vector3(0, breath, 0) + sh
 	cam.fov = lerpf(FOV_UP, FOV_DOWN, e)
-	cam.rotation = Vector3(deg_to_rad(pitch) + sh.y * 0.5, sin(t * 0.37) * 0.006 * (1.0 - e), sh.x * 0.6)
+	# girata appena verso destra (il telefono e' nella mano destra) e un filo inclinata
+	var yaw := sin(t * 0.37) * 0.006 * (1.0 - e) - deg_to_rad(3.5) * e
+	var roll := deg_to_rad(-2.0) * e + sin(t * 0.9) * 0.002 * e
+	cam.rotation = Vector3(deg_to_rad(pitch) + sh.y * 0.5, yaw, roll + sh.x * 0.6)
 	# messa a fuoco: su di lei (1.4 m) oppure sul telefono vicino
 	if cam_attr.dof_blur_far_enabled:
-		cam_attr.dof_blur_far_distance = lerpf(2.3, 0.9, e)
+		cam_attr.dof_blur_far_distance = lerpf(1.9, 0.75, e)
+		cam_attr.dof_blur_far_transition = lerpf(1.4, 0.8, e)
 
 
 func _animate_room(_delta: float) -> void:
