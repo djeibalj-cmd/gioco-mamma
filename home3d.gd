@@ -8,6 +8,8 @@ const Persona := preload("res://persona.gd")
 
 const QUALITY := 2
 const SAVE_PATH := "user://save.cfg"
+# true = tutti i livelli giocabili subito (versione di prova). Metti false per il gioco normale.
+const SBLOCCA_TUTTO := true
 const CAM_POS := Vector3(0, 3.0, 10.0)
 const CAM_TARGET := Vector3(0, 3.3, -8.0)
 const SON_X := 6.0
@@ -59,6 +61,8 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, LEVELS.size())
+	if SBLOCCA_TUTTO:
+		unlocked = LEVELS.size()
 	_build_environment()
 	_build_landscape()
 	_build_characters()
@@ -503,7 +507,7 @@ func _build_ui() -> void:
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
-	_label(ui, "Demo · v0.4", Vector2(24, 684), Vector2(300, 24), font_reg, 14, Color(1, 1, 1, 0.55))
+	_label(ui, "Demo · v0.4" + ("  ·  tutti i livelli sbloccati" if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
 	toast = _label(ui, "", Vector2(0, 640), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	toast.add_theme_constant_override("outline_size", 6)

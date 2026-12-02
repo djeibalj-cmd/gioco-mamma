@@ -13,6 +13,8 @@ const LANE_X0 := 20.0
 const PANEL_POS := Vector2(40, 90)
 const PANEL_SIZE := Vector2(580, 570)
 const SAVE_PATH := "user://save.cfg"
+# true = tutti i livelli giocabili subito (come SBLOCCA_TUTTO in home3d.gd)
+const SBLOCCA_TUTTO := true
 const MamaScript := preload("res://mama.gd")
 const FiglioScript := preload("res://figlio.gd")
 const PaninoScript := preload("res://panino.gd")
@@ -901,6 +903,8 @@ func load_save() -> void:
 		if pending_open != -1:
 			cfg.set_value("flow", "open", -1)
 			cfg.save(SAVE_PATH)
+	if SBLOCCA_TUTTO:
+		unlocked = LEVELS.size()
 
 
 func save_game() -> void:

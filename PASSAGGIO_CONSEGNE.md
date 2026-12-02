@@ -36,6 +36,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - HUD (`hud3d.gd`) ha in piu': `level_title`, `notice_y` (da impostare prima di add_child), `show_meter/set_meter` (seconda barra), `set_peek`, `say(chi, frase)` (sottotitoli), `splash()`.
 
 ## Cose da sapere
+- **Versione con tutti i livelli sbloccati**: `const SBLOCCA_TUTTO := true` in `home3d.gd` e `main.gd` (forza `unlocked = 5` dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
 - Godot importa gli asset al primo avvio: finche' non finisce, l'audio e' muto.
 - Costanti da ritoccare se serve: `QUALITY` (0/1/2) in `cameriere3d.gd` e in `appuntamento3d.gd`.
 - La cartella `tools/` ha un file `.gdignore`: Godot la ignora (script Python e anteprime).
