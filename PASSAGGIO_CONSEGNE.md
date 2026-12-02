@@ -9,7 +9,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 ## Stato
 - **Livello 1: finito** (3D, prima persona, grafica realistica da gioco moderno). Aspetta il feedback dell'utente dopo la prova in Godot. Nessuno ha ancora potuto eseguire il gioco in Godot (nel sandbox di Claude non c'e'): tutto e' verificato solo leggendo il codice e con anteprime.
 - **Home 3D: fatta** (`home3d.gd`): mamma che urla su una roccia, figlio sul cavo tra due montagne, pulsanti GIOCA / IMPOSTAZIONI (in arrivo) / CREDITI (in arrivo) / ESCI, scelta livelli.
-- **Livello 2 (l'appuntamento): fatto in 3D** (`appuntamento3d.gd/.tscn`). Collegato dalla home e dalla vittoria del livello 1 (INVIO). Anche questo non ancora provato in Godot dall'utente.
+- **Livello 2 (l'appuntamento): fatto in 3D e rifinito** (`appuntamento3d.gd/.tscn`). Collegato dalla home e dalla vittoria del livello 1 (INVIO). Rifinitura grafica fatta guardando schermate vere di Godot 4.3 (renderer Forward+ su Vulkan software nel cloud di Claude): luci ed esposizione ribilanciate, texture nuove, tavola apparecchiata, clienti migliori, animazione del telefono rifatta. Partita completa provata in automatico (pausa, game over, riprova, vittoria).
 - **Livelli 3-5: ancora vecchia versione 2D** in `main.gd` (tasti 1/2/3). Da convertire uno alla volta in 3D realistico, stesso stile, con tasti I/O/P. Prossimo: livello 3 "La fuga" (dalla polizia).
 
 ## Regole di stile decise dall'utente
@@ -27,12 +27,16 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - Ogni nuovo livello 3D va fatto come nuova scena (es. `fuga3d.gd/.tscn`), collegata in `home3d.gd` (`_start_level`), in `main.gd` (`open_intro`) e dall'"INVIO dopo la vittoria" del livello prima.
 
 ## Architettura del livello 2
-- `appuntamento3d.gd`: stati `INTRO, PLAY, ENDING, OVER`. Il giocatore e' seduto (occhi in (0, 1.22, 0), guarda -Z). SPAZIO/S/giu' tenuto = guarda il telefono in grembo (`look_amt` 0..1, la camera scende a -70 gradi e cambia FOV). Le risposte nell'HUD si leggono solo guardando giu' (`hud.set_peek`).
+- `appuntamento3d.gd`: stati `INTRO, PLAY, ENDING, OVER`. Il giocatore e' seduto (occhi in (0, 1.22, 0), guarda -Z). SPAZIO/S/giu' tenuto = guarda il telefono (`look_amt` 0..1 = testa; la camera ruota sul collo `NECK` fino a -72 gradi, FOV 44->50, messa a fuoco sul telefono). `phone_amt` = mano col telefono, molla poco smorzata (sale, supera appena, si assesta). Le risposte nell'HUD si leggono solo guardando giu' (`hud.set_peek`).
+- `io_seduto.gd`: corpo seduto (giacca, cosce, tovagliolo drappeggiato), mano sinistra sul bordo del tavolo, braccio destro con IK che porta il telefono da `PHONE_REST` (coscia) a `PHONE_UP` (sotto il bordo del tavolo, girato verso `EYE_DOWN`). Presa: mano in diagonale (dita verso l'angolo in alto a sinistra). Schermo = SubViewport 384x832 (sfondo `schermo_sfondo_a.jpg` + nome, durata, onde) aggiornato solo quando lo guardi. API: `update(delta, up, voice, call_time)`.
+- Luci del livello 2: candele `CANDLE_E` 0.1, lampadari `CHANDELIER_E` 0.85, luce chiave sul viso di lei 0.16, esposizione 0.95, ambiente 0.32. ATTENZIONE: con la profondita' di campo ogni riflesso puntiforme fortissimo (specchio, vetri lucidi) diventa un disco bianco enorme: per questo specchio, vetri delle finestre e bottiglie del bar hanno riflessi attenuati.
 - Giulia alterna fasi `attenta` (parla/ascolta, ti guarda: se guardi giu' perde interesse e si offende) e `distratta` (menu, beve, capelli, cameriere, telefono), con avviso 0.9 s prima di rigirarsi. Interesse 0 = finale "vino in faccia" (`hud.splash()`), poi sparisce. Domande: `QUESTIONS` + `LEVEL_QUESTIONS[1]` di `main.gd`.
 - `ragazza.gd`: Giulia. API `set_mode(m)`, `talking`, `look_target`, `attention`. Modi: ascolta, parla, offesa, ride, menu, beve, capelli, cameriere, telefono, vino. Pose = bersagli per mani (IK a 2 ossa), testa, sguardo, sorriso, sopracciglia; tutto smussato.
 - `giulia_dati.gd` e' GENERATO da `tools/genera_giulia.py` (mesh in base64). La bocca e' una zona del viso separata che si ricostruisce sulla CPU (aperta/sorriso): niente blend shape di proposito, per non dipendere dal loro formato. Mani: 3 pose (piatta, rilassata, presa), la sinistra e' specchiata nel codice.
 - `tools/anteprima_giulia.py`: rasterizzatore software per controllare viso e inquadratura senza Godot (controlla anche il verso dei triangoli: Godot vuole il senso orario visto da fuori).
-- `sala3d.gd`: sala (`Sala.build`), restituisce le luci delle candele (tremolano) e le teste dei clienti (si muovono).
+- `sala3d.gd`: sala (`Sala.build`), restituisce le luci delle candele (tremolano) e le teste dei clienti (si muovono). `_cloth_mesh(half, drop, near_drop, seed)` = tovaglia drappeggiata (usata anche per il tovagliolo). ReflectionProbe una tantum per i riflessi.
+- Texture del ristorante in `tools/texture_ristorante.py` (nomi propri: pavimento2, noce, velluto, notte2, quadro_ristorante, schermo2, schermo_sfondo; rifatte: carta_parati, lino, capelli, raso). Il menu di Giulia (`menu_a.jpg`) NON va rigenerato senza il font Cardo.
+- Prove automatiche: Claude scarica Godot 4.3 nel suo ambiente cloud, avvia il gioco con un autoload di prova SOLO nella copia di test (mai nel progetto) e salva schermate con `--fixed-fps 30`.
 - HUD (`hud3d.gd`) ha in piu': `level_title`, `notice_y` (da impostare prima di add_child), `show_meter/set_meter` (seconda barra), `set_peek`, `say(chi, frase)` (sottotitoli), `splash()`.
 
 ## Impostazioni e pausa (autoload)

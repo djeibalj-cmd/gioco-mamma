@@ -40,7 +40,10 @@ In `cameriere3d.gd` c'è `const QUALITY := 2`: metti 1 (media) o 0 (bassa) se il
 Nella chiamata, accanto al nome e alle onde della voce, c'è la foto profilo della mamma (stile WhatsApp), che cambia con l'umore: `assets/mamma/normale.png`, `felice.png`, `arrabbiata.png`, `scioccata.png`, `preoccupata.png`. Sono ritratti dipinti col codice (`tools/genera_mamma.py`). Per usare foto vere basta sostituire questi file con immagini quadrate con lo stesso nome.
 
 ## Livello 2: l'appuntamento (3D, prima persona, seduto)
-Prima cena con Giulia al ristorante "Amore Mio": candele, rose, vino, carta da parati damascata, lampadari e altre coppie ai tavoli. La mamma ti chiama: hai l'auricolare, ma il telefono è nascosto in grembo, sotto il tavolo.
+Prima cena con Giulia al ristorante "Amore Mio": candele, rose, vino, carta da parati damascata in oro, boiserie in noce, soffitto a travi, parquet a spina ungherese, finestre sulla città di notte, bar con lo specchio, piante e altre coppie ai tavoli (sfocate, come in una vera cena a lume di candela). La mamma ti chiama: hai l'auricolare, ma il telefono è nascosto in grembo, sotto il tavolo.
+
+### Il telefono sotto il tavolo
+Quando tieni premuto SPAZIO la testa si china davvero (ruota sul collo: gli occhi vanno avanti e giù) e la mano destra solleva il telefono dalla coscia fino a sotto il bordo del tavolo, con un piccolo assestamento naturale. Lo tieni come si fa davvero: dita che avvolgono il bordo, pollice sull'altro lato. Lo schermo è "vivo": foto della mamma, durata della chiamata che scorre e onde della voce quando parla. La sua luce illumina appena la mano. La mano sinistra resta appoggiata sul bordo del tavolo.
 - **SPAZIO** (oppure **S** / **freccia giù**), tenuto premuto: abbassi lo sguardo sul telefono. Solo così leggi le risposte.
 - **I / O / P**: rispondi alla mamma (anche senza guardare, ma a caso...)
 - **ESC** (o il pulsante **II** in alto): pausa, con le impostazioni e "Esci al menu"
@@ -54,6 +57,7 @@ Per controllare com'è venuta senza Godot: `python3 tools/anteprima_giulia.py vi
 
 ### Qualità grafica
 In `appuntamento3d.gd` c'è `const QUALITY := 2` (come nel livello 1).
+Tavola apparecchiata: tovaglia di lino che cade con le pieghe, piatti con bordo d'oro, forchette, coltelli e cucchiaini, calici, bicchieri d'acqua, cestino del pane con grissini, rosa, bottiglia e candele (la luce delle candele è tenue, così niente zone bruciate).
 
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
@@ -66,11 +70,11 @@ Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessu
 - home: tarantella con mandolino, fisarmonica e tamburello
 - livello 1: musica comica e ansiosa (orologio che ticchetta, pizzicato, archi in tremolo); accelera quando sale l'ansia della mamma
 - brusio del pub con bicchieri, squillo del telefono all'inizio
-- voce della mamma stile cartone animato ("gne gne gne", filtrata come al telefono): normale, arrabbiata, felice, scioccata, preoccupata
+- voce della mamma stile cartone animato ("gne gne gne", filtrata come al telefono): normale, arrabbiata, felice, scioccata, preoccupata. È una voce femminile e acuta (nota circa 1,6 volte più alta della prima versione, risonanze da voce di donna e un filo di soffio) e un po' più bassa di volume. Per rigenerare solo lei: `python3 tools/genera_audio.py mamma` (le costanti `MAMMA_FORMANTI`, `MAMMA_SOFFIO` e `MAMMA_RMS_DB` regolano timbro e volume)
 - effetti: risposta giusta/sbagliata, urto, panino che cade, vittoria, trombone triste, click dei pulsanti
 - livello 2: valzer romantico da ristorante (violino, arpa, contrabbasso) con un orologio che ticchetta, brusio elegante con posate e bicchieri, voce cartoon di Giulia (parla, ride, si offende), sedia che striscia, fruscio, battito del cuore
 
-Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2` (stessa cosa per le texture: `python3 tools/genera_texture.py livello2`).
+Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2`. Le texture del ristorante si rigenerano con `python3 tools/texture_ristorante.py` (oppure una sola, es. `python3 tools/texture_ristorante.py capelli`).
 
 ## File principali
 - `home3d.gd`: schermata iniziale e scelta livelli
@@ -86,8 +90,10 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `hud3d.gd`: interfaccia (chiamata stile smartphone, ansia, tempo, effetti)
 - `forme.gd`: materiali PBR e forme 3D generate col codice
 - `assets/tex/`: texture (legno, intonaco, mattoni, pelle, tovaglia, pane...). Si rigenerano con `python3 tools/genera_texture.py`
-- `appuntamento3d.gd`: il livello 2 (camera seduta, telefono in grembo, Giulia attenta/distratta, telefonata, finali)
+- `appuntamento3d.gd`: il livello 2 (camera seduta, sguardo sul telefono, Giulia attenta/distratta, telefonata, finali)
+- `io_seduto.gd`: il mio corpo seduto al tavolo, le mani e il telefono con lo schermo vivo (livello 2)
 - `ragazza.gd`: Giulia (carica le mesh da `giulia_dati.gd` e la anima)
 - `giulia_dati.gd`: dati delle mesh di Giulia, generati da `tools/genera_giulia.py` (non modificarlo a mano)
-- `sala3d.gd`: il ristorante elegante del livello 2
+- `sala3d.gd`: il ristorante elegante del livello 2 (tovaglie con le pieghe, clienti, bar, piante, luci)
+- `tools/texture_ristorante.py`: texture del ristorante (carta da parati damascata, lino, capelli, raso, parquet a spina, noce, velluto, città di notte, quadro a olio, schermo del telefono)
 - `main.gd`: livelli 3-5 (2D), con domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`)
