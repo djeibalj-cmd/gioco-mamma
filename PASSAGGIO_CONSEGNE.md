@@ -10,7 +10,8 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - **Livello 1: finito** (3D, prima persona, grafica realistica da gioco moderno). Aspetta il feedback dell'utente dopo la prova in Godot. Nessuno ha ancora potuto eseguire il gioco in Godot (nel sandbox di Claude non c'e'): tutto e' verificato solo leggendo il codice e con anteprime.
 - **Home 3D: fatta** (`home3d.gd`): mamma che urla su una roccia, figlio sul cavo tra due montagne, pulsanti GIOCA / IMPOSTAZIONI (in arrivo) / CREDITI (in arrivo) / ESCI, scelta livelli.
 - **Livello 2 (l'appuntamento): fatto in 3D e rifinito** (`appuntamento3d.gd/.tscn`). Collegato dalla home e dalla vittoria del livello 1 (INVIO). Rifinitura grafica fatta guardando schermate vere di Godot 4.3 (renderer Forward+ su Vulkan software nel cloud di Claude): luci ed esposizione ribilanciate, texture nuove, tavola apparecchiata, clienti migliori, animazione del telefono rifatta. Partita completa provata in automatico (pausa, game over, riprova, vittoria).
-- **Livelli 3-5: ancora vecchia versione 2D** in `main.gd` (tasti 1/2/3). Da convertire uno alla volta in 3D realistico, stesso stile, con tasti I/O/P. Prossimo: livello 3 "La fuga" (dalla polizia).
+- **Livello 3 (la fuga): fatto in 3D** (`fuga3d.gd/.tscn`), provato con schermate vere e partita automatica. Collegato dalla home, dal menu 2D e dalla vittoria del livello 2 (INVIO). Vinto il 3 si sblocca il 4 e INVIO apre `main.tscn` (livello 4 in 2D).
+- **Livelli 4-5: ancora vecchia versione 2D** in `main.gd` (tasti 1/2/3). Da convertire uno alla volta in 3D realistico, stesso stile, con tasti I/O/P. Prossimo: livello 4 "Il colloquio".
 
 ## Regole di stile decise dall'utente
 - Grafica realistica "da gioco odierno", non da film e non pixel-art. Mantenere lo stesso livello del livello 1.
@@ -38,6 +39,12 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - Texture del ristorante in `tools/texture_ristorante.py` (nomi propri: pavimento2, noce, velluto, notte2, quadro_ristorante, schermo2, schermo_sfondo; rifatte: carta_parati, lino, capelli, raso). Il menu di Giulia (`menu_a.jpg`) NON va rigenerato senza il font Cardo.
 - Prove automatiche: Claude scarica Godot 4.3 nel suo ambiente cloud, avvia il gioco con un autoload di prova SOLO nella copia di test (mai nel progetto) e salva schermate con `--fixed-fps 30`.
 - HUD (`hud3d.gd`) ha in piu': `level_title`, `notice_y` (da impostare prima di add_child), `show_meter/set_meter` (seconda barra), `set_peek`, `say(chi, frase)` (sottotitoli), `splash()`.
+
+## Architettura del livello 3
+- `fuga3d.gd`: stati `INTRO, PLAY, CAUGHT, ESCAPED, OVER`. Corsa verso -Z (`dist`, `runner_z`), 3 corsie `Strada.LANES`, salto (`JUMP_T`, `JUMP_H`; si saltano solo gli ostacoli con meta `low`). Velocita' da `SPEED0` a `SPEED1`. `adv` = vantaggio 0..100 (urto -26, risposta sbagliata -12, nessuna risposta -15, recupero ~2.6/s). `police_gap` = distanza dell'auto che insegue (4.5 m con vantaggio 0, 30 m con 100); sirena piu' forte quando e' vicina. Domande: `QUESTIONS` + `LEVEL_QUESTIONS[2]` (due volte, escono piu' spesso).
+- `strada3d.gd`: `build_module(k, quality)` modulo di 10 m (palazzi, finestre con persiane, balconi, porte, saracinesche, bar, 2 lampioni con una sola ombra, pozzanghere come Decal, panni stesi che ondeggiano, voltone ogni 5 moduli). `build_obstacle(kind, rng)`: meta `low`, `depth`, `lights`. `build_police_car()`: auto generica (niente scritte/stemmi dei Carabinieri veri, apposta), meta `lights` = [luce, mesh accesa, mesh spenta, lato].
+- `corsa_mani.gd`: mani attaccate alla camera; `telefono3d.gd`: telefono condiviso con il livello 2 (`update_screen`, `set_glow`).
+- Le pozzanghere NON stanno nella texture dei sampietrini (si ripeterebbero ogni metro): sono Decal con `pozzanghera_a.png` / `pozzanghera_o.png`.
 
 ## Impostazioni e pausa (autoload)
 - Nati come due moduli HTML/JS (`impostazioni.html`, `pausa.html`) fatti in un'altra chat e riscritti in GDScript con lo stesso comportamento: `impostazioni.gd` (autoload `Impostazioni`) e `pausa.gd` (autoload `Pausa`), registrati in `project.godot` (Impostazioni PRIMA di Pausa).

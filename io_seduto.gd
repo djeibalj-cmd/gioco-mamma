@@ -13,6 +13,7 @@ extends Node3D
 const Forme := preload("res://forme.gd")
 const Ragazza := preload("res://ragazza.gd")
 const Sala := preload("res://sala3d.gd")
+const Telefono3D := preload("res://telefono3d.gd")
 const GD := preload("res://giulia_dati.gd")
 
 const SHOULDER_R := Vector3(0.19, 1.03, 0.06)
@@ -22,21 +23,13 @@ const FORE := 0.265
 const PHONE_REST := Vector3(0.115, 0.668, -0.26)    # sdraiato sulla coscia destra
 const PHONE_UP := Vector3(0.035, 0.715, -0.17)      # sollevato, sotto il bordo del tavolo
 const EYE_DOWN := Vector3(0.0, 1.117, -0.075)       # dove sono gli occhi quando chino la testa
-const PHONE_W := 0.074
-const PHONE_H := 0.156
-const SCREEN_PX := Vector2i(384, 832)
 
 var t := 0.0
-var phone: Node3D
+var phone      # Telefono3D
 var hand_r: Node3D
 var upper_r: MeshInstance3D
 var fore_r: MeshInstance3D
 var cuff_r: MeshInstance3D
-var glow: OmniLight3D
-var screen_vp: SubViewport
-var time_label: Label
-var wave: Array[ColorRect] = []
-var wave_h: Array[float] = []
 var shirt: StandardMaterial3D
 var jacket: StandardMaterial3D
 var skin: StandardMaterial3D
@@ -87,80 +80,9 @@ func _ready() -> void:
 	upper_r = Forme.mi(self, _arm_mesh(UPPER, 0.046), jacket)
 	fore_r = Forme.mi(self, _arm_mesh(FORE, 0.041), jacket)
 	cuff_r = Forme.mi(self, Forme.cyl(0.035, 0.035, 0.024, 20), shirt)
-	_build_phone()
-	update(0.0, 0.0, false, 0.0)
-
-
-# ------------------------------------------------------------ telefono con schermo vivo
-
-func _build_phone() -> void:
-	phone = Node3D.new()
+	phone = Telefono3D.new()
 	add_child(phone)
-	var body := Forme.mat("telefono_io2", "", {"albedo_color": Color(0.05, 0.05, 0.06), "metallic": 0.8, "roughness": 0.22})
-	var frame := Forme.mat("telefono_bordo", "", {"albedo_color": Color(0.55, 0.56, 0.6), "metallic": 1.0, "roughness": 0.18})
-	Forme.mi(phone, Forme.box(PHONE_W, PHONE_H, 0.0075), body)
-	Forme.mi(phone, Forme.box(PHONE_W + 0.0016, PHONE_H + 0.0016, 0.0045), frame)    # bordo metallico
-	# schermo: una piccola interfaccia 2D disegnata in un SubViewport
-	screen_vp = SubViewport.new()
-	screen_vp.size = SCREEN_PX
-	screen_vp.disable_3d = true
-	screen_vp.transparent_bg = false
-	screen_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
-	add_child(screen_vp)
-	var bg := TextureRect.new()
-	bg.texture = Forme.tex("schermo_sfondo_a.jpg")
-	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE     # prima di size: altrimenti resta grande quanto l'immagine
-	bg.stretch_mode = TextureRect.STRETCH_SCALE
-	bg.size = Vector2(SCREEN_PX)
-	screen_vp.add_child(bg)
-	var bold := _font("Poppins-Bold.ttf")
-	var reg := _font("Poppins-Regular.ttf")
-	var name_l := _label("Mamma", bold, 44, Color.WHITE, 342)
-	time_label = _label("00:00", reg, 23, Color(0.75, 0.87, 0.79), 396)
-	name_l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.4))
-	for i in 22:
-		var b := ColorRect.new()
-		b.color = Color(0.32, 0.9, 0.55)
-		b.size = Vector2(6, 8)
-		b.position = Vector2(65 + i * 12, 500)
-		screen_vp.add_child(b)
-		wave.append(b)
-		wave_h.append(8.0)
-	var scr := StandardMaterial3D.new()
-	scr.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	scr.albedo_texture = screen_vp.get_texture()
-	scr.albedo_color = Color(1.12, 1.12, 1.12)
-	scr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	Forme.mi(phone, Forme.quad(PHONE_W - 0.005, PHONE_H - 0.006), scr, Vector3(0, 0, 0.00385), Vector3.ZERO, Vector3.ONE, false)
-	# vetro dello schermo (riflesso leggero delle luci)
-	var glass := Forme.mat("vetro_schermo", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(1, 1, 1, 0.03), "roughness": 0.03, "metallic_specular": 1.0})
-	Forme.mi(phone, Forme.quad(PHONE_W - 0.002, PHONE_H - 0.002), glass, Vector3(0, 0, 0.0040), Vector3.ZERO, Vector3.ONE, false)
-	# luce fredda dello schermo: illumina mano e tovagliolo quando lo guardo
-	glow = OmniLight3D.new()
-	Forme.put(glow, {"light_color": Color(0.6, 0.78, 0.95), "light_energy": 0.0, "omni_range": 0.35, "omni_attenuation": 1.2, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
-	add_child(glow)
-
-
-func _label(txt: String, f: Font, fs: int, col: Color, y: float) -> Label:
-	var l := Label.new()
-	l.text = txt
-	l.position = Vector2(0, y)
-	l.size = Vector2(SCREEN_PX.x, fs * 1.6)
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_override("font", f)
-	l.add_theme_font_size_override("font_size", fs)
-	l.add_theme_color_override("font_color", col)
-	screen_vp.add_child(l)
-	return l
-
-
-func _font(file: String) -> Font:
-	var p := "res://assets/font/" + file
-	if ResourceLoader.exists(p):
-		var f = load(p)
-		if f is Font:
-			return f
-	return ThemeDB.fallback_font
+	update(0.0, 0.0, false, 0.0)
 
 
 # ------------------------------------------------------------ aggiornamento (ogni fotogramma)
@@ -194,21 +116,9 @@ func update(delta: float, up: float, voice: bool, call_time: float) -> void:
 	_place_between(upper_r, SHOULDER_R, r[0])
 	_place_between(fore_r, r[0], r[1])
 	_place_between(cuff_r, wrist - hf * 0.032, wrist - hf * 0.008)
-	glow.position = pos + n * 0.07
-	glow.light_energy = 0.035 * k
+	phone.set_glow(0.035 * k)
 	# schermo: si aggiorna solo quando lo guardo
-	if k > 0.02:
-		screen_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		time_label.text = "%02d:%02d" % [int(call_time) / 60, int(call_time) % 60]
-		for i in wave.size():
-			var target := 8.0
-			if voice:
-				target = 8.0 + absf(sin(t * 9.0 + float(i) * 0.7) * cos(t * 3.3 + float(i) * 1.3)) * 70.0
-			wave_h[i] = lerpf(wave_h[i], target, minf(1.0, delta * 14.0))
-			wave[i].size.y = wave_h[i]
-			wave[i].position.y = 510.0 - wave_h[i] * 0.5
-	else:
-		screen_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	phone.update_screen(delta, k > 0.02, voice, call_time)
 
 
 # ------------------------------------------------------------ utilita'

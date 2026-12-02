@@ -627,6 +627,159 @@ def save_wav_rms(name, x, rms_db, peak=0.95):
     wavfile.write(f"{OUT}/{name}.wav", SR, (x * 32767).astype(np.int16))
 
 
+# ---------------------------------------------------------------- livello 3: la fuga
+
+def snare(amp=0.35):
+    n = int(0.16 * SR)
+    t = np.arange(n) / SR
+    body = np.sin(2 * np.pi * 190 * t) * np.exp(-t * 30) * 0.5
+    noise = bp(rng.uniform(-1, 1, n), 1500, 9000) * np.exp(-t * 22)
+    return (body + noise) * amp
+
+
+def fuga():
+    """Galoppo comico da inseguimento (re minore, veloce): basso 'zum-pa', clarinetto in staccato,
+    mandolino in tremolo, colpi d'archi e rullante. Melodia originale."""
+    e = 0.135
+    mel = [
+        [74, 0, 74, 76], [77, 76, 74, 73], [74, 0, 81, 0], [81, 79, 77, 76],
+        [77, 0, 77, 79], [81, 79, 77, 76], [74, 76, 77, 79], [81, 0, 0, 0],
+        [82, 81, 79, 77], [76, 77, 79, 76], [81, 79, 77, 76], [74, 73, 74, 76],
+        [77, 76, 77, 79], [81, 82, 81, 79], [77, 76, 73, 69], [74, 0, 62, 0],
+        [86, 85, 86, 81], [77, 81, 86, 0], [88, 86, 85, 81], [76, 79, 85, 0],
+        [89, 88, 86, 85], [86, 85, 83, 81], [79, 81, 82, 85], [86, 0, 74, 0],
+        [70, 74, 77, 82], [81, 77, 74, 70], [69, 73, 76, 81], [79, 76, 73, 69],
+        [74, 77, 81, 86], [85, 81, 76, 73], [74, 76, 77, 79], [81, 85, 86, 0],
+    ]
+    chords = [DMI, DMI, DMI, A7, DMI, A7, DMI, A7, GMI, A7, DMI, A7, DMI, BB, A7, DMI,
+              DMI, DMI, A7, A7, DMI, DMI, GMI, DMI, BB, BB, A7, A7, DMI, A7, GMI, DMI]
+    bars = len(mel)
+    total = bars * 4 * e
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = chords[b]
+            root = ROOT2[id(ch)]
+            for i in range(4):
+                tt = t0 + (b * 4 + i) * e
+                if i % 2 == 0:            # "zum": basso e cassa
+                    add(buf, pan(pluck(hz(root - 12 if i == 0 else root - 5), e * 1.6, 0.3, 0.99, 1.0), 0.0), tt)
+                    add(buf, pan(kick(0.55), 0.0), tt)
+                else:                     # "pa": accordo in staccato e rullante
+                    for j, cm in enumerate(ch[:3]):
+                        add(buf, pan(pluck(hz(cm), e * 0.5, 0.5, 0.98, 0.3), -0.35 + j * 0.12), tt + j * 0.006)
+                    add(buf, pan(snare(0.22), 0.1), tt)
+                add(buf, pan(tamb(0.06), 0.55), tt + e * 0.5)
+                m = mel[b][i]
+                if m:
+                    n = int(e * 0.7 * SR)
+                    cl = additive(hz(m), e * 0.7, harm=11, tilt=0.9, odd_only=True, vib=0.004) * env_ar(n, 0.008, 0.03) * 0.34
+                    add(buf, pan(lp(cl, 4200), 0.15), tt)
+                    if b >= 16:           # nella seconda parte il mandolino raddoppia in tremolo
+                        for k in (0.0, 0.5):
+                            add(buf, pan(pluck(hz(m + 12) * 1.001, e * 0.45, 0.6, 0.99, 0.22), 0.35), tt + k * e)
+            # colpo d'archi all'inizio di ogni battuta, piu' forte nella seconda parte
+            add(buf, pan(strings_trem([n - 12 for n in ch[:3]], 2 * e, 0.07 if b < 16 else 0.12), -0.4), t0 + b * 4 * e)
+            if b % 8 == 7:                # rullata di fine frase
+                for k in range(4):
+                    add(buf, pan(snare(0.12 + 0.05 * k), 0.1), t0 + (b * 4 + 2) * e + k * e * 0.5)
+    buf = reverb(buf, 0.9, 0.12)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+def sirena(secs=6.0):
+    """Sirena bitonale che si alterna su due note, un po' lontana (in loop)."""
+    n = int(secs * SR)
+    t = np.arange(n) / SR
+    hi = (np.floor(t / 0.5) % 2) == 0
+    f = np.where(hi, 880.0, 660.0)
+    f = lp(f, 40, 1)                                  # passaggio morbido tra le note
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = sum(np.sin(k * ph) / k ** 0.8 for k in range(1, 9))
+    y = bp(y, 400, 4000) * (0.9 + 0.1 * np.sin(2 * np.pi * 7 * t))
+    y = reverb(y, 1.5, 0.35, 3000)
+    return y
+
+
+def passo(seed, wet=False):
+    r = np.random.default_rng(seed)
+    n = int(0.18 * SR)
+    t = np.arange(n) / SR
+    thump = bp(r.uniform(-1, 1, n), 60, 380) * np.exp(-t * 38) * 1.6
+    grit = bp(r.uniform(-1, 1, n), 1800, 7000) * np.exp(-t * 90) * 0.5
+    y = thump + grit
+    if wet:
+        y += bp(r.uniform(-1, 1, n), 1200, 6000) * np.exp(-t * 18) * 0.45 * (0.6 + 0.4 * np.sin(2 * np.pi * 37 * t))
+    return y * env_ar(n, 0.001, 0.03)
+
+
+def fiatone(secs=4.0):
+    """Respiro affannato di chi corre (in loop): dentro-fuori due volte al secondo."""
+    n = int(secs * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    k = 0
+    for start in np.arange(0, secs, 0.5):
+        inhale = k % 2 == 0
+        m = int((0.2 if inhale else 0.26) * SR)
+        tt = np.arange(m) / SR
+        env = np.sin(np.pi * tt / (m / SR)) ** (0.8 if inhale else 0.6)
+        nz = bp(rng.uniform(-1, 1, m), 500 if inhale else 350, 2600 if inhale else 1800) * env * (0.7 if inhale else 1.0)
+        add(y, nz, start + (0.0 if inhale else 0.03))
+        k += 1
+    return lp(y, 4000)
+
+
+def salto():
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    whoosh = bp(rng.uniform(-1, 1, n), 300, 2500) * np.sin(np.pi * t / 0.35) ** 2 * 0.6
+    hup = syllable(170, 0.12, "wah", lambda u: 1 + 0.25 * u) * 0.5
+    y = whoosh.copy()
+    add(y, hup, 0.0)
+    return y
+
+
+def atterraggio():
+    y = passo(77, True) * 1.4
+    add(y, passo(78, False), 0.03)
+    return y
+
+
+def ahia():
+    """Urto contro un ostacolo: botta + 'ahia!' cartoon (voce maschile)."""
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    y = bp(rng.uniform(-1, 1, n), 80, 900) * np.exp(-t * 20) * 1.2
+    add(y, syllable(220, 0.14, "wah", lambda u: 1 + 0.2 * u) * 0.6, 0.06)
+    add(y, syllable(260, 0.2, "gne", lambda u: 1 - 0.35 * u) * 0.6, 0.22)
+    return y
+
+
+def frenata():
+    """Gomme che stridono sui sampietrini bagnati."""
+    n = int(1.3 * SR)
+    t = np.arange(n) / SR
+    f = 1900 + 300 * np.sin(2 * np.pi * 13 * t) + rng.normal(0, 60, n).cumsum() * 0.002
+    sq = np.sin(2 * np.pi * np.cumsum(f) / SR) * (0.5 + 0.5 * bp(rng.uniform(-1, 1, n), 5, 40) * 4)
+    y = bp(sq, 1200, 4500) * np.exp(-t * 1.6) * 0.5 + bp(rng.uniform(-1, 1, n), 200, 2000) * np.exp(-t * 2.5) * 0.4
+    return reverb(y, 0.8, 0.2)
+
+
+def livello3():
+    save_ogg("musica_fuga", fuga()); print("ok musica_fuga")
+    save_ogg("sirena", sirena()); print("ok sirena")
+    save_ogg("fiatone", fiatone()); print("ok fiatone")
+    for i in range(3):
+        save_wav(f"passo_{i + 1}", passo(900 + i))
+    save_wav("passo_bagnato", passo(950, True))
+    for name, fn in (("salto", salto), ("atterraggio", atterraggio), ("ahia", ahia), ("frenata", frenata)):
+        save_wav(name, fn())
+    print("ok effetti livello 3")
+
+
 def voci_mamma():
     for style, count in (("parla", 4), ("arrabbiata", 3), ("felice", 2), ("scioccata", 2), ("preoccupata", 2)):
         for i in range(count):
@@ -651,6 +804,9 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "livello2":
         livello2()
         sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "livello3":
+        livello3()
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "mamma":
         voci_mamma()
         sys.exit(0)
@@ -664,3 +820,4 @@ if __name__ == "__main__":
         save_wav(name, fn())
     print("ok effetti")
     livello2()
+    livello3()

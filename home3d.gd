@@ -16,7 +16,7 @@ const SON_X := 6.0
 const LEVELS := [
 	["IL CAMERIERE", "Porta il panino al tavolo senza farlo cadere.", "3D"],
 	["L'APPUNTAMENTO", "Cena con Giulia. Il telefono e' sotto il tavolo...", "3D"],
-	["LA FUGA", "Scappa dai carabinieri. Lei vuole sapere se hai mangiato.", ""],
+	["LA FUGA", "Scappa dai carabinieri. Lei vuole sapere se hai mangiato.", "3D"],
 	["IL COLLOQUIO", "Non sudare davanti al selezionatore.", ""],
 	["LA MAMMA IN PERSONA", "Il boss finale. Schiva le ciabatte.", ""],
 ]
@@ -567,7 +567,9 @@ func _start_level(i: int) -> void:
 	var scene := "res://cameriere3d.tscn"
 	if i == 1:
 		scene = "res://appuntamento3d.tscn"
-	elif i > 1:
+	elif i == 2:
+		scene = "res://fuga3d.tscn"
+	elif i > 2:
 		# livelli ancora in 2D: main.tscn apre direttamente il livello scelto
 		var cfg := ConfigFile.new()
 		cfg.load(SAVE_PATH)

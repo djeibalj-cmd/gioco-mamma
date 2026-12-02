@@ -1,6 +1,6 @@
 # Rispondi Alla Mamma
 
-Gioco meme fatto con Godot 4. I livelli 1 ("Il cameriere") e 2 ("L'appuntamento") sono in 3D con grafica realistica e visuale in prima persona. I livelli 3-5 sono ancora nella vecchia versione 2D e verranno convertiti uno alla volta.
+Gioco meme fatto con Godot 4. I livelli 1 ("Il cameriere"), 2 ("L'appuntamento") e 3 ("La fuga") sono in 3D con grafica realistica e visuale in prima persona. I livelli 4-5 sono ancora nella vecchia versione 2D e verranno convertiti uno alla volta.
 
 ## Come provarlo
 1. Scarica **Godot 4.3 o più recente**, versione *standard* (non .NET): https://godotengine.org/download
@@ -59,6 +59,16 @@ Per controllare com'è venuta senza Godot: `python3 tools/anteprima_giulia.py vi
 In `appuntamento3d.gd` c'è `const QUALITY := 2` (come nel livello 1).
 Tavola apparecchiata: tovaglia di lino che cade con le pieghe, piatti con bordo d'oro, forchette, coltelli e cucchiaini, calici, bicchieri d'acqua, cestino del pane con grissini, rosa, bottiglia e candele (la luce delle candele è tenue, così niente zone bruciate).
 
+## Livello 3: la fuga (3D, prima persona, di corsa)
+Di notte, dopo la pioggia, scappi dai carabinieri per le vie del centro storico: sampietrini bagnati che riflettono lampioni e lampeggianti, pozzanghere, palazzi d'intonaco colorato con persiane verdi, balconi con i gerani, panni stesi, voltoni in pietra, il bar ancora aperto, la targa di "Via della Mamma". Dietro di te l'auto della polizia (generica: blu con la striscia rossa, senza scritte né stemmi) con sirena e lampeggianti blu che si riflettono sui muri. Proprio adesso ti chiama la mamma.
+- **A / D** oppure **frecce**: cambi corsia (3 corsie)
+- **SPAZIO** (oppure **W** / **freccia su**): salti, solo cassette della frutta e transenne si possono saltare
+- **I / O / P**: rispondi alla mamma
+- **ESC**: pausa
+
+Ostacoli: cassonetti, Vespe parcheggiate, tavolini del bar, cassette della frutta, transenne, auto della polizia ferme coi lampeggianti. La barra **vantaggio sui carabinieri** sale piano mentre corri e cala se urti qualcosa (-26) o se la mamma ti urla nell'orecchio e perdi il passo (-12, -15 se non rispondi). A zero ti prendono: ti giri e l'auto inchioda davanti a te. Se l'ansia della mamma arriva a 100 perdi anche qui. Resisti 50 secondi e li semini. Si corre sempre più veloci e gli ostacoli si fanno più fitti.
+In `fuga3d.gd` c'è `const QUALITY := 2` (come negli altri livelli).
+
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
 - **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
@@ -72,6 +82,7 @@ Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessu
 - brusio del pub con bicchieri, squillo del telefono all'inizio
 - voce della mamma stile cartone animato ("gne gne gne", filtrata come al telefono): normale, arrabbiata, felice, scioccata, preoccupata. È una voce femminile e acuta (nota circa 1,6 volte più alta della prima versione, risonanze da voce di donna e un filo di soffio) e un po' più bassa di volume. Per rigenerare solo lei: `python3 tools/genera_audio.py mamma` (le costanti `MAMMA_FORMANTI`, `MAMMA_SOFFIO` e `MAMMA_RMS_DB` regolano timbro e volume)
 - effetti: risposta giusta/sbagliata, urto, panino che cade, vittoria, trombone triste, click dei pulsanti
+- livello 3: galoppo comico da inseguimento (clarinetto, mandolino, basso "zum-pa", rullante), sirena bitonale, passi sui sampietrini (anche nelle pozzanghere), fiatone, salto, atterraggio, "ahia!" quando urti, frenata dell'auto. Si rigenera con `python3 tools/genera_audio.py livello3`
 - livello 2: valzer romantico da ristorante (violino, arpa, contrabbasso) con un orologio che ticchetta, brusio elegante con posate e bicchieri, voce cartoon di Giulia (parla, ride, si offende), sedia che striscia, fruscio, battito del cuore
 
 Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2`. Le texture del ristorante si rigenerano con `python3 tools/texture_ristorante.py` (oppure una sola, es. `python3 tools/texture_ristorante.py capelli`).
@@ -91,7 +102,12 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `forme.gd`: materiali PBR e forme 3D generate col codice
 - `assets/tex/`: texture (legno, intonaco, mattoni, pelle, tovaglia, pane...). Si rigenerano con `python3 tools/genera_texture.py`
 - `appuntamento3d.gd`: il livello 2 (camera seduta, sguardo sul telefono, Giulia attenta/distratta, telefonata, finali)
-- `io_seduto.gd`: il mio corpo seduto al tavolo, le mani e il telefono con lo schermo vivo (livello 2)
+- `io_seduto.gd`: il mio corpo seduto al tavolo e le mani (livello 2)
+- `telefono3d.gd`: il telefono con lo schermo vivo della chiamata (usato nei livelli 2 e 3)
+- `fuga3d.gd`: il livello 3 (corsa, corsie, salto, ostacoli, polizia che insegue, telefonata, finali)
+- `strada3d.gd`: la via del centro storico a moduli che si ripetono, gli ostacoli e l'auto della polizia
+- `corsa_mani.gd`: le mani mentre corri (telefono nella destra, pugno sinistro)
+- `tools/texture_strada.py`: texture della strada (sampietrini, lastre, intonaco vecchio, persiane, portone, saracinesca, finestre accese, vetrina del bar, pozzanghere)
 - `ragazza.gd`: Giulia (carica le mesh da `giulia_dati.gd` e la anima)
 - `giulia_dati.gd`: dati delle mesh di Giulia, generati da `tools/genera_giulia.py` (non modificarlo a mano)
 - `sala3d.gd`: il ristorante elegante del livello 2 (tovaglie con le pieghe, clienti, bar, piante, luci)

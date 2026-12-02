@@ -614,8 +614,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_answer(2)
 	elif state == S.OVER and enter and over_t > 0.6:
 		if won:
-			# il livello 3 e' ancora nella versione 2D (main.tscn)
-			_go_menu(2)
+			# vinto il livello 2: si passa subito al livello 3 (la fuga, in 3D)
+			_save_progress(3, -1)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			get_tree().change_scene_to_file("res://fuga3d.tscn")
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			get_tree().reload_current_scene()
