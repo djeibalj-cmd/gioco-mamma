@@ -14,14 +14,15 @@ Serve una scheda video che supporti Vulkan (quasi tutti i PC degli ultimi 8-10 a
 Tramonto in montagna, in 3D: a sinistra la mamma che urla dalla roccia col cucchiaio di legno e il telefono, a destra il figlio in equilibrio su un cavo tra due vette, al telefono. Il cavo si flette sotto il suo peso, le nuvole scorrono e la camera segue un po' il mouse.
 - **GIOCA** apre la scelta dei livelli (schede cliccabili, quelli non ancora sbloccati sono grigi)
 - **Tutti i livelli sbloccati**: in questa versione `const SBLOCCA_TUTTO := true` (in `home3d.gd` e in `main.gd`) rende giocabili subito tutti e 5 i livelli, senza doverli vincere in ordine. In basso a sinistra compare "tutti i livelli sbloccati". Per tornare al gioco normale metti `false` in entrambi i file.
-- **IMPOSTAZIONI** e **CREDITI**: in arrivo
+- **IMPOSTAZIONI**: volume e luminosità (vedi sotto)
+- **CREDITI**: in arrivo
 - **ESCI** chiude il gioco
 
 ## Livello 1: il cameriere (3D, prima persona)
 Cammini tra i tavoli di una trattoria-pub, di sera, con il vassoio in mano e il panino sopra. La mamma ti chiama.
 - **A / D** oppure **frecce**: inclini il vassoio
 - **I / O / P**: rispondi alla mamma (prima, seconda, terza risposta)
-- **ESC**: torna al menu
+- **ESC** (o il pulsante **II** in alto): pausa, con le impostazioni e "Esci al menu"
 
 Il panino scivola quando inclini il vassoio, i clienti ti urtano e la mamma, se sbagli, urla nel telefono e ti fa sobbalzare. Se il panino cade o l'ansia della mamma arriva a 100, perdi. Vinci resistendo 60 secondi.
 
@@ -42,7 +43,7 @@ Nella chiamata, accanto al nome e alle onde della voce, c'è la foto profilo del
 Prima cena con Giulia al ristorante "Amore Mio": candele, rose, vino, carta da parati damascata, lampadari e altre coppie ai tavoli. La mamma ti chiama: hai l'auricolare, ma il telefono è nascosto in grembo, sotto il tavolo.
 - **SPAZIO** (oppure **S** / **freccia giù**), tenuto premuto: abbassi lo sguardo sul telefono. Solo così leggi le risposte.
 - **I / O / P**: rispondi alla mamma (anche senza guardare, ma a caso...)
-- **ESC**: torna al menu
+- **ESC** (o il pulsante **II** in alto): pausa, con le impostazioni e "Esci al menu"
 
 Giulia alterna momenti in cui ti parla e ti guarda negli occhi (devi guardarla!) e momenti in cui è distratta: legge il menu, beve un sorso di vino, si sistema i capelli, chiama il cameriere, guarda il suo telefono. Un attimo prima di rigirarsi compare l'avviso "GIULIA STA PER GUARDARTI!". Se ti becca col naso nel telefono l'**interesse di Giulia** scende in fretta. Se sbagli una risposta la mamma urla così forte che la sente anche lei ("Ma... è tua madre?!").
 Perdi se l'interesse arriva a 0 (ti tira il vino in faccia e se ne va) o se l'ansia della mamma arriva a 100. Vinci resistendo 60 secondi: arriva il tiramisù e lei ti lascia il numero.
@@ -53,6 +54,12 @@ Per controllare com'è venuta senza Godot: `python3 tools/anteprima_giulia.py vi
 
 ### Qualità grafica
 In `appuntamento3d.gd` c'è `const QUALITY := 2` (come nel livello 1).
+
+## Impostazioni e pausa
+- **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
+- **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
+- Prima e dopo la partita (schermata iniziale del livello, vittoria, game over) **ESC** torna al menu come prima.
+- File: `impostazioni.gd` e `pausa.gd`, caricati automaticamente (autoload `Impostazioni` e `Pausa` in `project.godot`).
 
 ## Audio
 Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessun diritto da pagare:
@@ -67,6 +74,8 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 
 ## File principali
 - `home3d.gd`: schermata iniziale e scelta livelli
+- `impostazioni.gd`: schermata impostazioni (volume, luminosità), sempre disponibile
+- `pausa.gd`: pausa durante la partita (ESC / pulsante II)
 - `persona.gd`: personaggi 3D (figlio e mamma) animati
 - `assets/audio/`: musica, voci ed effetti
 - `assets/mamma/`: foto profilo della mamma

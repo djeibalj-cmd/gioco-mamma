@@ -384,6 +384,10 @@ func build_level3(c: Control) -> void:
 
 # ------------------------------------------------------------ menu e flusso
 
+func _exit_tree() -> void:
+	Pausa.stop()
+
+
 func show_menu() -> void:
 	# il menu ora e' la schermata iniziale 3D (home3d)
 	get_tree().change_scene_to_file("res://home3d.tscn")
@@ -480,10 +484,13 @@ func start_game() -> void:
 	lives_label.text = "Vite: 3"
 	mood_timer = 0.0
 	overlay.visible = false
+	# pulsante pausa piccolo in alto a destra, sopra la barra dell'ansia
+	Pausa.start(Vector2(1196, 2), 40.0)
 
 
 func end_game(won: bool, msg: String) -> void:
 	state = State.OVER
+	Pausa.stop()
 	waiting_answer = false
 	last_won = won
 	var t := ""

@@ -7,6 +7,11 @@ config/name="Rispondi Alla Mamma"
 run/main_scene="res://home3d.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 
+[autoload]
+
+Impostazioni="*res://impostazioni.gd"
+Pausa="*res://pausa.gd"
+
 [display]
 
 window/size/viewport_width=1280

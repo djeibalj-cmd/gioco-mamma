@@ -557,7 +557,7 @@ func _mom_reacts(good: bool, timeout: bool, slot: int) -> void:
 			giulia.set_mode("offesa")
 	hud.set_ansia(ansia)
 	gap_timer = rng.randf_range(1.2, 2.2)
-	get_tree().create_timer(0.6).timeout.connect(_after_answer)
+	get_tree().create_timer(0.6, false).timeout.connect(_after_answer)   # false: si ferma in pausa
 	if ansia >= 100.0:
 		giulia.set_mode("offesa")
 		_finish(false, "La mamma e' entrata nel ristorante\ncol cappotto sopra la vestaglia.\nSi e' seduta al vostro tavolo e ha ordinato per tutti.")
@@ -610,6 +610,7 @@ func _update_ending(delta: float) -> void:
 
 func _finish(win: bool, msg: String) -> void:
 	state = S.OVER
+	Pausa.stop()
 	over_t = 0.0
 	waiting = false
 	won = win
@@ -634,6 +635,10 @@ func _save_progress(unlock: int, open_level: int) -> void:
 	cfg.save(SAVE_PATH)
 
 
+func _exit_tree() -> void:
+	Pausa.stop()
+
+
 func _go_menu(open_level: int) -> void:
 	_save_progress(1, open_level)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -651,6 +656,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var enter := k == KEY_ENTER or k == KEY_KP_ENTER
 	if state == S.INTRO and (enter or k == KEY_SPACE):
 		state = S.PLAY
+		Pausa.start()
 		hud.hide_overlay()
 		Forme.sfx(self, "click.wav", -6.0)
 		ring.play()

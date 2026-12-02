@@ -340,7 +340,7 @@ func _mom_reacts(good: bool, timeout: bool, slot: int) -> void:
 		_shock(0.15, "La mamma urla nel telefono!")
 	hud.set_ansia(ansia)
 	gap_timer = rng.randf_range(1.0, 1.8)
-	get_tree().create_timer(0.6).timeout.connect(_after_answer)
+	get_tree().create_timer(0.6, false).timeout.connect(_after_answer)   # false: si ferma in pausa
 	if ansia >= 100.0:
 		_finish(false, "La mamma e' gia' sotto casa tua\ncon la parmigiana e il giubbotto.")
 
@@ -354,6 +354,7 @@ func _after_answer() -> void:
 
 func _finish(win: bool, msg: String) -> void:
 	state = S.OVER
+	Pausa.stop()
 	waiting = false
 	won = win
 	music.stop()
@@ -376,6 +377,10 @@ func _save_progress(unlock: int, open_level: int) -> void:
 	cfg.save(SAVE_PATH)
 
 
+func _exit_tree() -> void:
+	Pausa.stop()   # si esce dalla scena (menu, riprova, livello dopo): niente pausa rimasta attiva
+
+
 func _go_menu(open_level: int) -> void:
 	_save_progress(1, open_level)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -393,6 +398,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var enter := k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE
 	if state == S.INTRO and enter:
 		state = S.PLAY
+		Pausa.start()
 		hud.hide_overlay()
 		Forme.sfx(self, "click.wav", -6.0)
 		music.play()

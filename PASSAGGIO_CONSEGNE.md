@@ -35,6 +35,12 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - `sala3d.gd`: sala (`Sala.build`), restituisce le luci delle candele (tremolano) e le teste dei clienti (si muovono).
 - HUD (`hud3d.gd`) ha in piu': `level_title`, `notice_y` (da impostare prima di add_child), `show_meter/set_meter` (seconda barra), `set_peek`, `say(chi, frase)` (sottotitoli), `splash()`.
 
+## Impostazioni e pausa (autoload)
+- Nati come due moduli HTML/JS (`impostazioni.html`, `pausa.html`) fatti in un'altra chat e riscritti in GDScript con lo stesso comportamento: `impostazioni.gd` (autoload `Impostazioni`) e `pausa.gd` (autoload `Pausa`), registrati in `project.godot` (Impostazioni PRIMA di Pausa).
+- `Impostazioni`: `open(as_pause=false)`, `close()`, `volume` (0..1, applicato al bus Master), `brightness` (0.4..1.5, filtro a tutto schermo su CanvasLayer 127 con BackBufferCopy), segnali `changed`, `closed`, `quit_requested`, `on_close` (Callable). Salva in `user://impostazioni.cfg`.
+- `Pausa`: `start(pos, size)` quando la partita entra in gioco, `stop()` a fine partita e in `_exit_tree()` del livello. Usa `get_tree().paused`: tutto cio' che e' nel livello si ferma da solo. ESC durante la partita viene preso da `Pausa._input` prima dei livelli. Anche Alt+Tab mette in pausa.
+- OGNI NUOVO LIVELLO deve: chiamare `Pausa.start()` quando passa a PLAY, `Pausa.stop()` in `_finish` e in `_exit_tree()`. Timer: usare `get_tree().create_timer(t, false)` (con `false`, altrimenti scattano anche in pausa). Pulsante pausa: di default a (864, 35), a sinistra della barra dell'ansia dell'HUD 3D; nei livelli 2D `main.gd` lo mette a (1196, 2) piu' piccolo.
+
 ## Cose da sapere
 - **Versione con tutti i livelli sbloccati**: `const SBLOCCA_TUTTO := true` in `home3d.gd` e `main.gd` (forza `unlocked = 5` dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
 - Godot importa gli asset al primo avvio: finche' non finisce, l'audio e' muto.

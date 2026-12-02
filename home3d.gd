@@ -484,7 +484,7 @@ func _build_ui() -> void:
 	var play := _button(menu_root, "GIOCA", Vector2(bx, 336), Vector2(bw, 70), true)
 	play.pressed.connect(_show_levels)
 	var opt := _button(menu_root, "IMPOSTAZIONI", Vector2(bx, 424), Vector2(bw, 56), false)
-	opt.pressed.connect(func(): _toast("Impostazioni: in arrivo nella prossima versione"))
+	opt.pressed.connect(func(): Impostazioni.open())
 	var cred := _button(menu_root, "CREDITI", Vector2(bx, 494), Vector2(bw, 56), false)
 	cred.pressed.connect(func(): _toast("Crediti: in arrivo nella prossima versione"))
 	var quit := _button(menu_root, "ESCI", Vector2(bx, 564), Vector2(bw, 56), false)
