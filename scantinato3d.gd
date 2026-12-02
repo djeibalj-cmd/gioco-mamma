@@ -257,64 +257,70 @@ static func _bomb(root: Node3D, b: Vector3, M: Dictionary, info: Dictionary) -> 
 	info["tronchesi_m"] = [M["manici"], M["acciaio"]]
 
 
-# Presa delle tronchesi con la mano sinistra (specchiata: pollice verso -X della mano).
-# Le dita si chiudono attorno all'asse X della mano, nel punto Ragazza.GRIP: i manici passano li'
-# (uno nel palmo, uno sotto le dita), le ganasce escono dal lato del pollice (J = -X) e toccano il filo.
-const JAW_DIR := Vector3(0.18, -0.6, 0.78)       # verso cui puntano le ganasce (in avanti e in giu')
-const JAW_REACH := 0.085                         # distanza tra il punto di presa e la punta delle ganasce
+# Presa delle tronchesi con la mano sinistra (mano "PINZA", generata da tools/mano_pinza.py):
+# i manici attraversano il palmo in diagonale, uno appoggiato sul palmo e uno avvolto dalle dita;
+# il pollice sta sopra; perno e ganasce escono dalla piega tra pollice e indice.
+# Costanti nello spazio della mano DESTRA (+Y dita, +Z palmo, pollice +X): per la sinistra si specchia X.
+const GRIP_T := Vector3(0.6872, 0.7265, 0.0)       # direzione dei manici verso le ganasce
+const GRIP_A0 := Vector3(-0.03, 0.012, 0.0225)     # manico sul palmo, lato mignolo
+const GRIP_A1 := Vector3(0.04, 0.086, 0.0225)      # manico sul palmo, piega pollice-indice
+const GRIP_SEP := 0.021                            # il secondo manico (sotto le dita) e' piu' avanti lungo +Z
+const GRIP_HR := 0.0075
+const GRIP_PIVOT := Vector3(0.0537, 0.1005, 0.033)
+const GRIP_JAWS := 0.035
+# orientamento della mano nella scena: dita in linea con l'avambraccio, pollice in alto, palmo verso il basso e l'interno
+const HAND_FINGERS := Vector3(-0.25, -0.5, 0.83)
+const HAND_PALM := Vector3(-0.6, -0.7, -0.3)
+
+
+static func _mir(v: Vector3) -> Vector3:
+	return Vector3(-v.x, v.y, v.z)
 
 
 static func _grip_basis() -> Basis:
-	var j := JAW_DIR.normalized()
-	var x := -j
-	var p0 := Vector3(-0.35, -0.75, 0.1)           # il palmo guarda in giu' e verso l'interno
-	var z := (p0 - j * p0.dot(j)).normalized()
-	var y := z.cross(x).normalized()
-	return Basis(x, y, z)
+	var y := HAND_FINGERS.normalized()
+	var z := (HAND_PALM - y * HAND_PALM.dot(y)).normalized()
+	return Basis(y.cross(z), y, z)
 
 
 static func _left_grip() -> Array:
 	var b := _grip_basis()
-	var grip := RED_WIRE - JAW_DIR.normalized() * JAW_REACH
-	var wrist := grip - b * Ragazza.GRIP
+	var tip_local := _mir(GRIP_PIVOT + GRIP_T * GRIP_JAWS)
+	var wrist := RED_WIRE - b * tip_local
 	return [wrist, b.y, b.z]
 
 
-static func _cutters(root: Node3D, info: Dictionary) -> void:
-	# tronchesi: manici rossi lungo +X verso la mano, ganasce d'acciaio in punta (-X); perno al centro
+# capsula tra due punti (asse Y della capsula da a a b)
+static func _cap(parent: Node3D, a: Vector3, b: Vector3, r0: float, mat: Material) -> MeshInstance3D:
+	var mi := Forme.mi(parent, Forme.capsule(r0, a.distance_to(b) + r0 * 2.0), mat, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	var y := (b - a).normalized()
+	var ref := Vector3.FORWARD if absf(y.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+	var x := y.cross(ref).normalized()
+	mi.transform = Transform3D(Basis(x, y, x.cross(y).normalized()), (a + b) * 0.5)
+	return mi
+
+
+# le tronchesi sono figlie della mano sinistra: si muovono con lei e non la attraversano mai
+static func _attach_cutters(son, info: Dictionary) -> void:
 	var mats: Array = info["tronchesi_m"]
-	var c := Node3D.new()
-	root.add_child(c)
-	var arms: Array = []
-	for s in [-1.0, 1.0]:
-		var sd: float = s
-		var arm := Node3D.new()
-		c.add_child(arm)
-		Forme.mi(arm, Forme.capsule(0.0072, 0.125), mats[0], Vector3(0.078, 0.0, sd * 0.0085), Vector3(0, 0, 90), Vector3.ONE, false)
-		Forme.mi(arm, Forme.box(0.035, 0.008, 0.0065), mats[1], Vector3(0.012, 0.0, sd * 0.005), Vector3.ZERO, Vector3.ONE, false)
-		Forme.mi(arm, Forme.box(0.03, 0.007, 0.006), mats[1], Vector3(-0.018, 0.0, sd * 0.0035), Vector3(0, sd * -8.0, 0), Vector3.ONE, false)
-		arms.append(arm)
-	Forme.mi(c, Forme.cyl(0.0065, 0.0065, 0.016, 14), mats[1], Vector3(0.0, 0.0, 0.0), Vector3(90, 0, 0), Vector3.ONE, false)
-	info["cutters"] = c
-	info["cutter_arms"] = arms
+	var hand: Node3D = son.hands[1]
+	var t := _mir(GRIP_T)
+	for off in [0.0, GRIP_SEP]:
+		var o := Vector3(0, 0, off)
+		_cap(hand, _mir(GRIP_A0) + o - t * 0.03, _mir(GRIP_A1) + o + t * 0.012, GRIP_HR, mats[0])
+	var pv := _mir(GRIP_PIVOT)
+	for k in 2:
+		var side := Vector3(0, 0, (float(k) - 0.5) * 0.007)
+		_cap(hand, pv - t * 0.018 + side, pv + t * GRIP_JAWS + side * 0.3, 0.0045, mats[1])
+	var bolt := Forme.mi(hand, Forme.sphere(0.0085, 14), mats[1], pv, Vector3.ZERO, Vector3(1.0, 1.0, 1.6), false)
+	info["cutters"] = bolt
 
 
 static func animate(info: Dictionary, t: float, delta: float) -> void:
 	var son = info["son"]
 	var mom = info["mom"]
 	if not info.has("cutters"):
-		_cutters(son.get_parent(), info)
-	# tronchesi: seguono il pugno sinistro. Asse dei manici = +X della mano (esce dal lato del mignolo),
-	# manici affiancati lungo il palmo (Z della mano), perno appena fuori dal pugno dal lato del pollice
-	var hand: Node3D = son.hands[1]
-	var hb := hand.global_transform.basis.orthonormalized()
-	var grip: Vector3 = hand.global_transform * Ragazza.GRIP
-	var c: Node3D = info["cutters"]
-	c.global_transform = Transform3D(Basis(hb.x, hb.z.cross(hb.x).normalized(), hb.z), grip - hb.x * 0.05)
-	var open := 0.06 + 0.06 * sin(t * 5.0)
-	var arms: Array = info["cutter_arms"]
-	(arms[0] as Node3D).rotation.y = open
-	(arms[1] as Node3D).rotation.y = -open
+		_attach_cutters(son, info)
 	# la mamma guarda l'orecchio del figlio
 	mom.look_target = (son.head as Node3D).global_transform * Vector3(0.085, 0.0, -0.01)
 	(info["lamp"] as Node3D).rotation = Vector3(sin(t * 1.1) * 0.05, 0.0, sin(t * 0.8) * 0.06)

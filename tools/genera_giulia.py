@@ -816,6 +816,8 @@ HAND_POSES = {
     "rilassata": ((0.28, 0.32, 0.22), 0.07, 0.35),
     "presa": ((1.15, 1.05, 0.55), 0.02, 0.85),
     "piatta": ((0.10, 0.12, 0.08), 0.09, 0.15),
+    # impugnatura di una pinza: dita chiuse a meta' attorno a un manico (~2 cm), pollice appoggiato sopra
+    "pinza": ((0.95, 0.9, 0.6), 0.03, 0.55),
 }
 
 

@@ -254,7 +254,7 @@ func _update_mouth(open: float, smile: float) -> void:
 # ------------------------------------------------------------ braccia, mani, oggetti
 
 func _build_arms(skin: Material) -> void:
-	var data := {"PIATTA": D.MANO_PIATTA, "RILASSATA": D.MANO_RILASSATA, "PRESA": D.MANO_PRESA}
+	var data := {"PIATTA": D.MANO_PIATTA, "RILASSATA": D.MANO_RILASSATA, "PRESA": D.MANO_PRESA, "PINZA": D.MANO_PINZA}
 	var meshes := {}
 	for pose in data:
 		var d: Dictionary = data[pose]
@@ -462,7 +462,7 @@ func _targets(m: String, mt: float) -> Dictionary:
 			# sinistra: pugno chiuso sui manici delle tronchesi (orientamento calcolato dalla scena);
 			# destra: piatta sul banco, la punta delle dita contro i candelotti per tenere ferma la bomba
 			if not l_override.is_empty():
-				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PRESA"]
+				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PINZA"]
 			p["r"] = [Vector3(-0.31, TABLE_Y + 0.018, bomb_local.z - 0.02) + tr * 0.6, Vector3(1.0, -0.06, 0.12), Vector3(0.0, -1.0, 0.0), "PIATTA"]
 		"urla":
 			# gli urla nell'orecchio: bocca spalancata, sopracciglia aggrottate, mano a coppa, dito puntato
