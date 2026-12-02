@@ -1,0 +1,577 @@
+extends Node3D
+# SCHERMATA INIZIALE (home) in 3D
+# Tramonto in montagna: a sinistra la mamma che urla dalla roccia, a destra il figlio
+# al telefono in equilibrio su un cavo tra due vette. Al centro titolo e menu (mouse).
+
+const Forme := preload("res://forme.gd")
+const Persona := preload("res://persona.gd")
+
+const QUALITY := 2
+const SAVE_PATH := "user://save.cfg"
+const CAM_POS := Vector3(0, 3.0, 10.0)
+const CAM_TARGET := Vector3(0, 3.3, -8.0)
+const SON_X := 6.0
+const LEVELS := [
+	["IL CAMERIERE", "Porta il panino al tavolo senza farlo cadere.", "3D"],
+	["L'APPUNTAMENTO", "Cena con Giulia. Il telefono e' sotto il tavolo...", "3D"],
+	["LA FUGA", "Scappa dai carabinieri. Lei vuole sapere se hai mangiato.", ""],
+	["IL COLLOQUIO", "Non sudare davanti al selezionatore.", ""],
+	["LA MAMMA IN PERSONA", "Il boss finale. Schiva le ciabatte.", ""],
+]
+const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
+const ORANGE := Color(1.0, 0.6, 0.26)
+
+var t := 0.0
+var cam: Camera3D
+var cam_attr: CameraAttributesPractical
+var cam_off := Vector3.ZERO
+var mounts: Array = []        # [centro, raggio, altezza, plateau, noise]
+var wire_a := Vector3.ZERO
+var wire_b := Vector3.ZERO
+var wire_segs: Array[MeshInstance3D] = []
+var son
+var mom
+var shout_label: Label3D
+var shout_i := 0
+var last_shout := 0.0
+var rings: Array[MeshInstance3D] = []
+var ring_mats: Array[StandardMaterial3D] = []
+
+var font_bold: Font
+var font_med: Font
+var font_reg: Font
+var ui: CanvasLayer
+var menu_root: Control
+var levels_root: Control
+var toast: Label
+var toast_t := 0.0
+var fade: ColorRect
+var busy := false
+var unlocked := 1
+var music: AudioStreamPlayer
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var vp := get_viewport()
+	vp.msaa_3d = Viewport.MSAA_4X if QUALITY >= 2 else Viewport.MSAA_2X
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	var cfg := ConfigFile.new()
+	if cfg.load(SAVE_PATH) == OK:
+		unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, LEVELS.size())
+	_build_environment()
+	_build_landscape()
+	_build_characters()
+	_build_ui()
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 0.0, 1.4)
+	# tarantella della home, entra in dissolvenza
+	music = Forme.player(self, "musica_home.ogg", -40.0, true)
+	music.play()
+	create_tween().tween_property(music, "volume_db", -6.0, 1.8)
+
+
+# ------------------------------------------------------------ cielo, sole, nebbia
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var psm := ProceduralSkyMaterial.new()
+	Forme.put(psm, {
+		"sky_top_color": Color(0.16, 0.2, 0.42), "sky_horizon_color": Color(1.0, 0.55, 0.32), "sky_curve": 0.12,
+		"ground_bottom_color": Color(0.12, 0.08, 0.1), "ground_horizon_color": Color(0.85, 0.45, 0.3), "ground_curve": 0.05,
+		"sun_angle_max": 25.0, "sun_curve": 0.08, "sky_energy_multiplier": 1.0, "use_debanding": true,
+	})
+	sky.sky_material = psm
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	Forme.put(env, {
+		"ambient_light_source": Environment.AMBIENT_SOURCE_SKY, "ambient_light_energy": 0.55,
+		"tonemap_mode": Environment.TONE_MAPPER_ACES, "tonemap_exposure": 1.0,
+		"glow_enabled": true, "glow_intensity": 0.9, "glow_strength": 1.1, "glow_bloom": 0.12, "glow_hdr_threshold": 0.9,
+		"glow_blend_mode": Environment.GLOW_BLEND_MODE_SOFTLIGHT,
+		"fog_enabled": true, "fog_light_color": Color(0.82, 0.5, 0.42), "fog_density": 0.006,
+		"fog_aerial_perspective": 0.5, "fog_sun_scatter": 0.35, "fog_sky_affect": 0.0,
+		"adjustment_enabled": true, "adjustment_contrast": 1.08, "adjustment_saturation": 1.1,
+	})
+	if QUALITY >= 1:
+		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 1.5, "ssao_intensity": 1.6,
+			"volumetric_fog_enabled": true, "volumetric_fog_density": 0.006, "volumetric_fog_albedo": Color(1.0, 0.85, 0.75),
+			"volumetric_fog_anisotropy": 0.75, "volumetric_fog_length": 60.0})
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	# sole basso, dietro le montagne: i personaggi sono in controluce
+	var sun := DirectionalLight3D.new()
+	sun.transform.basis = Basis.looking_at(Vector3(0.12, -0.13, 1.0).normalized(), Vector3.UP)
+	Forme.put(sun, {"light_color": Color(1.0, 0.62, 0.38), "light_energy": 1.6, "shadow_enabled": true,
+		"directional_shadow_max_distance": 40.0, "light_volumetric_fog_energy": 1.5, "light_angular_distance": 1.0})
+	add_child(sun)
+	# luce fredda da davanti, per leggere le forme
+	var fill := DirectionalLight3D.new()
+	fill.transform.basis = Basis.looking_at(Vector3(-0.3, -0.4, -1.0).normalized(), Vector3.UP)
+	Forme.put(fill, {"light_color": Color(0.45, 0.55, 0.9), "light_energy": 0.35, "shadow_enabled": false, "sky_mode": DirectionalLight3D.SKY_MODE_LIGHT_ONLY})
+	add_child(fill)
+	cam = Camera3D.new()
+	Forme.put(cam, {"fov": 48.0, "near": 0.05, "far": 400.0, "current": true})
+	add_child(cam)
+	cam.position = CAM_POS
+	cam.look_at(CAM_TARGET, Vector3.UP)
+	cam_attr = CameraAttributesPractical.new()
+	Forme.put(cam_attr, {"dof_blur_far_enabled": QUALITY >= 1, "dof_blur_far_distance": 40.0, "dof_blur_far_transition": 60.0, "dof_blur_amount": 0.05})
+	cam.attributes = cam_attr
+
+
+# ------------------------------------------------------------ montagne, nuvole, cavo
+
+func _height(m: Array, x: float, z: float) -> float:
+	var c: Vector3 = m[0]
+	var radius: float = m[1]
+	var hgt: float = m[2]
+	var plateau: float = m[3]
+	var nz: FastNoiseLite = m[4]
+	var d := Vector2(x, z).length() / radius
+	var f := pow(clampf(1.0 - d, 0.0, 1.0), 1.35)
+	var n := nz.get_noise_2d(x + c.x, z + c.z)
+	return minf(hgt * f + n * hgt * 0.13 * (0.25 + f), plateau)
+
+
+func _mountain(c: Vector3, radius: float, hgt: float, plateau: float, seed_v: int, res: int, mat: Material) -> Array:
+	var nz := FastNoiseLite.new()
+	nz.seed = seed_v
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 1.4 / radius
+	nz.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	nz.fractal_octaves = 5
+	var m: Array = [c, radius, hgt, plateau, nz]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in res + 1:
+		for i in res + 1:
+			var x := -radius + 2.0 * radius * float(i) / float(res)
+			var z := -radius + 2.0 * radius * float(j) / float(res)
+			st.set_uv(Vector2(x, z) * 0.2)
+			st.add_vertex(Vector3(x, _height(m, x, z), z))
+	for j in res:
+		for i in res:
+			var i00 := j * (res + 1) + i
+			var i10 := i00 + 1
+			var i01 := i00 + res + 1
+			var i11 := i01 + 1
+			st.add_index(i00)
+			st.add_index(i10)
+			st.add_index(i01)
+			st.add_index(i10)
+			st.add_index(i11)
+			st.add_index(i01)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.position = c
+	add_child(mi)
+	mounts.append(m)
+	return m
+
+
+func _top_y(m: Array, lx: float, lz: float) -> float:
+	var c: Vector3 = m[0]
+	return c.y + _height(m, lx, lz)
+
+
+func _build_landscape() -> void:
+	var rock := Forme.mat("roccia", "roccia", {"uv1_triplanar": true, "uv1_scale": Vector3(0.16, 0.16, 0.16), "normal_scale": 1.4})
+	var rock_far := Forme.mat("roccia_lontana", "roccia", {"uv1_triplanar": true, "uv1_scale": Vector3(0.05, 0.05, 0.05), "albedo_color": Color(0.75, 0.72, 0.8)})
+	# le due vette del cavo e la roccia della mamma
+	var left := _mountain(Vector3(-9.6, -12.0, -4.0), 9.0, 18.5, 16.6, 11, 120, rock)
+	var right := _mountain(Vector3(10.2, -12.0, -5.0), 9.0, 19.0, 16.9, 23, 120, rock)
+	var ledge := _mountain(Vector3(-4.4, -8.0, 4.6), 4.2, 14.0, 9.0, 37, 90, rock)
+	# catene lontane
+	_mountain(Vector3(-30, -16, -55), 26.0, 34.0, 99.0, 51, 70, rock_far)
+	_mountain(Vector3(18, -16, -70), 30.0, 40.0, 99.0, 52, 70, rock_far)
+	_mountain(Vector3(-2, -18, -110), 40.0, 44.0, 99.0, 53, 60, rock_far)
+	_mountain(Vector3(55, -16, -60), 26.0, 30.0, 99.0, 54, 60, rock_far)
+	_build_clouds()
+	# pali e cavo
+	var wood := Forme.mat("palo", "legno", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(0.6, 0.5, 0.45)})
+	var steel := Forme.mat("cavo", "", {"albedo_color": Color(0.15, 0.15, 0.16), "metallic": 0.9, "roughness": 0.35})
+	var la := Vector3(-9.6 + 0.4, 0, -4.0)
+	la.y = _top_y(left, 0.4, 0.0)
+	var lb := Vector3(10.2 - 0.4, 0, -5.0)
+	lb.y = _top_y(right, -0.4, 0.0)
+	for p in [la, lb]:
+		var base: Vector3 = p
+		Forme.mi(self, Forme.cyl(0.07, 0.09, 1.5), wood, base + Vector3(0, 0.6, 0))
+		Forme.mi(self, Forme.cyl(0.11, 0.11, 0.06), steel, base + Vector3(0, 1.32, 0))
+	wire_a = la + Vector3(0, 1.28, 0)
+	wire_b = lb + Vector3(0, 1.28, 0)
+	var seg_mesh := Forme.cyl(0.011, 0.011, 1.0, 8)
+	for i in 48:
+		wire_segs.append(Forme.mi(self, seg_mesh, steel))
+	# dove sta la mamma
+	m_spot = Vector3(-3.5, _top_y(ledge, 0.9, -0.2), 4.4)
+
+
+var m_spot := Vector3.ZERO
+
+
+func _build_clouds() -> void:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform sampler2D n1 : repeat_enable, filter_linear_mipmap;
+uniform sampler2D n2 : repeat_enable, filter_linear_mipmap;
+uniform vec4 lit : source_color = vec4(1.0, 0.7, 0.5, 1.0);
+uniform vec4 shade : source_color = vec4(0.36, 0.3, 0.45, 1.0);
+void fragment() {
+	vec2 uv = UV * 7.0;
+	float a = texture(n1, uv + TIME * vec2(0.004, 0.0015)).r;
+	float b = texture(n2, uv * 2.7 - TIME * vec2(0.0025, 0.004)).r;
+	float d = a * 0.68 + b * 0.32;
+	float edge = 1.0 - smoothstep(0.3, 0.5, length(UV - 0.5));
+	ALBEDO = mix(shade.rgb, lit.rgb, smoothstep(0.35, 0.85, d)) * 1.15;
+	ALPHA = smoothstep(0.3, 0.62, d) * edge * 0.97;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	for k in 2:
+		var nt := NoiseTexture2D.new()
+		var fn := FastNoiseLite.new()
+		fn.seed = 300 + k
+		fn.frequency = 0.008 if k == 0 else 0.02
+		fn.fractal_octaves = 5
+		nt.noise = fn
+		nt.seamless = true
+		nt.width = 512
+		nt.height = 512
+		nt.generate_mipmaps = true
+		mat.set_shader_parameter("n1" if k == 0 else "n2", nt)
+	for layer in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Forme.plane(260.0, 260.0)
+		mi.material_override = mat
+		mi.position = Vector3(0, -0.6 - float(layer) * 1.6, -40.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+
+func _wire_y(x: float, load_x: float, dip: float) -> float:
+	var u := (x - wire_a.x) / (wire_b.x - wire_a.x)
+	var y := lerpf(wire_a.y, wire_b.y, u) - 0.35 * 4.0 * u * (1.0 - u)
+	var lv := 0.0
+	if x < load_x:
+		lv = (x - wire_a.x) / (load_x - wire_a.x)
+	else:
+		lv = (wire_b.x - x) / (wire_b.x - load_x)
+	return y - dip * clampf(lv, 0.0, 1.0)
+
+
+func _update_wire(dip: float) -> void:
+	var n := wire_segs.size()
+	var prev := Vector3(wire_a.x, _wire_y(wire_a.x, SON_X, dip), wire_a.z)
+	for i in n:
+		var u := float(i + 1) / float(n)
+		var x := lerpf(wire_a.x, wire_b.x, u)
+		var p := Vector3(x, _wire_y(x, SON_X, dip), lerpf(wire_a.z, wire_b.z, u))
+		var d := p - prev
+		var y := d.normalized()
+		var xa := y.cross(Vector3.BACK).normalized()
+		var za := xa.cross(y)
+		wire_segs[i].transform = Transform3D(Basis(xa, y * d.length(), za), (p + prev) * 0.5)
+		prev = p
+
+
+# ------------------------------------------------------------ personaggi
+
+func _build_characters() -> void:
+	son = Persona.new("figlio")
+	add_child(son)
+	mom = Persona.new("mamma")
+	mom.position = m_spot
+	mom.rotation.y = deg_to_rad(100.0)
+	add_child(mom)
+	shout_label = Label3D.new()
+	Forme.put(shout_label, {"font": _font("Poppins-Bold.ttf"), "font_size": 96, "pixel_size": 0.0032, "outline_size": 24,
+		"modulate": Color(1.0, 0.93, 0.85), "outline_modulate": Color(0.55, 0.08, 0.05), "billboard": BaseMaterial3D.BILLBOARD_ENABLED,
+		"no_depth_test": true, "text": SHOUTS[0]})
+	add_child(shout_label)
+	# "onde" della voce che partono dalla mamma verso il figlio
+	for i in 3:
+		var m := StandardMaterial3D.new()
+		Forme.put(m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
+			"albedo_color": Color(1.0, 0.8, 0.6, 0.0), "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.92
+		tm.outer_radius = 1.0
+		tm.rings = 48
+		tm.ring_segments = 6
+		var r := Forme.mi(self, tm, m, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		rings.append(r)
+		ring_mats.append(m)
+
+
+func _process(delta: float) -> void:
+	t += delta
+	# figlio sul cavo: il cavo si abbassa e rimbalza sotto il suo peso
+	var dip := 0.28 + sin(t * 2.3) * 0.03
+	_update_wire(dip)
+	son.position = Vector3(SON_X, _wire_y(SON_X, SON_X, dip) + 0.012, lerpf(wire_a.z, wire_b.z, (SON_X - wire_a.x) / (wire_b.x - wire_a.x)))
+	son.animate(delta)
+	mom.animate(delta)
+	# urlo della mamma: scritta che salta fuori e onde verso il figlio
+	var s: float = mom.shout
+	if s > 0.5 and t - last_shout > 2.0:
+		last_shout = t
+		shout_i = (shout_i + 1) % SHOUTS.size()
+		shout_label.text = SHOUTS[shout_i]
+	var mouth: Vector3 = mom.head_world + Vector3(0.12, 0.0, 0.0)
+	var age := t - last_shout
+	var pop := clampf(age * 6.0, 0.0, 1.0)
+	shout_label.position = mouth + Vector3(0.9, 0.75 + age * 0.12, -0.2) + Vector3(sin(t * 40.0), cos(t * 37.0), 0) * 0.02 * s
+	shout_label.scale = Vector3.ONE * (0.6 + 0.4 * pop) * (1.0 + 0.06 * s)
+	shout_label.modulate.a = clampf(2.2 - age, 0.0, 1.0)
+	shout_label.outline_modulate.a = shout_label.modulate.a
+	var target: Vector3 = son.position + Vector3(0, 1.6, 0)
+	for i in rings.size():
+		var ph := fmod(t * 0.45 + float(i) / 3.0, 1.0)
+		var p := mouth.lerp(target, ph)
+		var dir := (target - mouth).normalized()
+		var x := dir.cross(Vector3.UP).normalized()
+		var rad := 0.12 + ph * 1.1
+		rings[i].transform = Transform3D(Basis(x * rad, dir * rad, x.cross(dir) * rad), p)
+		ring_mats[i].albedo_color.a = (1.0 - ph) * ph * 1.4 * (0.35 + s)
+	# camera: respiro lento + parallasse col mouse
+	var vs := get_viewport().get_visible_rect().size
+	var mp := get_viewport().get_mouse_position() / vs - Vector2(0.5, 0.5)
+	cam_off = cam_off.lerp(Vector3(mp.x * 0.6, -mp.y * 0.3, 0), minf(1.0, delta * 2.0))
+	cam.position = CAM_POS + cam_off + Vector3(sin(t * 0.21) * 0.15, sin(t * 0.33) * 0.08, 0)
+	cam.look_at(CAM_TARGET + cam_off * 0.3, Vector3.UP)
+	if toast_t > 0.0:
+		toast_t -= delta
+		toast.modulate.a = clampf(toast_t * 2.0, 0.0, 1.0)
+
+
+# ------------------------------------------------------------ interfaccia
+
+func _font(file: String) -> Font:
+	var path := "res://assets/font/" + file
+	if ResourceLoader.exists(path):
+		var f = load(path)
+		if f is Font:
+			return f
+	var ff := FontFile.new()
+	if ff.load_dynamic_font(path) == OK:
+		return ff
+	return ThemeDB.fallback_font
+
+
+func _style(bg: Color, radius: int, border: Color = Color(0, 0, 0, 0), bw: int = 0) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.set_corner_radius_all(radius)
+	if bw > 0:
+		s.border_color = border
+		s.set_border_width_all(bw)
+	s.shadow_color = Color(0, 0, 0, 0.35)
+	s.shadow_size = 10
+	s.content_margin_left = 16
+	s.content_margin_right = 16
+	s.anti_aliasing = true
+	return s
+
+
+func _label(parent: Node, txt: String, pos: Vector2, sz: Vector2, f: Font, fs: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.position = pos
+	l.size = sz
+	l.add_theme_font_override("font", f)
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_color", col)
+	l.horizontal_alignment = align
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _button(parent: Node, txt: String, pos: Vector2, sz: Vector2, primary: bool) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.position = pos
+	b.size = sz
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", font_bold)
+	b.add_theme_font_size_override("font_size", 24 if primary else 20)
+	if primary:
+		b.add_theme_stylebox_override("normal", _style(Color(0.95, 0.47, 0.16, 0.95), 16, Color(1, 0.8, 0.55, 0.6), 1))
+		b.add_theme_stylebox_override("hover", _style(Color(1.0, 0.58, 0.24, 1.0), 16, Color(1, 0.9, 0.7, 0.9), 2))
+		b.add_theme_stylebox_override("pressed", _style(Color(0.8, 0.36, 0.1, 1.0), 16))
+		b.add_theme_color_override("font_color", Color(1, 1, 1))
+	else:
+		b.add_theme_stylebox_override("normal", _style(Color(0.05, 0.05, 0.08, 0.62), 16, Color(1, 1, 1, 0.14), 1))
+		b.add_theme_stylebox_override("hover", _style(Color(0.1, 0.08, 0.08, 0.82), 16, ORANGE, 2))
+		b.add_theme_stylebox_override("pressed", _style(Color(0.03, 0.03, 0.05, 0.9), 16, ORANGE, 2))
+		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("disabled", _style(Color(0.05, 0.05, 0.07, 0.45), 16, Color(1, 1, 1, 0.05), 1))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	b.add_theme_color_override("font_pressed_color", Color(1, 0.92, 0.8))
+	b.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0.35))
+	b.mouse_entered.connect(func(): _hover(b, true))
+	b.pressed.connect(func(): Forme.sfx(self, "click.wav", -4.0))
+	b.mouse_exited.connect(func(): _hover(b, false))
+	parent.add_child(b)
+	return b
+
+
+func _hover(b: Button, on: bool) -> void:
+	if b.disabled:
+		return
+	if on:
+		Forme.sfx(self, "hover.wav", -12.0)
+	b.pivot_offset = b.size * 0.5
+	var tw := create_tween()
+	tw.tween_property(b, "scale", Vector2.ONE * (1.05 if on else 1.0), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _build_ui() -> void:
+	font_bold = _font("Poppins-Bold.ttf")
+	font_med = _font("Poppins-Medium.ttf")
+	font_reg = _font("Poppins-Regular.ttf")
+	ui = CanvasLayer.new()
+	add_child(ui)
+	# leggera sfumatura scura in basso e in alto, per far leggere testo e pulsanti
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0, 0, 0, 0.45))
+	grad.set_color(1, Color(0, 0, 0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0.5, 1.0)
+	gt.fill_to = Vector2(0.5, 0.55)
+	var shade := TextureRect.new()
+	shade.texture = gt
+	shade.size = Vector2(1280, 720)
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shade)
+
+	# titolo
+	var title := _label(ui, "RISPONDI", Vector2(0, 26), Vector2(1280, 120), font_bold, 92, Color(1, 0.98, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	title.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
+	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 6)
+	var sub := _label(ui, "ALLA MAMMA", Vector2(0, 128), Vector2(1280, 70), font_bold, 46, ORANGE, HORIZONTAL_ALIGNMENT_CENTER)
+	sub.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
+	sub.add_theme_constant_override("outline_size", 10)
+
+	# menu principale
+	menu_root = Control.new()
+	menu_root.size = Vector2(1280, 720)
+	menu_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(menu_root)
+	var bw := 340.0
+	var bx := 640.0 - bw * 0.5
+	var play := _button(menu_root, "GIOCA", Vector2(bx, 336), Vector2(bw, 70), true)
+	play.pressed.connect(_show_levels)
+	var opt := _button(menu_root, "IMPOSTAZIONI", Vector2(bx, 424), Vector2(bw, 56), false)
+	opt.pressed.connect(func(): _toast("Impostazioni: in arrivo nella prossima versione"))
+	var cred := _button(menu_root, "CREDITI", Vector2(bx, 494), Vector2(bw, 56), false)
+	cred.pressed.connect(func(): _toast("Crediti: in arrivo nella prossima versione"))
+	var quit := _button(menu_root, "ESCI", Vector2(bx, 564), Vector2(bw, 56), false)
+	quit.pressed.connect(func(): get_tree().quit())
+
+	# scelta livelli
+	levels_root = Control.new()
+	levels_root.size = Vector2(1280, 720)
+	levels_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	levels_root.visible = false
+	levels_root.modulate.a = 0.0
+	ui.add_child(levels_root)
+	_label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 214), Vector2(1280, 50), font_bold, 30, Color(1, 1, 1, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+	var cw := 204.0
+	var gap := 16.0
+	var x0 := 640.0 - (cw * 5.0 + gap * 4.0) * 0.5
+	for i in LEVELS.size():
+		_level_card(i, Vector2(x0 + float(i) * (cw + gap), 280), Vector2(cw, 272))
+	var back := _button(levels_root, "INDIETRO", Vector2(640 - 110, 584), Vector2(220, 52), false)
+	back.pressed.connect(_show_menu)
+
+	# testi in basso
+	_label(ui, "Demo · v0.4", Vector2(24, 684), Vector2(300, 24), font_reg, 14, Color(1, 1, 1, 0.55))
+	toast = _label(ui, "", Vector2(0, 640), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	toast.add_theme_constant_override("outline_size", 6)
+
+	fade = ColorRect.new()
+	fade.size = Vector2(1280, 720)
+	fade.color = Color(0, 0, 0, 1)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(fade)
+
+
+func _level_card(i: int, pos: Vector2, sz: Vector2) -> void:
+	var data: Array = LEVELS[i]
+	var locked := i >= unlocked
+	var b := _button(levels_root, "", pos, sz, false)
+	b.disabled = locked
+	_label(b, "%02d" % (i + 1), Vector2(18, 14), Vector2(120, 70), font_bold, 52, ORANGE if not locked else Color(1, 1, 1, 0.25))
+	_label(b, str(data[0]), Vector2(18, 92), Vector2(sz.x - 36, 60), font_bold, 18, Color(1, 1, 1, 0.95 if not locked else 0.35))
+	_label(b, str(data[1]), Vector2(18, 152), Vector2(sz.x - 36, 70), font_reg, 13, Color(1, 1, 1, 0.7 if not locked else 0.25))
+	var badge := "BLOCCATO" if locked else "GIOCA"
+	if not locked and str(data[2]) != "":
+		badge = "GIOCA  ·  " + str(data[2])
+	var bl := _label(b, badge, Vector2(18, sz.y - 42), Vector2(sz.x - 36, 26), font_bold, 14, ORANGE if not locked else Color(1, 1, 1, 0.3))
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.pressed.connect(func(): _start_level(i))
+
+
+func _show_levels() -> void:
+	levels_root.visible = true
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(menu_root, "modulate:a", 0.0, 0.25)
+	tw.tween_property(levels_root, "modulate:a", 1.0, 0.35)
+	tw.tween_property(cam_attr, "dof_blur_far_distance", 4.0, 0.6)
+	tw.tween_property(cam_attr, "dof_blur_amount", 0.1, 0.6)
+	tw.chain().tween_callback(func(): menu_root.visible = false)
+
+
+func _show_menu() -> void:
+	menu_root.visible = true
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(menu_root, "modulate:a", 1.0, 0.35)
+	tw.tween_property(levels_root, "modulate:a", 0.0, 0.25)
+	tw.tween_property(cam_attr, "dof_blur_far_distance", 40.0, 0.6)
+	tw.tween_property(cam_attr, "dof_blur_amount", 0.05, 0.6)
+	tw.chain().tween_callback(func(): levels_root.visible = false)
+
+
+func _toast(txt: String) -> void:
+	toast.text = txt
+	toast_t = 2.2
+
+
+func _start_level(i: int) -> void:
+	if busy:
+		return
+	busy = true
+	var scene := "res://cameriere3d.tscn"
+	if i == 1:
+		scene = "res://appuntamento3d.tscn"
+	elif i > 1:
+		# livelli ancora in 2D: main.tscn apre direttamente il livello scelto
+		var cfg := ConfigFile.new()
+		cfg.load(SAVE_PATH)
+		cfg.set_value("flow", "open", i)
+		cfg.save(SAVE_PATH)
+		scene = "res://main.tscn"
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(fade, "color:a", 1.0, 0.5)
+	tw.tween_property(music, "volume_db", -40.0, 0.5)
+	tw.chain().tween_callback(func(): get_tree().change_scene_to_file(scene))

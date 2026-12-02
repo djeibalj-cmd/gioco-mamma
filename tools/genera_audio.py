@@ -1,0 +1,628 @@
+#!/usr/bin/env python3
+"""Compone e sintetizza tutto l'audio del gioco (nessun campione esterno, nessun diritto da pagare).
+Musica e ambiente -> .ogg (loop senza stacchi), effetti e voci -> .wav
+Uso: python3 tools/genera_audio.py   (serve ffmpeg per gli .ogg)
+"""
+import os, subprocess, tempfile
+import numpy as np
+from scipy.signal import lfilter, butter, fftconvolve
+from scipy.io import wavfile
+
+SR = 44100
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.normpath(os.path.join(HERE, "..", "assets", "audio"))
+os.makedirs(OUT, exist_ok=True)
+rng = np.random.default_rng(2026)
+
+
+# ---------------------------------------------------------------- base
+
+def hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def env_ar(n, a=0.005, r=0.05):
+    e = np.ones(n)
+    na, nr = max(1, int(a * SR)), max(1, int(r * SR))
+    na, nr = min(na, n), min(nr, n)
+    e[:na] = np.linspace(0, 1, na)
+    e[n - nr:] *= np.linspace(1, 0, nr)
+    return e
+
+
+def bp(x, lo, hi, order=2):
+    b, a = butter(order, [lo / (SR / 2), hi / (SR / 2)], btype="band")
+    return lfilter(b, a, x)
+
+
+def lp(x, f, order=2):
+    b, a = butter(order, f / (SR / 2), btype="low")
+    return lfilter(b, a, x)
+
+
+def hp(x, f, order=2):
+    b, a = butter(order, f / (SR / 2), btype="high")
+    return lfilter(b, a, x)
+
+
+def add(buf, sig, start):
+    i = int(start * SR)
+    if i >= len(buf):
+        return
+    j = min(len(buf), i + len(sig))
+    buf[i:j] += sig[:j - i]
+
+
+def reverb(x, secs=1.2, wet=0.18, damp=5000):
+    n = int(secs * SR)
+    ir = rng.standard_normal(n) * np.exp(-np.linspace(0, 7, n))
+    ir = lp(ir, damp)
+    ir /= np.sqrt(np.sum(ir ** 2))
+    if x.ndim == 1:
+        return x + wet * fftconvolve(x, ir)[:len(x)]
+    return np.stack([x[:, c] + wet * fftconvolve(x[:, c], np.roll(ir, c * 37))[:len(x)] for c in range(2)], 1)
+
+
+def pan(sig, p):
+    # p: -1 sinistra .. +1 destra
+    l = np.cos((p + 1) * np.pi / 4)
+    r = np.sin((p + 1) * np.pi / 4)
+    return np.stack([sig * l, sig * r], 1)
+
+
+def master(x, peak=0.89):
+    x = x - np.mean(x, axis=0)
+    x = x / (np.max(np.abs(x)) + 1e-9) * 1.15
+    x = np.tanh(x)  # limitatore morbido
+    return x / np.max(np.abs(x)) * peak
+
+
+def save_wav(name, x):
+    x = master(x)
+    wavfile.write(f"{OUT}/{name}.wav", SR, (x * 32767).astype(np.int16))
+
+
+def save_ogg(name, x, q=6):
+    x = master(x)
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+        tmp = f.name
+    wavfile.write(tmp, SR, (x * 32767).astype(np.int16))
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tmp, "-c:a", "libvorbis", "-q:a", str(q), f"{OUT}/{name}.ogg"], check=True)
+    os.remove(tmp)
+
+
+# ---------------------------------------------------------------- strumenti
+
+def pluck(f, dur, bright=0.55, decay=0.996, amp=1.0):
+    n = int(dur * SR)
+    N = max(2, int(round(SR / f - 0.5)))
+    x = np.zeros(n + N)
+    burst = rng.uniform(-1, 1, N)
+    burst = lfilter([bright], [1, -(1 - bright)], burst)
+    x[:N] = burst
+    a = np.zeros(N + 2)
+    a[0] = 1
+    a[N] = -0.5 * decay
+    a[N + 1] = -0.5 * decay
+    y = lfilter([1], a, x)[:n]
+    return y * env_ar(n, 0.001, 0.02) * amp
+
+
+def additive(freq, dur, harm=12, tilt=1.2, odd_only=False, vib=0.0, vib_rate=5.5):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    f = freq * (1 + vib * np.sin(2 * np.pi * vib_rate * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    y = np.zeros(n)
+    for k in range(1, harm + 1):
+        if odd_only and k % 2 == 0:
+            continue
+        if k * freq > SR * 0.45:
+            break
+        y += np.sin(k * ph) / k ** tilt
+    return y
+
+
+def accordion(notes, dur, amp=0.25):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for m in notes:
+        for det in (-0.004, 0.0, 0.0045):
+            y += additive(hz(m) * (1 + det), dur, harm=14, tilt=1.1)
+    trem = 1 + 0.12 * np.sin(2 * np.pi * 5.8 * t)
+    return y * trem * env_ar(n, 0.04, 0.08) * amp / len(notes)
+
+
+def tamb(amp=0.3, dur=0.08):
+    n = int(dur * SR)
+    s = rng.uniform(-1, 1, n)
+    s = bp(s, 6000, 12000) * np.exp(-np.linspace(0, 9, n))
+    return s * amp
+
+
+def kick(amp=0.8):
+    n = int(0.22 * SR)
+    t = np.arange(n) / SR
+    f = 50 + 110 * np.exp(-t * 30)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 14) * amp
+
+
+def tick(amp=0.25, f=1500):
+    n = int(0.05 * SR)
+    t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 120) + rng.uniform(-1, 1, n) * np.exp(-t * 400) * 0.3) * amp
+
+
+def strings_trem(notes, dur, amp=0.12):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = np.zeros(n)
+    for m in notes:
+        for det in (-0.003, 0.003):
+            y += additive(hz(m) * (1 + det), dur, harm=16, tilt=1.0, vib=0.004)
+    y = lp(y, 3500) * (0.65 + 0.35 * np.abs(np.sin(2 * np.pi * 6.5 * t)))
+    return y * env_ar(n, 0.08, 0.1) * amp / len(notes)
+
+
+# ---------------------------------------------------------------- musica: home (tarantella)
+
+AM, DM, E7, C, G7, F = [57, 60, 64], [62, 65, 69], [56, 59, 62, 64], [60, 64, 67], [55, 59, 62, 65], [53, 57, 60]
+ROOT = {id(AM): 45, id(DM): 50, id(E7): 40, id(C): 48, id(G7): 43, id(F): 41}
+
+
+def tarantella():
+    e = 0.2  # croma (6/8, tempo vivace)
+    mel = [
+        [76, 81, 80, 81, 83, 84], [83, 81, 80, 81, 76, 72], [74, 76, 77, 76, 74, 71], [72, 71, 69, 0, 69, 0],
+        [76, 81, 80, 81, 83, 84], [86, 84, 83, 81, 77, 74], [76, 80, 83, 80, 76, 74], [72, 71, 69, 69, 0, 0],
+        [79, 79, 76, 72, 76, 79], [79, 77, 74, 71, 74, 77], [76, 72, 69, 72, 76, 81], [80, 76, 71, 76, 80, 83],
+        [77, 81, 84, 81, 77, 72], [76, 79, 84, 79, 76, 72], [76, 77, 80, 83, 80, 77], [81, 0, 76, 0, 69, 0],
+    ]
+    chords = [AM, AM, E7, AM, AM, DM, E7, AM, C, G7, AM, E7, F, C, E7, AM]
+    bars = len(mel)
+    total = bars * 6 * e
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = chords[b]
+            root = ROOT[id(ch)]
+            for i in range(6):
+                tt = t0 + (b * 6 + i) * e
+                m = mel[b][i]
+                if m:
+                    # mandolino: tremolo di due plettrate per croma, due corde leggermente stonate
+                    for k, a in ((0, 0.55), (0.5, 0.38)):
+                        add(buf, pan(pluck(hz(m) * 1.0015, e * 0.9, 0.6, 0.994, a), 0.25), tt + k * e)
+                        add(buf, pan(pluck(hz(m) * 0.9985, e * 0.9, 0.6, 0.994, a * 0.7), 0.35), tt + k * e + 0.004)
+                    if b >= 8:
+                        add(buf, pan(accordion([m - 12], e * 0.95, 0.22), -0.2), tt)
+                # basso sui tempi forti, "chitarra" sugli altri
+                if i in (0, 3):
+                    bn = root if i == 0 else root + 7
+                    add(buf, pan(pluck(hz(bn), e * 2.6, 0.35, 0.993, 0.9), 0.0), tt)
+                    add(buf, pan(tamb(0.15), 0.5), tt)
+                else:
+                    for j, cm in enumerate(ch[:3]):
+                        add(buf, pan(pluck(hz(cm), e * 0.8, 0.45, 0.99, 0.28), -0.4 + j * 0.15), tt + j * 0.008)
+                    add(buf, pan(tamb(0.07), 0.5), tt)
+            add(buf, pan(accordion([n + 12 for n in ch[:3]], 6 * e, 0.16), -0.35), t0 + b * 6 * e)
+    buf = reverb(buf, 1.4, 0.12)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+# ---------------------------------------------------------------- musica: livello (ansia comica)
+
+DMI, A7, GMI, BB = [62, 65, 69], [57, 61, 64, 67], [55, 58, 62], [58, 62, 65]
+ROOT2 = {id(DMI): 38, id(A7): 45, id(GMI): 43, id(BB): 46}
+
+
+def ansia():
+    e = 0.17
+    mel = [
+        [74, 0, 77, 76], [74, 73, 74, 0], [76, 0, 79, 77], [76, 75, 76, 0],
+        [77, 76, 77, 81], [79, 77, 76, 74], [70, 74, 79, 74], [73, 76, 79, 81],
+        [86, 0, 89, 88], [86, 85, 86, 0], [88, 0, 91, 89], [88, 87, 88, 0],
+        [74, 77, 82, 77], [70, 74, 79, 82], [81, 79, 77, 73], [74, 0, 62, 0],
+    ]
+    chords = [DMI, DMI, A7, A7, DMI, DMI, GMI, A7, DMI, DMI, A7, A7, BB, GMI, A7, DMI]
+    # seconda parte: arpeggi sugli accordi + salita cromatica finale (piu' ansia)
+    chords2 = [GMI, GMI, DMI, DMI, A7, A7, DMI, DMI, BB, BB, GMI, GMI, A7, A7, A7, DMI]
+    pats = [[0, 1, 2, 1], [2, 1, 0, -1], [0, 2, 1, 2], [1, 0, 2, 0]]
+    for k, ch in enumerate(chords2):
+        tones = [n + 12 for n in ch[:3]]
+        mel.append([tones[i] if i >= 0 else 0 for i in pats[k % 4]])
+    mel[-4:] = [[81, 82, 83, 84], [85, 86, 87, 88], [89, 88, 85, 81], [74, 0, 50, 0]]
+    chords = chords + chords2
+    bars = len(mel)
+    total = bars * 4 * e
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = chords[b]
+            root = ROOT2[id(ch)]
+            nxt = ROOT2[id(chords[(b + 1) % bars])]
+            bass = [root, root + 7, root + 12, nxt - 1]
+            for i in range(4):
+                tt = t0 + (b * 4 + i) * e
+                add(buf, pan(pluck(hz(bass[i]), e * 0.7, 0.3, 0.985, 0.85), -0.1), tt)          # pizzicato
+                add(buf, pan(tick(0.22 if i % 2 == 0 else 0.13, 1700 if i % 2 == 0 else 2300), 0.6), tt)  # orologio
+                if i % 2 == 0:
+                    add(buf, pan(kick(0.5), 0.0), tt)
+                m = mel[b][i]
+                if m:
+                    # "clarinetto" comico staccato + pizzicato raddoppiato
+                    n = int(e * 0.55 * SR)
+                    cl = additive(hz(m), e * 0.55, harm=11, tilt=0.9, odd_only=True, vib=0.006) * env_ar(n, 0.01, 0.04) * 0.32
+                    add(buf, pan(lp(cl, 4000), 0.2), tt)
+                    add(buf, pan(pluck(hz(m), e * 0.5, 0.7, 0.98, 0.25), 0.35), tt)
+            # archi in tremolo che crescono nella seconda meta'
+            amp = 0.06 if b < 8 else (0.11 if b < 24 else 0.15)
+            add(buf, pan(strings_trem([n - 12 for n in ch[:3]], 4 * e, amp), -0.45), t0 + b * 4 * e)
+    buf = reverb(buf, 1.0, 0.15)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+# ---------------------------------------------------------------- voce cartoon della mamma ("gne gne gne")
+
+def res(x, F, bw):
+    return 1.0 / (1.0 + ((x - F) / bw) ** 2)
+
+
+def syllable(f0, dur, kind, contour):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    u = t / dur
+    f = f0 * contour(u) * (1 + 0.025 * np.sin(2 * np.pi * 7 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    if kind == "gne":
+        F1 = 260 + 300 * np.clip(u * 3, 0, 1)
+        F2 = 2150 - 250 * np.clip(u * 2, 0, 1)
+    else:  # "wah"
+        F1 = 320 + 450 * np.clip(u * 2.5, 0, 1)
+        F2 = 850 + 350 * np.clip(u * 2.5, 0, 1)
+    y = np.zeros(n)
+    K = int(4200 / f0)
+    for k in range(1, K + 1):
+        x = f * k
+        a = res(x, F1, 90) + 0.65 * res(x, F2, 150) + 0.25 * res(x, 3000, 350)
+        y += a * np.sin(k * ph) / np.sqrt(k)
+    nasal = np.where(u < 0.25, 0.45, 1.0) if kind == "gne" else 1.0
+    return y * nasal * env_ar(n, 0.008, 0.03)
+
+
+def mamma(style, seed):
+    r = np.random.default_rng(seed)
+    cfg = {
+        "parla": (330, (11, 16), (0.08, 0.14), (0.01, 0.04)),
+        "arrabbiata": (440, (15, 22), (0.06, 0.11), (0.003, 0.015)),
+        "felice": (380, (8, 12), (0.09, 0.15), (0.01, 0.03)),
+        "scioccata": (360, (3, 4), (0.08, 0.1), (0.02, 0.04)),
+        "preoccupata": (300, (8, 11), (0.11, 0.18), (0.02, 0.05)),
+    }[style]
+    base, (s0, s1), (d0, d1), (g0, g1) = cfg
+    ns = int(r.integers(s0, s1 + 1))
+    parts = []
+    melody = [1.0, 1.12, 1.26, 1.12, 1.0, 1.33]
+    for i in range(ns):
+        d = r.uniform(d0, d1)
+        f0 = base * r.uniform(0.88, 1.15)
+        kind = "gne" if r.random() < 0.7 else "wah"
+        if style == "arrabbiata":
+            c = (lambda u, a=r.uniform(0.1, 0.35): 1 + a * np.sin(np.pi * u))
+        elif style == "felice":
+            f0 = base * melody[i % len(melody)]
+            c = (lambda u: 1 + 0.08 * u)
+        elif style == "preoccupata":
+            c = (lambda u: 1.08 - 0.22 * u)
+        else:
+            c = (lambda u, a=r.uniform(-0.12, 0.15): 1 + a * u)
+        parts.append(syllable(f0, d, kind, c))
+        parts.append(np.zeros(int(r.uniform(g0, g1) * SR)))
+        if style == "parla" and r.random() < 0.12:
+            parts.append(np.zeros(int(0.12 * SR)))
+    if style == "scioccata":
+        parts.append(syllable(base * 1.1, 0.6, "gne", lambda u: 1 + 0.9 * u ** 1.5))
+    if style == "felice":
+        parts.append(syllable(base * 1.5, 0.35, "wah", lambda u: 1 - 0.15 * u))
+    y = np.concatenate(parts)
+    if style == "arrabbiata":
+        y = np.tanh(y / np.max(np.abs(y)) * 2.2)
+    y = bp(y, 280, 3600, 2)   # suono "da telefono"
+    return reverb(y, 0.25, 0.08)
+
+
+def trombone_triste():
+    notes = [(62, 0.42), (61, 0.42), (60, 0.42), (59, 1.3)]
+    parts = []
+    for i, (m, d) in enumerate(notes):
+        vib = 0.03 if i == 3 else 0.0
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        f = hz(m) * (1 + vib * np.sin(2 * np.pi * 6 * t) * np.clip(t * 2, 0, 1))
+        ph = 2 * np.pi * np.cumsum(f) / SR
+        u = t / d
+        F1 = 300 + 500 * np.clip(u * 3, 0, 1) * (1 - 0.4 * u)
+        y = np.zeros(n)
+        for k in range(1, 30):
+            y += res(f * k, F1, 160) * np.sin(k * ph) / k ** 0.6
+        parts.append(y * env_ar(n, 0.04, 0.12 if i < 3 else 0.5))
+    return reverb(np.concatenate(parts), 0.8, 0.15)
+
+
+# ---------------------------------------------------------------- effetti
+
+def squillo():
+    d = 3.4
+    n = int(d * SR)
+    t = np.arange(n) / SR
+    tone = (np.sin(2 * np.pi * 440 * t) + np.sin(2 * np.pi * 480 * t)) * (np.sin(2 * np.pi * 20 * t) > 0)
+    gate = ((t % 2.0) < 1.0).astype(float)
+    y = tone * gate
+    y = bp(y, 300, 3400)
+    return reverb(y * env_ar(n, 0.01, 0.05), 0.3, 0.1)
+
+
+def campanella(notes, step=0.09):
+    out = np.zeros(int((len(notes) * step + 1.0) * SR))
+    for i, m in enumerate(notes):
+        n = int(1.0 * SR)
+        t = np.arange(n) / SR
+        f = hz(m)
+        y = sum(a * np.sin(2 * np.pi * f * p * t) * np.exp(-t * dcy) for p, a, dcy in ((1, 1, 5), (2.01, 0.45, 8), (3.02, 0.2, 12), (4.2, 0.12, 16)))
+        add(out, y, i * step)
+    return reverb(out, 0.9, 0.2)
+
+
+def errore():
+    n = int(0.45 * SR)
+    t = np.arange(n) / SR
+    f = 150 - 50 * t
+    y = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.6
+    return lp(y, 1800) * env_ar(n, 0.005, 0.08)
+
+
+def urto():
+    n = int(0.6 * SR)
+    t = np.arange(n) / SR
+    thud = np.sin(2 * np.pi * np.cumsum(120 * np.exp(-t * 8) + 45) / SR) * np.exp(-t * 12)
+    noise = lp(rng.uniform(-1, 1, n), 900) * np.exp(-t * 25) * 0.8
+    clink = np.zeros(n)
+    for p, a in ((2650, 1.0), (3920, 0.6), (5510, 0.4), (7100, 0.25)):
+        clink += a * np.sin(2 * np.pi * p * t) * np.exp(-t * 9)
+    clink = np.roll(clink, int(0.03 * SR)) * 0.25
+    return reverb(thud + noise + clink, 0.5, 0.12)
+
+
+def splat():
+    n = int(0.7 * SR)
+    t = np.arange(n) / SR
+    noise = rng.uniform(-1, 1, n)
+    body = lp(noise, 700) * np.exp(-t * 9) * 1.4
+    squelch = bp(noise, 400, 2200) * np.exp(-((t - 0.05) / 0.06) ** 2) * 1.2
+    low = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 6) + 40) / SR) * np.exp(-t * 10)
+    return reverb(body + squelch + low, 0.4, 0.1)
+
+
+def vittoria():
+    e = 0.12
+    seq = [69, 72, 76, 81, 80, 81, 84, 88]
+    out = np.zeros(int((len(seq) * e + 1.6) * SR))
+    for i, m in enumerate(seq):
+        add(out, pluck(hz(m), 0.6, 0.6, 0.995, 0.7), i * e)
+        add(out, pluck(hz(m) * 1.002, 0.6, 0.6, 0.995, 0.5), i * e + 0.06)
+    add(out, accordion([69, 73, 76, 81], 1.2, 0.5), len(seq) * e)
+    return reverb(out, 1.2, 0.2)
+
+
+def click(f=1800, amp=0.5):
+    n = int(0.04 * SR)
+    t = np.arange(n) / SR
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 160) + rng.uniform(-1, 1, n) * np.exp(-t * 600) * 0.2) * amp
+
+
+def brusio(secs=24.0):
+    """Chiacchiericcio del pub: tante voci lontane + bicchieri."""
+    n = int(secs * SR)
+    buf = np.zeros((2 * n, 2))
+    r = np.random.default_rng(7)
+    for v in range(14):
+        base = r.uniform(105, 240)
+        p = r.uniform(-0.9, 0.9)
+        tt = r.uniform(0, 1.0)
+        while tt < 2 * secs - 1:
+            k = int(r.integers(3, 9))
+            for _ in range(k):
+                d = r.uniform(0.09, 0.2)
+                c = (lambda u, a=r.uniform(-0.15, 0.15): 1 + a * u)
+                s = syllable(base * r.uniform(0.85, 1.15), d, "gne" if r.random() < 0.5 else "wah", c) * r.uniform(0.15, 0.35)
+                add(buf, pan(s, p), tt)
+                tt += d + r.uniform(0.01, 0.06)
+            tt += r.uniform(0.4, 2.2)
+    for _ in range(int(secs * 0.9) * 2):
+        m = int(0.8 * SR)
+        t = np.arange(m) / SR
+        f0 = r.uniform(2400, 3600)
+        cl = sum(a * np.sin(2 * np.pi * f0 * q * t) * np.exp(-t * dd) for q, a, dd in ((1, 1, 9), (1.48, 0.5, 12), (2.1, 0.3, 15)))
+        add(buf, pan(cl * r.uniform(0.04, 0.1), r.uniform(-0.8, 0.8)), r.uniform(0, 2 * secs - 1))
+    buf = np.stack([lp(buf[:, 0], 2600), lp(buf[:, 1], 2600)], 1)
+    buf = reverb(buf, 1.6, 0.4, 3000)
+    return buf[n:2 * n]
+
+
+# ---------------------------------------------------------------- livello 2: l'appuntamento
+
+def violin(m, dur, amp=0.2, vib=0.007, att=0.08):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = additive(hz(m), dur, harm=18, tilt=0.95, vib=vib, vib_rate=5.6)
+    y = bp(y, 300, 6500, 1)
+    bow = lp(np.random.default_rng(int(m * 7 + dur * 100)).uniform(-1, 1, n), 5000) * 0.04
+    return (y + bow) * env_ar(n, att, min(0.15, dur * 0.4)) * amp
+
+
+def valzer():
+    """Valzer romantico da ristorante (violino + arpa + contrabbasso) con un orologio che ticchetta: amore e ansia."""
+    q = 0.38                                       # una semiminima (3/4)
+    FM, DMm, GM7, C7, BBm, AM7 = [53, 57, 60], [50, 53, 57], [55, 58, 62, 65], [48, 52, 55, 58], [46, 50, 53], [45, 49, 52, 55]
+    prog = [FM, FM, DMm, DMm, GM7, C7, FM, C7, FM, FM, DMm, DMm, BBm, C7, FM, FM,
+            BBm, BBm, FM, FM, GM7, GM7, C7, C7, DMm, AM7, DMm, BBm, FM, C7, FM, FM]
+    # melodia: (nota, durata in semiminime) per battuta
+    mel = [[(72, 2), (74, 1)], [(76, 3)], [(77, 2), (76, 1)], [(74, 3)], [(74, 1), (76, 1), (77, 1)], [(79, 2), (77, 1)], [(76, 2), (72, 1)], [(67, 3)],
+           [(72, 2), (74, 1)], [(76, 3)], [(81, 2), (79, 1)], [(77, 3)], [(77, 1), (79, 1), (81, 1)], [(82, 2), (79, 1)], [(77, 3)], [(0, 1), (72, 1), (74, 1)],
+           [(77, 2), (74, 1)], [(70, 3)], [(76, 2), (72, 1)], [(69, 3)], [(74, 1), (77, 1), (82, 1)], [(81, 2), (79, 1)], [(79, 1), (76, 1), (72, 1)], [(70, 3)],
+           [(77, 1), (81, 1), (86, 1)], [(85, 2), (81, 1)], [(86, 2), (84, 1)], [(82, 3)], [(81, 1), (79, 1), (77, 1)], [(79, 2), (76, 1)], [(77, 3)], [(0, 3)]]
+    bars = len(prog)
+    total = bars * 3 * q
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = prog[b]
+            tb = t0 + b * 3 * q
+            # contrabbasso sul primo tempo, arpa sui due "zum-pa-pa"
+            add(buf, pan(pluck(hz(ch[0] - 12), q * 2.4, 0.3, 0.994, 0.9), -0.05), tb)
+            for k in (1, 2):
+                for j, cm in enumerate(ch[1:]):
+                    add(buf, pan(pluck(hz(cm + 12), q * 0.9, 0.5, 0.993, 0.22), -0.35 + j * 0.2), tb + k * q + j * 0.012)
+            # orologio dell'ansia: sempre presente, piu' forte nella seconda meta'
+            for k in range(3):
+                add(buf, pan(tick(0.09 if b < 16 else 0.15, 1900 if k == 0 else 2500), 0.65), tb + k * q)
+            if b >= 16 and b % 2 == 1:
+                add(buf, pan(tick(0.1, 3100), 0.7), tb + 1.5 * q)
+            # violino
+            tt = tb
+            for m, d in mel[b]:
+                if m:
+                    add(buf, pan(violin(m, d * q * 1.02, 0.24), 0.18), tt)
+                tt += d * q
+            # archi morbidi sotto
+            pad = strings_trem([n for n in ch[:3]], 3 * q, 0.05 if b < 16 else 0.08)
+            add(buf, pan(pad, -0.4), tb)
+    buf = reverb(buf, 1.6, 0.22)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+def brusio_elegante(secs=24.0):
+    """Ristorante di lusso: poche voci basse, posate sui piatti, bicchieri."""
+    n = int(secs * SR)
+    buf = np.zeros((2 * n, 2))
+    r = np.random.default_rng(17)
+    for v in range(9):
+        base = r.uniform(110, 210)
+        p = r.uniform(-0.9, 0.9)
+        tt = r.uniform(0, 2.0)
+        while tt < 2 * secs - 1:
+            for _ in range(int(r.integers(3, 8))):
+                d = r.uniform(0.1, 0.22)
+                c = (lambda u, a=r.uniform(-0.1, 0.1): 1 + a * u)
+                sy = syllable(base * r.uniform(0.9, 1.1), d, "gne" if r.random() < 0.4 else "wah", c) * r.uniform(0.08, 0.2)
+                add(buf, pan(sy, p), tt)
+                tt += d + r.uniform(0.02, 0.07)
+            tt += r.uniform(1.0, 3.5)
+    for _ in range(int(secs * 1.6) * 2):
+        m = int(0.35 * SR)
+        t = np.arange(m) / SR
+        f0 = r.uniform(3800, 6200)
+        cl = sum(a * np.sin(2 * np.pi * f0 * qq * t) * np.exp(-t * dd) for qq, a, dd in ((1, 1, 22), (1.33, 0.6, 30), (2.7, 0.3, 40)))
+        add(buf, pan(cl * r.uniform(0.02, 0.06), r.uniform(-0.8, 0.8)), r.uniform(0, 2 * secs - 1))
+    buf = np.stack([lp(buf[:, 0], 2400), lp(buf[:, 1], 2400)], 1)
+    buf = reverb(buf, 1.8, 0.45, 2800)
+    return buf[n:2 * n]
+
+
+def lei(style, seed):
+    """Voce cartoon di lei: 'la-la-mm', piu' dolce di quella della mamma e senza filtro del telefono."""
+    r = np.random.default_rng(seed)
+    parts = []
+    if style == "parla":
+        base = 300
+        ns = int(r.integers(7, 12))
+        for i in range(ns):
+            d = r.uniform(0.09, 0.16)
+            f0 = base * r.uniform(0.92, 1.12) * (1 + 0.15 * (i == ns - 1))
+            c = (lambda u, a=r.uniform(-0.08, 0.14): 1 + a * u)
+            parts.append(syllable(f0, d, "wah" if r.random() < 0.6 else "gne", c) * 0.8)
+            parts.append(np.zeros(int(r.uniform(0.015, 0.05) * SR)))
+    elif style == "ride":
+        base = 420
+        for i in range(int(r.integers(5, 8))):
+            d = r.uniform(0.06, 0.09)
+            f0 = base * (1.1 - i * 0.05)
+            parts.append(syllable(f0, d, "wah", lambda u: 1 - 0.1 * u))
+            br = bp(r.uniform(-1, 1, int(0.05 * SR)), 1500, 5000) * 0.25 * np.exp(-np.linspace(0, 4, int(0.05 * SR)))
+            parts.append(br)
+    else:  # "offesa": "Ehm?!" che sale, poi uno sbuffo
+        parts.append(syllable(260, 0.18, "gne", lambda u: 1 - 0.05 * u))
+        parts.append(np.zeros(int(0.06 * SR)))
+        parts.append(syllable(280, 0.32, "wah", lambda u: 1 + 0.6 * u ** 2))
+        parts.append(np.zeros(int(0.12 * SR)))
+        nb = int(0.35 * SR)
+        parts.append(bp(r.uniform(-1, 1, nb), 600, 4000) * np.exp(-np.linspace(0, 5, nb)) * 0.5)
+    y = np.concatenate(parts)
+    return reverb(hp(y, 160), 0.6, 0.12)
+
+
+def sedia():
+    """Sedia che striscia sul pavimento (lei se ne va)."""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    f = 180 + 90 * np.sin(2 * np.pi * 3.5 * t) + 40 * t
+    saw = 2 * ((np.cumsum(f) / SR) % 1.0) - 1
+    y = bp(saw, 150, 2200) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 11 * t)))
+    y += bp(rng.uniform(-1, 1, n), 400, 3000) * 0.4
+    return reverb(y * env_ar(n, 0.03, 0.2), 0.5, 0.15)
+
+
+def fruscio():
+    """Fruscio di stoffa quando abbassi lo sguardo sul telefono."""
+    n = int(0.25 * SR)
+    y = bp(rng.uniform(-1, 1, n), 1200, 6000) * np.sin(np.linspace(0, np.pi, n)) ** 2
+    return y * 0.6
+
+
+def cuore():
+    """Battito del cuore (quando lei sta per andarsene)."""
+    out = np.zeros(int(0.8 * SR))
+    for k, a in ((0.0, 1.0), (0.2, 0.7)):
+        nn = int(0.15 * SR)
+        t = np.arange(nn) / SR
+        add(out, np.sin(2 * np.pi * np.cumsum(60 * np.exp(-t * 20) + 38) / SR) * np.exp(-t * 28) * a, k)
+    return lp(out, 300)
+
+
+def livello2():
+    save_ogg("musica_livello2", valzer()); print("ok musica_livello2")
+    save_ogg("brusio_ristorante", brusio_elegante()); print("ok brusio_ristorante")
+    for style, count in (("parla", 4), ("ride", 2), ("offesa", 2)):
+        for i in range(count):
+            save_wav(f"lei_{style}_{i + 1}", lei(style, 500 + i * 31 + len(style)))
+    print("ok voce di lei")
+    for name, fn in (("sedia", sedia), ("fruscio", fruscio), ("cuore", cuore)):
+        save_wav(name, fn())
+    print("ok effetti livello 2")
+
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "livello2":
+        livello2()
+        sys.exit(0)
+    save_ogg("musica_home", tarantella()); print("ok musica_home")
+    save_ogg("musica_livello1", ansia()); print("ok musica_livello1")
+    save_ogg("brusio_pub", brusio()); print("ok brusio_pub")
+    for style, count in (("parla", 4), ("arrabbiata", 3), ("felice", 2), ("scioccata", 2), ("preoccupata", 2)):
+        for i in range(count):
+            save_wav(f"mamma_{style}_{i + 1}", mamma(style, 100 + i * 17 + len(style)))
+    print("ok voci")
+    for name, fn in (("squillo", squillo), ("giusto", lambda: campanella([84, 91])), ("sbagliato", errore), ("urto", urto),
+                     ("splat", splat), ("vittoria", vittoria), ("trombone_triste", trombone_triste),
+                     ("click", lambda: click(1500, 0.6)), ("hover", lambda: click(2600, 0.3))):
+        save_wav(name, fn())
+    print("ok effetti")
+    livello2()

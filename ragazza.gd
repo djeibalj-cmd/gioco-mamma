@@ -1,0 +1,598 @@
+extends Node3D
+# GIULIA, la ragazza dell'appuntamento (livello 2).
+# Seduta al tavolo, guarda verso +Z (verso il giocatore). Il corpo, il viso e le mani
+# sono scolpiti col codice in tools/genera_giulia.py (dati in giulia_dati.gd);
+# braccia, sguardo, palpebre, bocca e oggetti sono animati qui.
+#
+# Uso dal livello:
+#   var g := Ragazza.new();  add_child(g);  g.look_target = <posizione globale degli occhi del giocatore>
+#   g.set_mode("parla")   modi: ascolta, parla, menu, beve, capelli, cameriere, telefono, offesa, ride, vino
+#   g.talking = true      (muove la bocca)
+# Coordinate locali: pavimento a y = 0, sedia sotto l'origine, tavolo davanti (z positivo).
+
+const Forme := preload("res://forme.gd")
+const D := preload("res://giulia_dati.gd")
+
+const PELVIS := Vector3(0.0, 0.56, 0.0)
+const UPPER := 0.27
+const FORE := 0.245
+const TABLE_Y := 0.772
+# appoggi sul tavolo (coordinate locali)
+const R_REST := Vector3(-0.22, 0.79, 0.4)
+const L_REST := Vector3(0.22, 0.79, 0.4)
+const GLASS_REST := Vector3(-0.2, TABLE_Y, 0.56)
+const MENU_REST := Vector3(0.27, TABLE_Y + 0.003, 0.62)    # dorso del menu (aperto, sdraiato)
+const PHONE_REST := Vector3(-0.355, TABLE_Y + 0.004, 0.5)
+const AT_GLASS := Vector3(-0.266, 0.811, 0.517)   # polso quando la mano stringe il calice appoggiato
+const AT_MOUTH := Vector3(-0.072, 1.013, 0.21)   # polso quando beve
+const GRIP := Vector3(0.0, 0.074, 0.03)       # dove la mano stringe lo stelo (spazio della mano)
+
+var t := 0.0
+var mode := "ascolta"
+var mode_t := 0.0
+var talking := false
+var look_target := Vector3(0.0, 1.22, 1.38)   # globale: occhi del giocatore
+var attention := 1.0                            # 0..1 quanto ti sta guardando (lo legge il livello)
+
+var torso: Node3D
+var neck: Node3D
+var head: Node3D
+var eyes: Array[Node3D] = []
+var lids_up: Array[Node3D] = []
+var lids_dn: Array[Node3D] = []
+var brows: Array[Node3D] = []
+var brow_base: Array[Vector3] = []
+var mouth_mi: MeshInstance3D
+var mouth_mesh: ArrayMesh
+var mouth_arr: Array = []
+var mb_v := PackedVector3Array()
+var mb_n := PackedVector3Array()
+var md_v_open := PackedVector3Array()
+var md_n_open := PackedVector3Array()
+var md_v_smile := PackedVector3Array()
+var md_n_smile := PackedVector3Array()
+var mouth_last := Vector2(-1.0, -1.0)
+
+var arm_parts: Array = []        # per lato: [deltoide, braccio, gomito, avambraccio]
+var hands: Array[Node3D] = []    # 0 = destra (x negativa), 1 = sinistra
+var hand_meshes: Array = []      # per lato: {"PIATTA": mi, "RILASSATA": mi, "PRESA": mi}
+var hand_pos: Array[Vector3] = [R_REST, L_REST]
+var hand_rot: Array[Quaternion] = [Quaternion.IDENTITY, Quaternion.IDENTITY]
+
+var glass: Node3D
+var wine: MeshInstance3D
+var menu: Node3D
+var menu_leaves: Array[Node3D] = []
+var phone: Node3D
+
+# valori animati (smussati)
+var cur := {"lean": 0.08, "twist": 0.0, "tilt": 0.0, "look": 1.0, "hp": 0.0, "hy": 0.0, "hr": 0.05,
+	"smile": 0.3, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0}
+var eye_point := Vector3(0.0, 0.8, 0.6)
+var blink_t := 2.0
+var blink := 0.0
+
+
+func _ready() -> void:
+	var skin := Forme.mat("pelle_giulia", "pelle_viso", {"normal_enabled": false, "vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true,
+		"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.3, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.12, "rim_tint": 0.6})
+	var eye_m := Forme.mat("occhio_giulia", "occhio", {"normal_enabled": false, "clearcoat_enabled": true, "clearcoat": 1.0, "clearcoat_roughness": 0.03})
+	var brow_m := Forme.mat("sopracciglia", "", {"albedo_color": Color(0.13, 0.08, 0.05), "roughness": 0.85})
+	var hair_m := Forme.mat("capelli_giulia", "capelli", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.6, "metallic_specular": 0.6})
+	var dress_m := Forme.mat("raso_giulia", "raso", {"normal_enabled": false, "cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.3, "metallic_specular": 0.7})
+	var gold := Forme.mat("oro_giulia", "", {"albedo_color": Color(0.95, 0.74, 0.4), "metallic": 1.0, "roughness": 0.22, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+	var inside := Forme.mat("bocca_dentro", "", {"vertex_color_use_as_albedo": true, "vertex_color_is_srgb": true, "roughness": 0.45})
+
+	torso = Node3D.new()
+	torso.position = PELVIS
+	add_child(torso)
+	_mi(torso, _mesh(D.BUSTO), skin)
+	_mi(torso, _mesh(D.VESTITO), dress_m)
+	_mi(torso, _mesh(D.COLLANA), gold)
+	neck = Node3D.new()
+	neck.position = D.COLLO
+	torso.add_child(neck)
+	head = Node3D.new()
+	head.position = D.TESTA_DAL_COLLO
+	neck.add_child(head)
+	_mi(head, _mesh(D.TESTA), skin)
+	_mi(head, _mesh(D.BOCCA_DENTRO), inside)
+	_mi(head, _mesh(D.CAPELLI), hair_m)
+	# bocca: zona del viso che si deforma (aperta / sorriso), ricostruita quando cambia
+	var bd: Dictionary = D.BOCCA
+	mb_v = _v3(bd["v"])
+	mb_n = _v3(bd["n"])
+	md_v_open = _v3(bd["dv_open"])
+	md_n_open = _v3(bd["dn_open"])
+	md_v_smile = _v3(bd["dv_smile"])
+	md_n_smile = _v3(bd["dn_smile"])
+	mouth_arr = []
+	mouth_arr.resize(Mesh.ARRAY_MAX)
+	mouth_arr[Mesh.ARRAY_VERTEX] = mb_v
+	mouth_arr[Mesh.ARRAY_NORMAL] = mb_n
+	mouth_arr[Mesh.ARRAY_TEX_UV] = _v2(bd["uv"])
+	mouth_arr[Mesh.ARRAY_COLOR] = _col(bd["c"])
+	mouth_arr[Mesh.ARRAY_INDEX] = Marshalls.base64_to_raw(bd["i"]).to_int32_array()
+	mouth_mesh = ArrayMesh.new()
+	mouth_mi = _mi(head, mouth_mesh, skin)
+	_update_mouth(0.0, 0.3)
+	# occhi, palpebre, sopracciglia
+	var eye_mesh := _mesh(D.OCCHIO)
+	var lid_up := _mesh(D.PALPEBRA_SU)
+	var lid_dn := _mesh(D.PALPEBRA_GIU)
+	for c in [D.OCCHIO_SX, D.OCCHIO_DX]:
+		var socket := Node3D.new()
+		socket.position = c
+		head.add_child(socket)
+		var e := Node3D.new()
+		socket.add_child(e)
+		_mi(e, eye_mesh, eye_m)
+		eyes.append(e)
+		var lu := Node3D.new()
+		socket.add_child(lu)
+		_mi(lu, lid_up, skin)
+		lids_up.append(lu)
+		var ld := Node3D.new()
+		ld.rotation.x = PI + deg_to_rad(25.0)
+		socket.add_child(ld)
+		_mi(ld, lid_dn, skin)
+		lids_dn.append(ld)
+	for pair in [[D.CIGLIO_SX, D.CIGLIO_SX_POS], [D.CIGLIO_DX, D.CIGLIO_DX_POS]]:
+		var b := Node3D.new()
+		b.position = pair[1]
+		head.add_child(b)
+		_mi(b, _mesh(pair[0]), brow_m)
+		brows.append(b)
+		brow_base.append(b.position)
+	_build_arms(skin)
+	_build_props()
+	_apply(0.0)
+
+
+# ------------------------------------------------------------ dati delle mesh (giulia_dati.gd)
+
+static func _f32(s: String) -> PackedFloat32Array:
+	return Marshalls.base64_to_raw(s).to_float32_array()
+
+
+static func _v3(s: String) -> PackedVector3Array:
+	var f := _f32(s)
+	var n := f.size() / 3
+	var out := PackedVector3Array()
+	out.resize(n)
+	for i in n:
+		out[i] = Vector3(f[i * 3], f[i * 3 + 1], f[i * 3 + 2])
+	return out
+
+
+static func _v2(s: String) -> PackedVector2Array:
+	var f := _f32(s)
+	var n := f.size() / 2
+	var out := PackedVector2Array()
+	out.resize(n)
+	for i in n:
+		out[i] = Vector2(f[i * 2], f[i * 2 + 1])
+	return out
+
+
+static func _col(s: String) -> PackedColorArray:
+	var f := _f32(s)
+	var n := f.size() / 4
+	var out := PackedColorArray()
+	out.resize(n)
+	for i in n:
+		out[i] = Color(f[i * 4], f[i * 4 + 1], f[i * 4 + 2], f[i * 4 + 3])
+	return out
+
+
+# mirror = true: mano sinistra (specchiata sull'asse X, triangoli invertiti)
+static func _mesh(d: Dictionary, mirror: bool = false) -> ArrayMesh:
+	var v := _v3(d["v"])
+	var n := _v3(d["n"])
+	var idx := Marshalls.base64_to_raw(d["i"]).to_int32_array()
+	if mirror:
+		for i in v.size():
+			var p := v[i]
+			v[i] = Vector3(-p.x, p.y, p.z)
+			var q := n[i]
+			n[i] = Vector3(-q.x, q.y, q.z)
+		for k in idx.size() / 3:
+			var a := idx[k * 3 + 1]
+			idx[k * 3 + 1] = idx[k * 3 + 2]
+			idx[k * 3 + 2] = a
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TEX_UV] = _v2(d["uv"])
+	if d.has("c"):
+		arr[Mesh.ARRAY_COLOR] = _col(d["c"])
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+func _mi(parent: Node3D, mesh: Mesh, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _update_mouth(open: float, smile: float) -> void:
+	if absf(open - mouth_last.x) < 0.015 and absf(smile - mouth_last.y) < 0.015:
+		return
+	mouth_last = Vector2(open, smile)
+	var n := mb_v.size()
+	var v := PackedVector3Array()
+	var nn := PackedVector3Array()
+	v.resize(n)
+	nn.resize(n)
+	for i in n:
+		v[i] = mb_v[i] + md_v_open[i] * open + md_v_smile[i] * smile
+		nn[i] = (mb_n[i] + md_n_open[i] * open + md_n_smile[i] * smile).normalized()
+	mouth_arr[Mesh.ARRAY_VERTEX] = v
+	mouth_arr[Mesh.ARRAY_NORMAL] = nn
+	mouth_mesh.clear_surfaces()
+	mouth_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mouth_arr)
+
+
+# ------------------------------------------------------------ braccia, mani, oggetti
+
+func _build_arms(skin: Material) -> void:
+	var data := {"PIATTA": D.MANO_PIATTA, "RILASSATA": D.MANO_RILASSATA, "PRESA": D.MANO_PRESA}
+	var meshes := {}
+	for pose in data:
+		var d: Dictionary = data[pose]
+		meshes[pose] = [_mesh(d, false), _mesh(d, true)]
+	for side in 2:
+		var parts: Array = []
+		parts.append(_mi(self, Forme.sphere(0.036, 16), skin))                     # spalla (deltoide)
+		parts.append(_mi(self, _capsule(0.031, 0.027, UPPER), skin))                # braccio
+		parts.append(_mi(self, Forme.sphere(0.027, 14), skin))                     # gomito
+		parts.append(_mi(self, _capsule(0.026, 0.02, FORE), skin))                  # avambraccio
+		arm_parts.append(parts)
+		var h := Node3D.new()
+		add_child(h)
+		hands.append(h)
+		var hm := {}
+		for pose in meshes:
+			var mi := _mi(h, meshes[pose][side], skin)
+			mi.visible = pose == "PIATTA"
+			hm[pose] = mi
+		hand_meshes.append(hm)
+
+
+# capsula che si assottiglia (tornio), alta len tra i centri delle due estremita', asse Y
+func _capsule(r0: float, r1: float, length: float) -> ArrayMesh:
+	var pts: Array = []
+	for k in 7:
+		var a := PI * 0.5 * float(k) / 6.0
+		pts.append([r0 * sin(a), -length * 0.5 - r0 * cos(a)])
+	for k in 7:
+		var a := PI * 0.5 * float(k) / 6.0
+		pts.append([r1 * cos(a), length * 0.5 + r1 * sin(a)])
+	return Forme.lathe("braccio_%.3f_%.3f_%.3f" % [r0, r1, length], Forme.pts(pts), 20)
+
+
+func _build_props() -> void:
+	var glass_m := Forme.mat("vetro_giulia", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.85, 0.92, 0.95, 0.18), "roughness": 0.04, "metallic_specular": 0.9, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+	var wine_m := Forme.mat("vino_giulia", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.38, 0.02, 0.06, 0.88), "roughness": 0.05})
+	glass = Node3D.new()
+	add_child(glass)
+	_mi(glass, Forme.lathe("calice_giulia", Forme.pts([[0.0, 0.0], [0.036, 0.0], [0.037, 0.003], [0.006, 0.008], [0.004, 0.1], [0.026, 0.12], [0.042, 0.165], [0.039, 0.215], [0.037, 0.215], [0.039, 0.165], [0.024, 0.122], [0.0, 0.11]]), 24), glass_m)
+	wine = _mi(glass, Forme.lathe("vino_giulia", Forme.pts([[0.0, 0.111], [0.023, 0.123], [0.035, 0.15], [0.0, 0.15]]), 20), wine_m)
+	# menu: libretto aperto a V, copertina bordeaux verso il giocatore
+	menu = Node3D.new()
+	add_child(menu)
+	var cover := Forme.mat("menu_copertina", "menu", {"roughness": 0.6})
+	var paper := Forme.mat("menu_carta", "", {"albedo_color": Color(0.93, 0.9, 0.82), "roughness": 0.85})
+	for s in [-1.0, 1.0]:
+		var sd: float = s
+		var leaf := Node3D.new()
+		menu.add_child(leaf)
+		menu_leaves.append(leaf)
+		var page := MeshInstance3D.new()
+		page.mesh = Forme.box(0.13, 0.2, 0.004)
+		page.material_override = paper
+		page.position = Vector3(sd * 0.065, 0.1, 0.0)
+		leaf.add_child(page)
+		var front := MeshInstance3D.new()
+		front.mesh = Forme.quad(0.13, 0.2)
+		front.material_override = cover
+		front.position = Vector3(sd * 0.065, 0.1, 0.0025)
+		leaf.add_child(front)
+	# il suo telefono
+	phone = Node3D.new()
+	add_child(phone)
+	var body := Forme.mat("telefono_giulia", "", {"albedo_color": Color(0.85, 0.75, 0.7), "metallic": 0.7, "roughness": 0.25})
+	var screen := Forme.mat("schermo_giulia", "", {"albedo_color": Color(0.02, 0.02, 0.03), "roughness": 0.05, "emission_enabled": true, "emission": Color(0.3, 0.45, 0.7), "emission_energy_multiplier": 0.0})
+	_mi(phone, Forme.box(0.072, 0.008, 0.15), body)
+	var scr := _mi(phone, Forme.box(0.066, 0.002, 0.142), screen)
+	scr.position = Vector3(0, 0.0045, 0)
+
+
+# ------------------------------------------------------------ API
+
+func set_mode(m: String) -> void:
+	if m == mode:
+		return
+	mode = m
+	mode_t = 0.0
+
+
+func is_looking() -> bool:
+	return attention > 0.6
+
+
+# ------------------------------------------------------------ pose (bersagli in coordinate locali)
+
+func _ss(a: float, b: float, x: float) -> float:
+	return smoothstep(a, b, x)
+
+
+# Restituisce i bersagli per il modo attuale.
+func _targets(m: String, mt: float) -> Dictionary:
+	var p := {"lean": 0.08, "twist": 0.0, "tilt": 0.0, "look": 1.0, "hp": 0.0, "hy": 0.0, "hr": 0.05,
+		"smile": 0.35, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0,
+		"eye": Vector3(0.0, 0.8, 0.6),
+		"r": [R_REST, Vector3(0.35, 0.0, 1.0), Vector3(0, -1, 0), "PIATTA"],
+		"l": [L_REST, Vector3(-0.35, 0.0, 1.0), Vector3(0, -1, 0), "PIATTA"]}
+	match m:
+		"ascolta":
+			p["hr"] = 0.07 + 0.03 * sin(mt * 0.7)
+			p["smile"] = 0.4
+		"parla":
+			p["lean"] = 0.12
+			p["smile"] = 0.45 + 0.15 * sin(mt * 1.3)
+			p["brow"] = 0.35 * maxf(0.0, sin(mt * 2.1))
+			p["hr"] = 0.04 * sin(mt * 1.7)
+			p["hy"] = 0.06 * sin(mt * 1.1)
+			p["r"] = [Vector3(-0.12 + 0.02 * sin(mt * 2.1), 0.9 + 0.035 * sin(mt * 3.3), 0.44), Vector3(0.25, 0.6, 0.75), Vector3(0.55, 0.5, -0.2), "RILASSATA"]
+		"offesa":
+			p["lean"] = -0.04
+			p["smile"] = 0.0
+			p["brow"] = -1.0
+			p["hp"] = -0.06
+			p["hr"] = -0.09
+			p["lid"] = 0.25
+		"ride":
+			p["lean"] = 0.02
+			p["smile"] = 1.0
+			p["open"] = 0.45 + 0.35 * absf(sin(mt * 11.0))
+			p["hp"] = -0.12 - 0.04 * absf(sin(mt * 11.0))
+			p["hr"] = 0.1
+			p["brow"] = 0.5
+			p["lid"] = 0.45
+			p["r"] = [Vector3(-0.045, 1.12, 0.2), Vector3(0.3, 1.0, 0.15), Vector3(0.1, -0.1, -1.0), "RILASSATA"]
+		"menu":
+			var k := _ss(0.35, 0.95, mt)
+			p["menu"] = k
+			p["look"] = 1.0 - _ss(0.2, 0.6, mt)
+			p["hp"] = 0.36 * k
+			p["eye"] = Vector3(0.0, 0.95, 0.36)
+			p["smile"] = 0.15
+			var reach := _ss(0.0, 0.35, mt)
+			var held_r := Vector3(-0.135, 0.89, 0.31)
+			var held_l := Vector3(0.135, 0.89, 0.31)
+			var grab_r := Vector3(0.16, 0.8, 0.47)
+			var grab_l := Vector3(0.39, 0.8, 0.47)
+			p["lean"] = 0.08 + 0.18 * reach * (1.0 - k)
+			var pr := R_REST.lerp(grab_r, reach).lerp(held_r, k)
+			var pl := L_REST.lerp(grab_l, reach).lerp(held_l, k)
+			p["r"] = [pr, Vector3(0.1, 0.4, 1.0).lerp(Vector3(0.15, 1.0, 0.1), k), Vector3(0, -1, 0).lerp(Vector3(1, 0, 0), k), "PRESA" if reach > 0.8 else "RILASSATA"]
+			p["l"] = [pl, Vector3(-0.1, 0.4, 1.0).lerp(Vector3(-0.15, 1.0, 0.1), k), Vector3(0, -1, 0).lerp(Vector3(-1, 0, 0), k), "PRESA" if reach > 0.8 else "RILASSATA"]
+		"telefono":
+			var k := _ss(0.35, 0.9, mt)
+			p["phone"] = k
+			p["look"] = 1.0 - _ss(0.2, 0.6, mt)
+			p["hp"] = 0.42 * k
+			p["eye"] = Vector3(0.0, 0.86, 0.36)
+			p["smile"] = 0.25 + 0.2 * sin(mt * 2.0)
+			var reach := _ss(0.0, 0.35, mt)
+			var hold := Vector3(-0.045, 0.85, 0.36)
+			p["r"] = [R_REST.lerp(PHONE_REST + Vector3(0.02, 0.02, -0.07), reach).lerp(hold, k), Vector3(0.6, 0.3, 0.7), Vector3(0.4, -0.2, -0.3).lerp(Vector3(0.7, 0.7, 0.0), k), "RILASSATA"]
+			p["l"] = [L_REST.lerp(hold + Vector3(0.09, 0.0, 0.0), k), Vector3(-0.6, 0.3, 0.7), Vector3(-0.7, 0.7, 0.0), "RILASSATA"]
+		"beve":
+			var reach := _ss(0.0, 0.5, mt)
+			var lift := _ss(0.55, 1.1, mt) * (1.0 - _ss(2.0, 2.6, mt))
+			var back := _ss(2.6, 3.0, mt)
+			var holding := mt > 0.45 and mt < 2.65
+			p["glass"] = 1.0 if holding else 0.0
+			p["lean"] = 0.08 + 0.14 * reach * (1.0 - lift) * (1.0 - back)
+			var pr := R_REST.lerp(AT_GLASS, reach).lerp(AT_MOUTH, lift).lerp(R_REST, back)
+			p["r"] = [pr, Vector3(0.55, 0.15, 0.8).lerp(Vector3(0.7, 0.45, 0.4), lift), Vector3(0.8, 0.0, -0.4).lerp(Vector3(0.6, -0.3, -0.7), lift), "PRESA" if holding else "RILASSATA"]
+			p["gtilt"] = deg_to_rad(-38.0) * _ss(1.0, 1.4, mt) * (1.0 - _ss(1.9, 2.2, mt))
+			p["hp"] = -0.14 * _ss(1.0, 1.4, mt) * (1.0 - _ss(1.9, 2.2, mt))
+			p["look"] = 1.0 - _ss(0.8, 1.1, mt) * (1.0 - _ss(1.9, 2.3, mt))
+			p["lid"] = 0.5 * _ss(1.1, 1.3, mt) * (1.0 - _ss(1.8, 2.0, mt))
+			p["smile"] = 0.2
+		"capelli":
+			var a := _ss(0.0, 0.6, mt)
+			var slide := _ss(0.6, 1.7, mt)
+			var ret := _ss(1.9, 2.5, mt)
+			var top := Vector3(-0.1, 1.27, 0.02)
+			var low := Vector3(-0.115, 1.1, 0.0)
+			p["r"] = [R_REST.lerp(top, a).lerp(low, slide).lerp(R_REST, ret), Vector3(0.2, 1.0, -0.2).lerp(Vector3(0.1, -1.0, 0.1), slide), Vector3(1.0, 0.0, 0.0), "RILASSATA"]
+			var k := a * (1.0 - ret)
+			p["look"] = 1.0 - k
+			p["hr"] = 0.05 - 0.16 * k
+			p["hy"] = -0.35 * k
+			p["hp"] = 0.12 * k
+			p["eye"] = Vector3(-0.4, 0.9, 0.9)
+			p["smile"] = 0.6
+		"cameriere":
+			var a := _ss(0.0, 0.5, mt)
+			var k := a * (1.0 - _ss(2.2, 2.7, mt))
+			p["look"] = 1.0 - k
+			p["hy"] = 0.95 * k
+			p["twist"] = 0.18 * k
+			p["eye"] = Vector3(2.0, 1.4, 0.6)
+			p["l"] = [L_REST.lerp(Vector3(0.25 + 0.025 * sin(mt * 9.0), 1.2, 0.3), k), Vector3(0.0, 1.0, 0.25), Vector3(-0.2, 0.0, 1.0), "PIATTA"]
+			p["open"] = 0.35 * k * absf(sin(mt * 7.0))
+			p["smile"] = 0.3
+		"vino":
+			var reach := _ss(0.0, 0.35, mt)
+			var swing := _ss(0.45, 0.7, mt)
+			p["glass"] = 1.0 if mt > 0.3 else 0.0
+			p["lean"] = 0.08 + 0.14 * reach
+			p["r"] = [R_REST.lerp(AT_GLASS, reach).lerp(Vector3(-0.06, 1.0, 0.78), swing), Vector3(0.55, 0.15, 0.8), Vector3(0.8, 0.0, -0.4), "PRESA" if mt > 0.3 else "RILASSATA"]
+			p["gtilt"] = deg_to_rad(115.0) * _ss(0.55, 0.75, mt)
+			p["lean"] = 0.08 + 0.14 * reach + 0.1 * swing
+			p["brow"] = -1.0
+			p["smile"] = 0.0
+			p["open"] = 0.3 * swing
+	return p
+
+
+# ------------------------------------------------------------ aggiornamento
+
+func _process(delta: float) -> void:
+	_apply(delta)
+
+
+func _apply(delta: float) -> void:
+	t += delta
+	mode_t += delta
+	var tg := _targets(mode, mode_t)
+	var k := 1.0 - exp(-delta * 7.0) if delta > 0.0 else 1.0
+	for key in cur:
+		cur[key] = lerpf(float(cur[key]), float(tg[key]), k)
+	# la bocca che parla: sillabe finte
+	var open := float(cur["open"])
+	if talking:
+		open = maxf(open, (0.5 + 0.5 * sin(t * 17.0)) * (0.55 + 0.45 * sin(t * 5.3 + 1.0)) * 0.85)
+	var smile := clampf(float(cur["smile"]), 0.0, 1.0)
+	_update_mouth(open, smile)
+	eye_point = eye_point.lerp(tg["eye"], k)
+	# busto
+	var breath := sin(t * 1.6) * 0.012
+	torso.rotation = Vector3(float(cur["lean"]) + breath, float(cur["twist"]), float(cur["tilt"]))
+	torso.position = PELVIS + Vector3(0, breath * 0.3, 0)
+	# testa: guarda il giocatore (look = 1) oppure segue l'azione
+	var lt := look_target
+	var target_local := to_local(lt)
+	var neck_inv := (torso.transform * Transform3D(Basis.IDENTITY, D.COLLO)).affine_inverse()
+	var d := neck_inv * target_local - D.TESTA_DAL_COLLO
+	var yaw := clampf(atan2(d.x, d.z), -0.9, 0.9)
+	var pitch_up := clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.5, 0.5)
+	var lk := float(cur["look"])
+	neck.rotation = Vector3(-pitch_up * 0.75 * lk + float(cur["hp"]), yaw * 0.8 * lk + float(cur["hy"]), float(cur["hr"]) + sin(t * 0.9) * 0.015)
+	attention = lk * clampf(1.0 - absf(float(cur["hy"])) * 1.5, 0.0, 1.0)
+	# occhi
+	var eye_glob: Vector3 = lt if lk > 0.5 else to_global(eye_point)
+	var head_inv := head.global_transform.affine_inverse()
+	var eye_pitch := 0.0
+	for i in eyes.size():
+		var socket := eyes[i].get_parent() as Node3D
+		var de := head_inv * eye_glob - socket.position
+		var ey := clampf(atan2(de.x, de.z), -0.45, 0.45)
+		var ep := clampf(atan2(de.y, Vector2(de.x, de.z).length()), -0.35, 0.3)
+		eyes[i].rotation = Vector3(-ep, ey, 0.0)
+		eye_pitch = ep
+	# palpebre: battito ogni tanto, seguono lo sguardo
+	blink_t -= delta
+	if blink_t < 0.0:
+		blink = 1.0
+		blink_t = randf_range(2.2, 5.0)
+	blink = maxf(0.0, blink - delta * 7.0)
+	var close := clampf(maxf(blink * 1.2, float(cur["lid"])), 0.0, 1.0)
+	for i in lids_up.size():
+		lids_up[i].rotation.x = deg_to_rad(-20.0 + 58.0 * close) - eye_pitch * 0.6
+		lids_dn[i].rotation.x = PI + deg_to_rad(25.0) - maxf(0.0, -eye_pitch) * 0.3
+	# sopracciglia: su = sorpresa/simpatia, giu' e verso il centro = arrabbiata
+	var bw := float(cur["brow"])
+	for i in brows.size():
+		var inner := 1.0 if i == 0 else -1.0
+		brows[i].position = brow_base[i] + Vector3(0, 0.0028 * bw, 0)
+		brows[i].rotation.z = inner * 0.2 * maxf(-bw, 0.0) - inner * 0.05 * maxf(bw, 0.0)
+	# braccia e mani
+	_arm(0, tg["r"], delta)
+	_arm(1, tg["l"], delta)
+	_place_props(delta)
+
+
+func _arm(side: int, target: Array, delta: float) -> void:
+	var k := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
+	var pos: Vector3 = target[0]
+	hand_pos[side] = hand_pos[side].lerp(pos, k)
+	var fwd: Vector3 = (target[1] as Vector3).normalized()
+	var palm: Vector3 = target[2]
+	palm = (palm - fwd * palm.dot(fwd))
+	if palm.length() < 0.01:
+		palm = Vector3(0, -1, 0)
+	palm = palm.normalized()
+	var x := fwd.cross(palm).normalized()
+	var q := Basis(x, fwd, palm).orthonormalized().get_rotation_quaternion()
+	hand_rot[side] = hand_rot[side].slerp(q, k)
+	var sgn := -1.0 if side == 0 else 1.0
+	var sh := torso.transform * Vector3(D.SPALLA.x * sgn, D.SPALLA.y, D.SPALLA.z)
+	var wrist: Vector3 = hand_pos[side]
+	var pole := sh + Vector3(sgn * 0.5, -0.4, -0.35)
+	var r := _ik(sh, wrist, UPPER, FORE, pole)
+	var elbow: Vector3 = r[0]
+	var w: Vector3 = r[1]
+	var parts: Array = arm_parts[side]
+	(parts[0] as Node3D).position = sh + Vector3(sgn * 0.004, 0.006, 0.0)
+	_between(parts[1], sh, elbow)
+	(parts[2] as Node3D).position = elbow
+	_between(parts[3], elbow, w)
+	hands[side].transform = Transform3D(Basis(hand_rot[side]), w)
+	var pose: String = target[3]
+	var hm: Dictionary = hand_meshes[side]
+	for key in hm:
+		(hm[key] as Node3D).visible = key == pose
+
+
+func _ik(a: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -> Array:
+	var d := target - a
+	var dist := clampf(d.length(), 0.02, l1 + l2 - 0.002)
+	var dir := d.normalized()
+	var x := (l1 * l1 - l2 * l2 + dist * dist) / (2.0 * dist)
+	var h := sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var pp := pole - a
+	pp = pp - dir * pp.dot(dir)
+	if pp.length() < 0.0001:
+		pp = dir.cross(Vector3.RIGHT)
+	pp = pp.normalized()
+	return [a + dir * x + pp * h, a + dir * dist]
+
+
+# Orienta una mesh con asse Y (centrata) tra a e b, senza stirarla.
+func _between(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var y := (b - a).normalized()
+	var ref := Vector3.BACK
+	if absf(y.dot(ref)) > 0.95:
+		ref = Vector3.RIGHT
+	var x := y.cross(ref).normalized()
+	var z := x.cross(y).normalized()
+	n.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
+
+
+func _place_props(_delta: float) -> void:
+	var hold := float(cur["glass"]) > 0.5
+	var tilt := float(cur["gtilt"])
+	if hold:
+		var grip_pos: Vector3 = hands[0].transform * GRIP
+		var b := Basis(Vector3(1, 0, 0), tilt)
+		glass.transform = Transform3D(b, grip_pos - b * Vector3(0, 0.05, 0))
+	else:
+		glass.transform = Transform3D(Basis.IDENTITY, GLASS_REST)
+	wine.visible = not (mode == "vino" and mode_t > 0.7)
+	# menu: da sdraiato sul tavolo a tenuto in mano davanti al petto
+	var mk := float(cur["menu"])
+	var rest_b := Basis(Vector3(1, 0, 0), -PI * 0.5) * Basis(Vector3(0, 1, 0), 0.0)
+	var held_b := Basis(Vector3(1, 0, 0), -0.42)
+	var mb := rest_b.slerp(held_b, mk)
+	var mp := MENU_REST.lerp(Vector3(0.0, 0.83, 0.34), mk)
+	menu.transform = Transform3D(mb, mp)
+	for i in menu_leaves.size():
+		menu_leaves[i].rotation.y = (-1.0 if i == 0 else 1.0) * deg_to_rad(20.0) * mk
+	# il suo telefono
+	var pk := float(cur["phone"])
+	var pb := Basis.IDENTITY.slerp(Basis(Vector3(1, 0, 0), deg_to_rad(-70.0)) * Basis(Vector3(0, 1, 0), PI), pk)
+	phone.transform = Transform3D(pb, PHONE_REST.lerp(Vector3(0.0, 0.86, 0.38), pk))
+	var scr := phone.get_child(1) as MeshInstance3D
+	(scr.material_override as StandardMaterial3D).emission_energy_multiplier = 1.5 * pk
