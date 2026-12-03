@@ -7,7 +7,7 @@ extends "res://livello_base.gd"
 # Se la mamma parla mentre il microfono e' acceso, in call si sente tutto.
 # Barra delle FIGURACCE piena: licenziato in diretta.
 
-const EYE := Vector3(0.0, 1.22, 0.5)
+const EYE := Vector3(0.0, 1.13, 0.02)
 
 
 class Schermo extends Control:
@@ -401,7 +401,7 @@ func _build_level() -> void:
 	lamp.position = Vector3(0.5, 1.5, -0.2)
 	Forme.put(lamp, {"light_color": Color(1.0, 0.85, 0.65), "light_energy": 0.8, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1})
 	add_child(lamp)
-	cam = make_camera(52.0, 30.0)
+	cam = make_camera(50.0, 30.0)
 	cam.position = EYE
 	add_child(cam)
 	cam.look_at(Vector3(0.02, 0.92, -0.62), Vector3.UP)
