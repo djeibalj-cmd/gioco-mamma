@@ -14,6 +14,13 @@ const H := 720.0
 const OVERLAY_SHADER := """
 shader_type canvas_item;
 uniform vec2 size = vec2(720.0, 560.0);
+uniform int pat = 0;          // 0 lino, 1 lavagna, 2 velluto damascato, 3 mattoni, 4 carta millimetrata, 5 lava, 6 raggi, 7 pioggia
+uniform vec3 c1 = vec3(0.075, 0.048, 0.04);
+uniform vec3 c2 = vec3(0.15, 0.095, 0.068);
+uniform vec3 edge_col = vec3(1.0, 0.62, 0.27);
+uniform int frame = 0;        // 0 doppio filo, 1 cornice di legno, 2 nastro giallo-nero, 3 neon
+uniform int band = 0;         // 1 striscia a quadretti (tovaglia di casa)
+uniform vec3 glow = vec3(0.0);
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float n(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -24,30 +31,108 @@ void fragment() {
 	vec2 px = UV * size;
 	float d = rbox(px - size * 0.5, size * 0.5, 28.0);
 	float a = 1.0 - smoothstep(-1.0, 0.0, d);
-	float grain = n(px * 0.035) * 0.55 + n(px * 0.17) * 0.3 + h(floor(px)) * 0.15;
-	float weave = 0.5 + 0.5 * sin(px.x * 1.9) * sin(px.y * 1.9 + sin(px.x * 0.3));
-	vec3 base = mix(vec3(0.075, 0.048, 0.04), vec3(0.15, 0.095, 0.068), grain);
-	base *= 0.9 + 0.1 * weave;
+	float g = n(px * 0.035) * 0.55 + n(px * 0.17) * 0.3 + h(floor(px)) * 0.15;
+	vec3 base = mix(c1, c2, g);
+	if (pat == 0) {
+		base *= 0.9 + 0.1 * (0.5 + 0.5 * sin(px.x * 1.9) * sin(px.y * 1.9 + sin(px.x * 0.3)));
+	} else if (pat == 1) {
+		float smear = smoothstep(0.5, 0.95, n(px * vec2(0.011, 0.028) + 3.0));
+		base += vec3(0.09, 0.1, 0.09) * smear;
+		base += vec3(0.05) * smoothstep(0.75, 1.0, n(px * 0.09 + 7.0));
+	} else if (pat == 2) {
+		vec2 q = px / 52.0;
+		q.x += step(1.0, mod(floor(q.y), 2.0)) * 0.5;
+		vec2 cell = fract(q) - 0.5;
+		float ang = atan(cell.y, cell.x);
+		float r = length(cell * vec2(1.0, 0.75));
+		float dam = 1.0 - smoothstep(0.0, 0.035, abs(r - 0.22 - 0.07 * sin(ang * 4.0)));
+		dam = max(dam, 1.0 - smoothstep(0.0, 0.05, r - 0.05));
+		base = mix(base, base * 1.6 + vec3(0.04, 0.0, 0.01), dam * 0.5);
+		base *= 0.85 + 0.3 * n(px * vec2(0.004, 0.02) + TIME * 0.05);
+	} else if (pat == 3) {
+		vec2 b = px / vec2(58.0, 25.0);
+		b.x += step(1.0, mod(floor(b.y), 2.0)) * 0.5;
+		vec2 fb = fract(b);
+		float mortar = max(1.0 - smoothstep(0.03, 0.05, fb.x), 1.0 - smoothstep(0.07, 0.11, fb.y));
+		base = mix(base * (0.75 + 0.5 * h(floor(b))), vec3(0.03, 0.03, 0.035), mortar);
+		base += vec3(0.05, 0.06, 0.08) * smoothstep(0.6, 0.9, n(px * 0.02)) ;
+	} else if (pat == 4) {
+		vec2 gq = abs(fract(px / 24.0) - 0.5);
+		vec2 gq2 = abs(fract(px / 120.0) - 0.5);
+		base += vec3(0.04, 0.07, 0.12) * step(0.46, max(gq.x, gq.y));
+		base += vec3(0.05, 0.09, 0.15) * step(0.493, max(gq2.x, gq2.y));
+	} else if (pat == 5) {
+		float crack = 1.0 - smoothstep(0.0, 0.03, abs(n(px * 0.022 + vec2(0.0, TIME * 0.04)) - 0.5));
+		float crack2 = 1.0 - smoothstep(0.0, 0.025, abs(n(px * 0.05 + 11.0) - 0.5));
+		base += vec3(1.0, 0.32, 0.04) * (crack * 0.4 + crack2 * 0.15) * (0.35 + 0.65 * UV.y);
+		base += vec3(0.55, 0.12, 0.0) * smoothstep(0.55, 1.0, UV.y) * (0.6 + 0.4 * sin(TIME * 2.0));
+	} else if (pat == 6) {
+		vec2 o = px - vec2(size.x * 0.5, 10.0);
+		float ang = atan(o.y, o.x);
+		float ray = step(0.5, fract(ang * 18.0 / 6.2832 + TIME * 0.04));
+		base = mix(base, base * 1.45, ray * 0.55 * smoothstep(700.0, 0.0, length(o)));
+	} else if (pat == 7) {
+		float rain = smoothstep(0.9, 1.0, n(vec2(px.x * 0.3, px.y * 0.01 - TIME * 1.6)));
+		base += vec3(0.25, 0.04, 0.05) * rain;
+		base *= 0.9 + 0.1 * sin(TIME * 3.0 + UV.y * 3.0);
+	}
 	vec2 c = UV - vec2(0.5, 0.45);
 	base *= 1.05 - dot(c, c) * 1.1;
-	base += vec3(0.09, 0.045, 0.01) * smoothstep(0.55, 0.05, UV.y);
-	float band = 1.0 - step(18.0, px.y);
+	base += glow * smoothstep(0.65, 0.0, UV.y);
 	float vx = step(0.5, fract(px.x / 18.0));
 	float vy = step(0.5, fract(px.y / 18.0 + 0.25));
 	vec3 vich = mix(vec3(0.97, 0.92, 0.84), vec3(0.74, 0.1, 0.11), (vx + vy) * 0.5);
-	vich *= 0.92 + 0.08 * weave;
-	base = mix(base, vich, band);
-	base *= 1.0 - 0.4 * smoothstep(30.0, 18.0, px.y) * (1.0 - band);
-	band = 1.0 - step(10.0, size.y - px.y);
-	base = mix(base, vich * 0.9, band);
-	vec3 gold = vec3(1.0, 0.62, 0.27);
-	float edge = smoothstep(-4.5, -3.5, d);
-	base = mix(base, gold * (0.85 + 0.15 * grain), edge);
-	float inner = 1.0 - smoothstep(0.4, 1.4, abs(d + 11.0));
-	base = mix(base, gold, inner * 0.45 * (1.0 - band) * step(30.0, px.y));
+	float inband = 0.0;
+	if (band == 1) {
+		inband = max(1.0 - step(18.0, px.y), 1.0 - step(10.0, size.y - px.y));
+		base = mix(base, vich, inband);
+		base *= 1.0 - 0.4 * smoothstep(30.0, 18.0, px.y) * (1.0 - inband);
+	}
+	if (frame == 0) {
+		base = mix(base, edge_col * (0.85 + 0.15 * g), smoothstep(-4.5, -3.5, d));
+		float inner = 1.0 - smoothstep(0.4, 1.4, abs(d + 11.0));
+		base = mix(base, edge_col, inner * 0.45 * (1.0 - inband) * step(band == 1 ? 30.0 : 0.0, px.y));
+	} else if (frame == 1) {
+		float fw = smoothstep(-17.0, -16.0, d);
+		float grain = fract(n(px * vec2(0.012, 0.012) + vec2(px.x * 0.002, 0.0)) * 7.0);
+		vec3 wood = mix(vec3(0.3, 0.17, 0.08), vec3(0.52, 0.32, 0.16), grain) * (0.85 + 0.15 * h(floor(px * 0.5)));
+		base = mix(base, wood, fw);
+		base *= 1.0 - 0.45 * (1.0 - smoothstep(0.0, 6.0, -d - 17.0)) * (1.0 - fw);
+		base = mix(base, vec3(0.75, 0.55, 0.3), (1.0 - smoothstep(0.3, 1.3, abs(d + 3.0))) * 0.6);
+	} else if (frame == 2) {
+		float fw = smoothstep(-15.0, -14.0, d);
+		float stripe = step(0.5, fract((px.x + px.y) / 30.0));
+		base = mix(base, mix(vec3(0.06, 0.06, 0.07), vec3(1.0, 0.8, 0.06), stripe), fw);
+		base *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 5.0, -d - 15.0)) * (1.0 - fw);
+	} else {
+		float line = 1.0 - smoothstep(0.5, 1.8, abs(d + 7.0));
+		base += edge_col * exp(-abs(d + 7.0) * 0.22) * (0.55 + 0.25 * sin(TIME * 4.0));
+		base = mix(base, mix(edge_col, vec3(1.0), 0.45), line);
+		base = mix(base, edge_col * 0.6, smoothstep(-2.5, -1.5, d));
+	}
 	COLOR = vec4(base, a * 0.97);
 }
 """
+
+# temi del riquadro: pat, c1, c2, cornice, colore cornice, striscia, bagliore,
+# colore titolo, contorno titolo, colore del bottone principale
+const TEMI := {
+	"cameriere": {"pat": 1, "c1": Color(0.06, 0.13, 0.09), "c2": Color(0.1, 0.19, 0.13), "frame": 1, "edge": Color(0.6, 0.4, 0.2), "band": 0, "glow": Color(0, 0, 0),
+		"title": Color(0.98, 0.97, 0.9), "outline": Color(0.02, 0.07, 0.04), "accent": Color(0.92, 0.55, 0.16), "line": Color(0.95, 0.95, 0.88, 0.7)},
+	"appuntamento": {"pat": 2, "c1": Color(0.19, 0.02, 0.05), "c2": Color(0.32, 0.05, 0.1), "frame": 0, "edge": Color(1.0, 0.78, 0.4), "band": 0, "glow": Color(0.12, 0.03, 0.05),
+		"title": Color(1.0, 0.86, 0.9), "outline": Color(0.28, 0.01, 0.08), "accent": Color(0.88, 0.2, 0.38), "line": Color(1.0, 0.78, 0.4, 0.8)},
+	"fuga": {"pat": 3, "c1": Color(0.08, 0.075, 0.08), "c2": Color(0.2, 0.13, 0.11), "frame": 2, "edge": Color(1, 0.8, 0.06), "band": 0, "glow": Color(0.04, 0.06, 0.2),
+		"title": Color(1.0, 0.86, 0.1), "outline": Color(0, 0, 0), "accent": Color(0.15, 0.42, 0.95), "line": Color(1, 0.8, 0.06, 0.8)},
+	"colloquio": {"pat": 4, "c1": Color(0.04, 0.08, 0.16), "c2": Color(0.07, 0.13, 0.25), "frame": 0, "edge": Color(0.72, 0.8, 0.92), "band": 0, "glow": Color(0.05, 0.08, 0.14),
+		"title": Color(1, 1, 1), "outline": Color(0.02, 0.05, 0.16), "accent": Color(0.2, 0.5, 0.95), "line": Color(0.72, 0.8, 0.92, 0.8)},
+	"mamma": {"pat": 5, "c1": Color(0.09, 0.025, 0.03), "c2": Color(0.19, 0.045, 0.05), "frame": 0, "edge": Color(1.0, 0.62, 0.27), "band": 1, "glow": Color(0, 0, 0),
+		"title": Color(1.0, 0.78, 0.3), "outline": Color(0.25, 0.02, 0.01), "accent": Color(0.86, 0.16, 0.14), "line": Color(1.0, 0.62, 0.27, 0.8)},
+	"win": {"pat": 6, "c1": Color(0.02, 0.2, 0.08), "c2": Color(0.06, 0.36, 0.14), "frame": 3, "edge": Color(1.0, 0.85, 0.3), "band": 0, "glow": Color(0.08, 0.12, 0.02),
+		"title": Color(1, 1, 1), "outline": Color(0.0, 0.2, 0.06), "accent": Color(0.18, 0.72, 0.3), "line": Color(1.0, 0.85, 0.3, 0.85)},
+	"lose": {"pat": 7, "c1": Color(0.2, 0.015, 0.025), "c2": Color(0.36, 0.035, 0.045), "frame": 3, "edge": Color(1.0, 0.25, 0.2), "band": 0, "glow": Color(0.1, 0.0, 0.0),
+		"title": Color(1, 1, 1), "outline": Color(0.32, 0.0, 0.02), "accent": Color(0.88, 0.18, 0.16), "line": Color(1.0, 0.4, 0.35, 0.85)},
+}
+
 const MOOD_COLORS := {
 	"normale": Color(0.36, 0.55, 0.95),
 	"felice": Color(0.3, 0.82, 0.45),
@@ -117,6 +202,13 @@ var overlay: ColorRect
 var overlay_title: Label
 var overlay_body: Label
 var overlay_buttons: HBoxContainer
+var overlay_mat: ShaderMaterial
+var overlay_deco: Control
+var overlay_lines: Array = []
+var overlay_mood := "intro"
+var overlay_accent := Color(0.93, 0.45, 0.14)
+var overlay_t := 0.0
+const Riquadro := preload("res://riquadro.gd")
 var font_bold: Font = load("res://assets/font/Poppins-Bold.ttf")
 var font_med: Font = load("res://assets/font/Poppins-Medium.ttf")
 var photos := {}
@@ -402,6 +494,7 @@ void fragment() {
 	cmat.shader = csh
 	cmat.set_shader_parameter("size", Vector2(bw, bh))
 	cloth.material = cmat
+	overlay_mat = cmat
 	box.add_child(cloth)
 	overlay_title = _label(box, "", Vector2(20, 34), Vector2(bw - 40, 70), 46, Color(1, 0.82, 0.45))
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -421,6 +514,7 @@ void fragment() {
 		line.position = Vector2(bw * 0.5 + (16 if side > 0 else -166), 114)
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(line)
+		overlay_lines.append(line)
 	var gem := ColorRect.new()
 	gem.color = Color(1.0, 0.6, 0.26)
 	gem.size = Vector2(10, 10)
@@ -429,6 +523,7 @@ void fragment() {
 	gem.position = Vector2(bw * 0.5 - 5, 110)
 	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(gem)
+	overlay_lines.append(gem)
 	overlay_body = _label(box, "", Vector2(36, 128), Vector2(bw - 72, 318), 20, Color(1, 0.96, 0.9, 0.93))
 	overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	overlay_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -440,6 +535,11 @@ void fragment() {
 	overlay_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	overlay_buttons.add_theme_constant_override("separation", 26)
 	box.add_child(overlay_buttons)
+	# adesivi, coppa, faccina che piange... sopra il riquadro (ma senza bloccare i clic)
+	overlay_deco = Riquadro.new()
+	overlay_deco.font_b = font_bold
+	overlay_deco.font_m = font_med
+	overlay.add_child(overlay_deco)
 	clear_question()
 	set_mood("normale")
 
@@ -605,15 +705,52 @@ func notice(txt: String) -> void:
 
 # buttons: [[testo, tasto, principale], ...]. Il bottone "preme" il tasto (INVIO, ESC, R...):
 # il livello lo riceve come se l'avessi premuto sulla tastiera.
-func show_overlay(title: String, body: String, buttons: Array = []) -> void:
+# mood: "intro" (tema del livello), "win" (verde, coppa) o "lose" (rosso, faccina che piange)
+func show_overlay(title: String, body: String, buttons: Array = [], mood: String = "intro") -> void:
 	overlay_title.text = title
 	overlay_body.text = body
+	overlay_mood = mood
+	overlay_t = 0.0
+	var lv := _level_theme()
+	var th: Dictionary = TEMI[mood if mood != "intro" else lv]
+	for k in ["pat", "frame", "band"]:
+		overlay_mat.set_shader_parameter(k, int(th[k]))
+	overlay_mat.set_shader_parameter("c1", th["c1"])
+	overlay_mat.set_shader_parameter("c2", th["c2"])
+	overlay_mat.set_shader_parameter("edge_col", th["edge"])
+	overlay_mat.set_shader_parameter("glow", th["glow"])
+	overlay_title.add_theme_color_override("font_color", th["title"])
+	overlay_title.add_theme_color_override("font_outline_color", th["outline"])
+	overlay_accent = th["accent"]
+	for l in overlay_lines:
+		(l as ColorRect).color = th["line"]
+	# vittoria / sconfitta: coppa o faccina sopra, quindi titolo e testo piu' in basso
+	var top := 0.0 if mood == "intro" else 74.0
+	overlay_title.position.y = 34 + top
+	overlay_title.pivot_offset = overlay_title.size * 0.5
+	overlay_title.scale = Vector2.ONE
+	overlay_title.rotation = 0.0
+	for l in overlay_lines:
+		(l as Control).position.y = (110.0 if l is ColorRect and (l as ColorRect).rotation != 0.0 else 114.0) + top
+	overlay_body.position.y = 128 + top
+	overlay_body.size.y = 318 - top
+	overlay_deco.setup(lv, mood)
 	for c in overlay_buttons.get_children():
 		c.queue_free()
 	for b in buttons:
 		overlay_buttons.add_child(_overlay_button(str(b[0]), int(b[1]), bool(b[2]) if b.size() > 2 else false))
 	overlay.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+# tema dal livello che ha creato l'HUD (cameriere3d.gd -> "cameriere", ...)
+func _level_theme() -> String:
+	var p := get_parent()
+	if p != null and p.get_script() != null:
+		var f: String = (p.get_script() as Script).resource_path.get_file().get_basename().replace("3d", "")
+		if TEMI.has(f):
+			return f
+	return "mamma"
 
 
 func _overlay_button(txt: String, key: int, primary: bool) -> Button:
@@ -634,16 +771,18 @@ func _overlay_button(txt: String, key: int, primary: bool) -> Button:
 		st.shadow_offset = Vector2(0, 4)
 		return st
 	if primary:
-		b.add_theme_stylebox_override("normal", mk.call(Color(0.93, 0.45, 0.14), Color(1, 0.82, 0.55), 2, 8))
-		b.add_theme_stylebox_override("hover", mk.call(Color(1.0, 0.56, 0.22), Color(1, 0.93, 0.75), 3, 12))
-		b.add_theme_stylebox_override("pressed", mk.call(Color(0.78, 0.34, 0.08), Color(1, 0.82, 0.55), 2, 3))
+		var ac := overlay_accent
+		b.add_theme_stylebox_override("normal", mk.call(ac, ac.lightened(0.45), 2, 8))
+		b.add_theme_stylebox_override("hover", mk.call(ac.lightened(0.15), ac.lightened(0.7), 3, 12))
+		b.add_theme_stylebox_override("pressed", mk.call(ac.darkened(0.2), ac.lightened(0.45), 2, 3))
 		b.add_theme_color_override("font_color", Color.WHITE)
 		b.add_theme_color_override("font_hover_color", Color.WHITE)
 		b.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.9))
 	else:
-		b.add_theme_stylebox_override("normal", mk.call(Color(0.16, 0.1, 0.07, 0.95), Color(1.0, 0.6, 0.26, 0.55), 2, 6))
-		b.add_theme_stylebox_override("hover", mk.call(Color(0.26, 0.15, 0.09, 1.0), Color(1.0, 0.7, 0.35), 3, 10))
-		b.add_theme_stylebox_override("pressed", mk.call(Color(0.1, 0.06, 0.04, 1.0), Color(1.0, 0.6, 0.26), 2, 2))
+		var ac2 := overlay_accent
+		b.add_theme_stylebox_override("normal", mk.call(Color(0.07, 0.06, 0.06, 0.88), Color(ac2.lightened(0.3), 0.6), 2, 6))
+		b.add_theme_stylebox_override("hover", mk.call(Color(0.14, 0.11, 0.1, 0.95), ac2.lightened(0.5), 3, 10))
+		b.add_theme_stylebox_override("pressed", mk.call(Color(0.04, 0.03, 0.03, 1.0), ac2, 2, 2))
 		b.add_theme_color_override("font_color", Color(1, 0.93, 0.85))
 		b.add_theme_color_override("font_hover_color", Color(1, 0.98, 0.94))
 	b.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.02, 0.6))
@@ -696,6 +835,15 @@ func hide_overlay() -> void:
 
 func _process(delta: float) -> void:
 	call_time += delta
+	if overlay != null and overlay.visible:
+		overlay_t += delta
+		if overlay_mood == "win":
+			var k := 1.0 + 0.045 * sin(overlay_t * 4.0)
+			overlay_title.scale = Vector2(k, k)
+		elif overlay_mood == "lose":
+			overlay_title.rotation = sin(overlay_t * 30.0) * 0.04 * maxf(0.0, 1.0 - overlay_t * 1.5) + sin(overlay_t * 1.5) * 0.015
+		else:
+			overlay_title.scale = Vector2.ONE * (1.0 + 0.015 * sin(overlay_t * 2.5))
 	shader_t += delta
 	var vm := vignette.material as ShaderMaterial
 	vm.set_shader_parameter("time", shader_t)

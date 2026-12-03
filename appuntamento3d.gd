@@ -563,9 +563,9 @@ func _finish(win: bool, msg: String) -> void:
 	Forme.sfx(self, "vittoria.wav" if win else "trombone_triste.wav", -2.0)
 	if win:
 		_save_progress(3, -1)
-		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")
 	else:
-		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "lose")
 
 
 func _save_progress(unlock: int, open_level: int) -> void:

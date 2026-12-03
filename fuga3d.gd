@@ -432,9 +432,9 @@ func _finish(win: bool, msg: String) -> void:
 	if win:
 		_save_progress(4, -1)
 		siren.stop()
-		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")
 	else:
-		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "lose")
 
 
 # ------------------------------------------------------------ telefonata (domande del gioco + quelle della fuga)

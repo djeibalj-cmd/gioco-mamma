@@ -1428,9 +1428,9 @@ func _finish(win: bool, title: String, msg: String) -> void:
 		if end_kind == "stanca":
 			_save_ending("stanca")
 		_save_progress(5, -1)
-		hud.show_overlay(title, msg + "\n\n" + _endings_text(), [["MENU", KEY_ENTER, true], ["RIGIOCA", KEY_R]])
+		hud.show_overlay(title, msg + "\n\n" + _endings_text(), [["MENU", KEY_ENTER, true], ["RIGIOCA", KEY_R]], "win")
 	else:
-		hud.show_overlay(title, msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+		hud.show_overlay(title, msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "lose")
 
 
 func _endings_text() -> String:
