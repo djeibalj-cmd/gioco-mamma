@@ -196,9 +196,10 @@ void fragment() {
 	vec3 rock = tri(rock_a, p, wn).rgb;
 	vec3 rn = tri(rock_n, p, wn).rgb;
 	vec3 grass = tri(grass_a, p * 3.0, wn).rgb * vec3(0.85, 0.95, 0.6);
-	float flat = smoothstep(0.62, 0.82, wn.y);
-	float snow = smoothstep(4.0, 9.0, wp.y + (rock.r - 0.5) * 8.0) * smoothstep(0.45, 0.7, wn.y);
-	vec3 c = mix(rock * vec3(1.0, 0.95, 0.92), grass, flat * (1.0 - snow) * 0.85);
+	float flatness = smoothstep(0.62, 0.82, wn.y);
+	float snow = smoothstep(6.0, 14.0, wp.y + (rock.r - 0.5) * 8.0) * smoothstep(0.55, 0.8, wn.y);
+	float strata = 0.82 + 0.18 * sin(wp.y * 1.7 + rock.g * 4.0);
+	vec3 c = mix(rock * vec3(1.0, 0.78, 0.6) * 0.85 * strata, grass, flatness * (1.0 - snow) * 0.85);
 	c = mix(c, vec3(0.95, 0.96, 1.0), snow);
 	ALBEDO = c * bright;
 	ROUGHNESS = mix(0.92, 0.6, snow);

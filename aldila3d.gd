@@ -168,7 +168,7 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.45, "tonemap_exposure": 0.6, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
+	make_env({"ambient_light_energy": 0.3, "tonemap_exposure": 0.6, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
 		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.006, "fog_sky_affect": 0.4}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
 		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})

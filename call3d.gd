@@ -7,8 +7,6 @@ extends "res://livello_base.gd"
 # Se la mamma parla mentre il microfono e' acceso, in call si sente tutto.
 # Barra delle FIGURACCE piena: licenziato in diretta.
 
-const Ragazza := preload("res://ragazza.gd")
-const GD := preload("res://giulia_dati.gd")
 const EYE := Vector3(0.0, 1.13, 0.02)
 
 
@@ -247,7 +245,6 @@ var flavor_deck: Array = []
 var phone_glow: MeshInstance3D
 var phone_mat: StandardMaterial3D
 var cam_led: StandardMaterial3D
-var my_hands: Array = []
 var shake := 0.0
 
 const BOSS_Q := [
@@ -483,29 +480,6 @@ func _build_level() -> void:
 	lamp.position = Vector3(0.42, 1.2, -0.7)
 	Forme.put(lamp, {"light_color": Color(1.0, 0.8, 0.55), "light_energy": 0.9, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1})
 	add_child(lamp)
-	# le mie mani sulla tastiera, con le maniche del pigiama (la camicia c'e' solo in cam)
-	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
-	var pj := Forme.mat("pigiama", "vichy", {"albedo_color": Color(0.75, 0.85, 1.0), "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6)})
-	for side: float in [-1.0, 1.0]:
-		var hand := Node3D.new()
-		var hmi := MeshInstance3D.new()
-		hmi.mesh = Ragazza._mesh(GD.MANO_PIATTA, side < 0.0)
-		hmi.material_override = skin
-		hand.add_child(hmi)
-		var yv := Vector3(-side * 0.25, -0.25, -1.0).normalized()
-		var zv := Vector3(0, -1, 0)
-		zv = (zv - yv * zv.dot(yv)).normalized()
-		var xv := yv.cross(zv)
-		hand.transform = Transform3D(Basis(xv, yv, zv), Vector3(side * 0.13, 0.81, -0.45))
-		add_child(hand)
-		my_hands.append(hand)
-		var el := Vector3(side * 0.3, 0.76, -0.05)
-		var wr := Vector3(side * 0.128, 0.808, -0.435)
-		var fa := Forme.mi(self, Forme.capsule(0.036, 0.3), pj)
-		var d := wr - el
-		var yy2 := d.normalized()
-		var xx2 := yy2.cross(Vector3.UP).normalized()
-		fa.transform = Transform3D(Basis(xx2, yy2, xx2.cross(yy2)).scaled(Vector3(1, d.length() / 0.3, 1)), (el + wr) * 0.5)
 	cam = make_camera(50.0, 30.0)
 	cam.position = EYE
 	add_child(cam)
@@ -678,10 +652,7 @@ func _animate(delta: float) -> void:
 	# il telefono si illumina quando la mamma parla
 	var ringing := waiting or (state == S.PLAY and ring.playing)
 	phone_mat.emission_energy_multiplier = 1.4 + sin(t * 8.0) * 0.6 if ringing else 0.35
-	# le dita battono sulla tastiera e il led della webcam si spegne quando si "blocca"
-	for k in my_hands.size():
-		var hn: Node3D = my_hands[k]
-		hn.position.y = 0.81 + absf(sin(t * 11.0 + float(k) * 1.7)) * 0.004 * (1.0 if fmod(t, 5.0) < 2.5 else 0.0)
+	# il led della webcam si spegne quando la call si "blocca"
 	if cam_led != null:
 		cam_led.emission_energy_multiplier = 2.0 if screen.freeze <= 0.0 else 0.2
 	shake = maxf(0.0, shake - delta * 2.0)

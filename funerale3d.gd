@@ -308,7 +308,7 @@ void fragment() {
 	vec2 f = fract(g + vec2(0.0, mod(floor(g.x), 2.0) * 0.5));
 	float lead = smoothstep(0.0, 0.08, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
 	float r = h(id);
-	vec3 c = r < 0.25 ? vec3(0.9, 0.15, 0.12) : r < 0.5 ? vec3(0.15, 0.3, 0.95) : r < 0.75 ? vec3(0.98, 0.78, 0.2) : vec3(0.2, 0.7, 0.35);
+	vec3 c = r < 0.25 ? vec3(0.9, 0.15, 0.12) : (r < 0.5 ? vec3(0.15, 0.3, 0.95) : (r < 0.75 ? vec3(0.98, 0.78, 0.2) : vec3(0.2, 0.7, 0.35)));
 	// arco in alto
 	vec2 q = UV - vec2(0.5, 0.25);
 	float arch = UV.y > 0.25 ? 1.0 : step(length(q * vec2(1.0, 2.2)), 0.5);
@@ -323,8 +323,7 @@ void fragment() {
 	Forme.mi(self, Forme.quad(1.1, 2.6), m, pos, Vector3(0, -side * 90.0, 0), Vector3.ONE, false)
 	# raggio di luce che entra dalla finestra (si vede nella nebbia volumetrica)
 	var sp := SpotLight3D.new()
-	sp.position = pos + Vector3(-side * 0.2, 0.6, 0)
-	sp.look_at(pos + Vector3(-side * 4.5, -4.6, 1.2), Vector3.UP)
+	sp.transform = Transform3D.IDENTITY.looking_at(Vector3(-side * 4.3, -5.2, 1.2), Vector3.UP).translated(pos + Vector3(-side * 0.2, 0.6, 0))
 	Forme.put(sp, {"light_color": Color(1.0, 0.85, 0.6), "light_energy": 2.5, "spot_range": 10.0, "spot_angle": 16.0,
 		"shadow_enabled": false, "light_volumetric_fog_energy": 2.5})
 	add_child(sp)
