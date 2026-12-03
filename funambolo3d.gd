@@ -7,6 +7,8 @@ extends "res://livello_base.gd"
 
 const WIRE_LEN := 72.0         # metri di cavo
 const SAG := 2.6               # quanto e' "pancia" il cavo a meta'
+const Ragazza := preload("res://ragazza.gd")
+const GD := preload("res://giulia_dati.gd")
 const EYE_H := 1.68
 const CAM_PITCH := -13.0
 const MAX_LEAN := 0.56         # radianti (~32 gradi): oltre si cade
@@ -29,7 +31,8 @@ var wire_b := Vector3.ZERO
 var wire_segs: Array[MeshInstance3D] = []
 var walker: Node3D
 var cam: Camera3D
-var rig: Node3D                # asta e mani, figlio della camera
+var rig: Node3D
+var hands: Array = []                # asta e mani, figlio della camera
 var signs: Array[Node3D] = []
 
 var prog := 0.0                # 0..1 lungo il cavo
@@ -167,14 +170,60 @@ func _mountain(c: Vector3, radius: float, hgt: float, plateau: float, seed_v: in
 	return m
 
 
+# roccia sulle pareti ripide, prato e arbusti sui pendii, neve sulle cime piu' alte
+func _terrain_mat(sc: float, bright: float) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform sampler2D rock_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float sc = 0.16;
+uniform float bright = 1.0;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+vec4 tri(sampler2D t, vec3 p, vec3 n) {
+	vec3 b = pow(abs(n), vec3(4.0));
+	b /= (b.x + b.y + b.z);
+	return texture(t, p.zy) * b.x + texture(t, p.xz) * b.y + texture(t, p.xy) * b.z;
+}
+void fragment() {
+	vec3 p = wp * sc;
+	vec3 rock = tri(rock_a, p, wn).rgb;
+	vec3 rn = tri(rock_n, p, wn).rgb;
+	vec3 grass = tri(grass_a, p * 3.0, wn).rgb * vec3(0.85, 0.95, 0.6);
+	float flat = smoothstep(0.62, 0.82, wn.y);
+	float snow = smoothstep(4.0, 9.0, wp.y + (rock.r - 0.5) * 8.0) * smoothstep(0.45, 0.7, wn.y);
+	vec3 c = mix(rock * vec3(1.0, 0.95, 0.92), grass, flat * (1.0 - snow) * 0.85);
+	c = mix(c, vec3(0.95, 0.96, 1.0), snow);
+	ALBEDO = c * bright;
+	ROUGHNESS = mix(0.92, 0.6, snow);
+	NORMAL_MAP = rn;
+	NORMAL_MAP_DEPTH = 1.3 * (1.0 - snow * 0.7);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("rock_a", Forme.tex("roccia_a.jpg"))
+	m.set_shader_parameter("rock_n", Forme.tex("roccia_n.png"))
+	m.set_shader_parameter("grass_a", Forme.tex("fogliame_a.jpg"))
+	m.set_shader_parameter("sc", sc)
+	m.set_shader_parameter("bright", bright)
+	return m
+
+
 func _top_y(m: Array, lx: float, lz: float) -> float:
 	var c: Vector3 = m[0]
 	return c.y + _height(m, lx, lz)
 
 
 func _build_landscape() -> void:
-	var rock := Forme.mat("roccia", "roccia", {"uv1_triplanar": true, "uv1_scale": Vector3(0.16, 0.16, 0.16), "normal_scale": 1.4})
-	var rock_far := Forme.mat("roccia_lontana", "roccia", {"uv1_triplanar": true, "uv1_scale": Vector3(0.05, 0.05, 0.05), "albedo_color": Color(0.75, 0.72, 0.8)})
+	var rock := _terrain_mat(0.16, 1.0)
+	var rock_far := _terrain_mat(0.05, 0.85)
 	# le due vette del cavo: piccolo pianoro in cima, pareti ripide sotto
 	var start := _mountain(Vector3(0.0, -56.0, 12.0), 30.0, 76.0, 56.0, 11, 150, rock)
 	var end := _mountain(Vector3(1.0, -56.0, -WIRE_LEN - 12.0), 30.0, 76.0, 56.3, 23, 150, rock)
@@ -196,8 +245,9 @@ func _build_landscape() -> void:
 	for p in [wire_a, wire_b]:
 		var base: Vector3 = p - Vector3(0, 1.25, 0)
 		for sx in [-0.5, 0.5]:
-			Forme.mi(self, Forme.cyl(0.08, 0.1, 1.6), wood, base + Vector3(sx, 0.7, 0), Vector3(0, 0, -sx * 14.0))
-		Forme.mi(self, Forme.box(1.3, 0.12, 0.14), wood, base + Vector3(0, 1.3, 0))
+			Forme.mi(self, Forme.cyl(0.08, 0.1, 1.6, 14), wood, base + Vector3(sx, 0.7, 0), Vector3(0, 0, -sx * 14.0))
+			Forme.mi(self, Forme.rbox(0.4, 0.25, 0.4, 0.06), Forme.mat("roccia_blocco", "roccia", {"uv1_triplanar": true}), base + Vector3(sx * 1.2, 0.05, 0.2))
+		Forme.mi(self, Forme.rbox(1.3, 0.12, 0.14, 0.03), wood, base + Vector3(0, 1.3, 0))
 		Forme.mi(self, Forme.cyl(0.09, 0.09, 0.08), steel, base + Vector3(0, 1.25, 0), Vector3(90, 0, 0))
 	# bandierina all'arrivo (traguardo) con cartello
 	var flag := Forme.mat("bandiera_arrivo", "", {"albedo_color": Color(0.95, 0.2, 0.25), "cull_mode": BaseMaterial3D.CULL_DISABLED, "roughness": 0.8})
@@ -315,8 +365,8 @@ func _build_signs() -> void:
 		n.add_child(plate)
 		for sx in [-0.36, 0.36]:
 			Forme.mi(plate, Forme.cyl(0.006, 0.006, 0.52, 6), rope, Vector3(sx * 0.6, -0.26, 0), Vector3(0, 0, sx * 40.0))
-		Forme.mi(plate, Forme.box(1.12, 0.57, 0.03), rim, Vector3(0, -0.72, -0.01))
-		Forme.mi(plate, Forme.box(1.04, 0.49, 0.035), wood, Vector3(0, -0.72, 0))
+		Forme.mi(plate, Forme.rbox(1.12, 0.57, 0.04, 0.015), rim, Vector3(0, -0.72, -0.01))
+		Forme.mi(plate, Forme.rbox(1.04, 0.49, 0.045, 0.01), wood, Vector3(0, -0.72, 0))
 		var l := _sign_label(str(sg[1]), 44)
 		l.position = Vector3(0, -0.72, 0.02)
 		plate.add_child(l)
@@ -354,7 +404,7 @@ func _build_player() -> void:
 	cam.add_child(rig)
 	var fleece := Forme.mat("pile_funambolo", "pile", {"albedo_color": Color(0.95, 0.42, 0.18), "uv1_scale": Vector3(3, 3, 3)})
 	var pole := Forme.mat("asta", "legno", {"uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4), "albedo_color": Color(0.85, 0.72, 0.55), "roughness": 0.45, "clearcoat_enabled": true, "clearcoat": 0.6})
-	var glove := Forme.mat("guanto", "pelle", {"albedo_color": Color(0.22, 0.23, 0.26), "roughness": 0.55, "uv1_scale": Vector3(4, 4, 4)})
+	var glove := Forme.mat("guanto", "pelle_volante", {"albedo_color": Color(0.85, 0.85, 0.9), "roughness": 0.55, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14)})
 	var glove_f := Forme.mat("guanto_dita", "pelle", {"albedo_color": Color(0.75, 0.16, 0.14), "roughness": 0.55, "uv1_scale": Vector3(4, 4, 4)})
 	var rib_m := Forme.mat("polsino_pile", "pile", {"albedo_color": Color(0.7, 0.28, 0.1), "uv1_scale": Vector3(6, 6, 6)})
 	var tape := Forme.mat("nastro_asta", "", {"albedo_color": Color(0.9, 0.15, 0.15), "roughness": 0.6})
@@ -363,23 +413,21 @@ func _build_player() -> void:
 	for sx in [-1.0, 1.0]:
 		for k in 3:
 			Forme.mi(rig, Forme.cyl(0.0185, 0.0185, 0.035, 16), tape, Vector3(sx * (0.62 + 0.12 * k), 0, 0), Vector3(0, 0, 90))
-		# pugno guantato chiuso sull'asta (guanti da arrampicata: grigio scuro con le dita rosse)
+		# mano vera (lo stesso modello dei personaggi) chiusa a pugno sull'asta, con il guanto da arrampicata
 		var h := Node3D.new()
-		h.position = Vector3(sx * 0.27, 0, 0)
+		var hmi := MeshInstance3D.new()
+		hmi.mesh = Ragazza._mesh(GD.MANO_PRESA, sx < 0.0)
+		hmi.material_override = glove
+		h.add_child(hmi)
+		# asse della presa (X della mano) lungo l'asta; dita in avanti-giu', dorso verso di te e in alto
+		var yy := Vector3(0, -0.35, -1.0).normalized()
+		var xx := Vector3(-1, 0, 0) if sx > 0.0 else Vector3(1, 0, 0)
+		xx = Vector3(1, 0, 0)
+		var zz := xx.cross(yy).normalized()
+		var hb := Basis(xx, yy, zz).scaled(Vector3.ONE * 1.12)
+		h.transform = Transform3D(hb, Vector3(sx * 0.27, 0, 0) - hb * Ragazza.GRIP)
 		rig.add_child(h)
-		# dorso della mano: sopra e un po' verso di te
-		Forme.mi(h, Forme.sphere(1.0, 20), glove, Vector3(0, 0.022, 0.026), Vector3(-30, 0, 0), Vector3(0.05, 0.026, 0.05))
-		# quattro dita avvolte (le nocche si vedono sopra, le punte spariscono dietro l'asta)
-		for f in 4:
-			var fx: float = (float(f) - 1.5) * 0.021
-			var ring := TorusMesh.new()
-			ring.inner_radius = 0.0175
-			ring.outer_radius = 0.032
-			ring.rings = 24
-			Forme.mi(h, ring, glove_f, Vector3(fx, 0.0, 0.0), Vector3(0, 0, 90), Vector3(1.0, 0.45, 1.0))
-			Forme.mi(h, Forme.sphere(0.0115, 10), glove, Vector3(fx, 0.03, 0.004))
-		# pollice che chiude sotto, verso di te
-		Forme.mi(h, Forme.capsule(0.013, 0.07), glove, Vector3(-sx * 0.035, -0.01, 0.034), Vector3(-75, 0, sx * 55.0))
+		hands.append(h)
 		# polsino del guanto e manica del pile che sale verso il basso dello schermo
 		var wrist := Vector3(sx * 0.27, 0.01, 0.065)
 		var elbow := Vector3(sx * 0.36, -0.36, 0.3)
@@ -411,22 +459,46 @@ func _segment(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 func _build_eagle() -> void:
 	eagle = Node3D.new()
 	add_child(eagle)
-	var brown := Forme.mat("aquila", "pile", {"albedo_color": Color(0.36, 0.22, 0.12), "uv1_scale": Vector3(4, 4, 4)})
-	var white := Forme.mat("aquila_testa", "pile", {"albedo_color": Color(0.95, 0.93, 0.88)})
-	var yellow := Forme.mat("aquila_becco", "", {"albedo_color": Color(1.0, 0.75, 0.1), "roughness": 0.4})
-	var black := Forme.mat("aquila_occhio", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.1})
-	Forme.mi(eagle, Forme.capsule(0.22, 1.0), brown, Vector3.ZERO, Vector3(0, 0, 90))
-	Forme.mi(eagle, Forme.sphere(0.2, 16), white, Vector3(0.52, 0.1, 0))
-	Forme.mi(eagle, Forme.cyl(0.0, 0.07, 0.2, 8), yellow, Vector3(0.74, 0.06, 0), Vector3(0, 0, -100))
+	var brown := Forme.mat("aquila", "pile", {"albedo_color": Color(0.42, 0.27, 0.15), "uv1_scale": Vector3(4, 4, 4), "rim_enabled": true, "rim": 0.4})
+	var dark := Forme.mat("aquila_remiganti", "pile", {"albedo_color": Color(0.16, 0.11, 0.08), "uv1_scale": Vector3(4, 4, 4)})
+	var white := Forme.mat("aquila_testa", "pile", {"albedo_color": Color(0.97, 0.95, 0.9), "uv1_scale": Vector3(5, 5, 5)})
+	var yellow := Forme.mat("aquila_becco", "", {"albedo_color": Color(1.0, 0.72, 0.12), "roughness": 0.35, "clearcoat_enabled": true})
+	var black := Forme.mat("aquila_occhio", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.05, "clearcoat_enabled": true})
+	# corpo affusolato (tornio lungo X), testa bianca, becco a uncino
+	var body := Forme.lathe("aquila_corpo", Forme.pts([[0.0, -0.55], [0.12, -0.5], [0.2, -0.3], [0.23, -0.05], [0.2, 0.2], [0.14, 0.38], [0.1, 0.48], [0.0, 0.52]]), 18)
+	Forme.mi(eagle, body, brown, Vector3.ZERO, Vector3(0, 0, -90))
+	Forme.mi(eagle, Forme.sphere(1.0, 18), white, Vector3(0.56, 0.08, 0), Vector3.ZERO, Vector3(0.17, 0.15, 0.14))
+	Forme.mi(eagle, Forme.sphere(1.0, 14), white, Vector3(0.42, 0.04, 0), Vector3.ZERO, Vector3(0.16, 0.16, 0.16))
+	var beak := [Vector3(0.66, 0.1, 0), Vector3(0.75, 0.09, 0), Vector3(0.8, 0.05, 0), Vector3(0.79, 0.0, 0)]
+	Forme.mi(eagle, Forme.tube("becco_aquila", beak, 0.028, 8), yellow)
 	for sz in [-1.0, 1.0]:
-		Forme.mi(eagle, Forme.sphere(0.035, 8), black, Vector3(0.62, 0.16, sz * 0.12))
+		Forme.mi(eagle, Forme.sphere(0.026, 10), black, Vector3(0.64, 0.13, sz * 0.09))
+		Forme.mi(eagle, Forme.rbox(0.07, 0.015, 0.03, 0.006), dark, Vector3(0.63, 0.165, sz * 0.085), Vector3(0, 0, -12))
+		# ala: braccio piumato e "dita" delle remiganti aperte in punta
 		var w := Node3D.new()
-		w.position = Vector3(0.05, 0.08, sz * 0.15)
+		w.position = Vector3(0.08, 0.1, sz * 0.15)
 		eagle.add_child(w)
-		Forme.mi(w, Forme.box(0.55, 0.05, 1.1), brown, Vector3(0, 0, sz * 0.55))
-		Forme.mi(w, Forme.box(0.35, 0.04, 0.5), brown, Vector3(-0.12, 0, sz * 1.3), Vector3(0, sz * 12.0, 0))
+		var secs := []
+		for k in 9:
+			var u := float(k) / 8.0
+			var chord := lerpf(0.55, 0.32, u)
+			var thick := lerpf(0.07, 0.025, u)
+			var zz: float = sz * (0.05 + u * 1.15)
+			var r := PackedVector3Array()
+			for i in 10:
+				var a := TAU * float(i) / 10.0
+				r.append(Vector3(cos(a) * chord * 0.5 - u * 0.12, sin(a) * thick, zz))
+			secs.append(r)
+		Forme.mi(w, Forme.loft("ala_aquila_%d" % int(sz), secs, true, true, 0.5, sz < 0.0), brown)
+		for k in 6:
+			var u2 := float(k) / 5.0
+			Forme.mi(w, Forme.rbox(0.5, 0.02, 0.09, 0.03), dark, Vector3(-0.2 - u2 * 0.08, -0.005, sz * (1.15 + 0.05 * u2)), Vector3(0, sz * (-10.0 + u2 * 45.0), -4.0 * u2), Vector3.ONE)
 		eagle_wings.append(w)
-	Forme.mi(eagle, Forme.box(0.45, 0.04, 0.4), white, Vector3(-0.68, 0.02, 0))
+	# coda a ventaglio bianca, zampe gialle
+	for k in 5:
+		Forme.mi(eagle, Forme.rbox(0.38, 0.015, 0.09, 0.03), white, Vector3(-0.65, 0.0, -0.12 + float(k) * 0.06), Vector3(0, -24.0 + float(k) * 12.0, 0))
+	for sz in [-1.0, 1.0]:
+		Forme.mi(eagle, Forme.capsule(0.025, 0.2), yellow, Vector3(-0.2, -0.2, sz * 0.07), Vector3(0, 0, 70))
 	eagle.visible = false
 
 

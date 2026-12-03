@@ -8,6 +8,8 @@ extends "res://livello_base.gd"
 #   WASD / frecce  corri      SHIFT / SPAZIO  spintone      E  molla l'oggetto      I / O / P  la mamma
 
 const Corpo := preload("res://corpo.gd")
+const Auto3D := preload("res://auto3d.gd")
+const Arredo := preload("res://arredo3d.gd")
 
 const AREA := Rect2(-11.4, -7.7, 22.8, 15.0)     # x, z del prato calpestabile
 const ME_R := 0.32
@@ -208,110 +210,238 @@ void fragment() {
 
 func _build_garden() -> void:
 	Forme.mi(self, Forme.plane(80, 60), _ground_mat(), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, true)
-	# vialetto di ghiaia dalla porta della villa ai due baule
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1010
+	# vialetto di ghiaia dalla porta della villa ai due bauli, con il cordolo di pietra
 	var gravel := Forme.mat("ghiaia", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(1.0, 0.95, 0.85)})
+	var curb := Forme.mat("cordolo_pietra", "marmo", {"uv1_triplanar": true, "albedo_color": Color(0.8, 0.78, 0.72), "roughness": 0.7})
 	Forme.mi(self, Forme.box(2.2, 0.03, 12.0), gravel, Vector3(0, 0.0, -2.5))
 	Forme.mi(self, Forme.box(20.0, 0.03, 2.4), gravel, Vector3(0, 0.0, 5.0))
-	# siepe tutto intorno (davanti e' bassa, cosi' non copre la vista)
-	var hedge := Forme.mat("siepe", "insalata", {"uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "albedo_color": Color(0.32, 0.5, 0.24), "roughness": 0.95})
-	Forme.mi(self, Forme.box(0.9, 1.5, 17.0), hedge, Vector3(-12.3, 0.75, -0.5))
-	Forme.mi(self, Forme.box(0.9, 1.5, 17.0), hedge, Vector3(12.3, 0.75, -0.5))
-	Forme.mi(self, Forme.box(25.5, 0.55, 0.8), hedge, Vector3(0, 0.27, 8.3))
+	for sx in [-1.15, 1.15]:
+		Forme.mi(self, Forme.rbox(0.12, 0.08, 9.4, 0.03), curb, Vector3(sx, 0.03, -3.75))
+	for sz in [3.75, 6.25]:
+		Forme.mi(self, Forme.rbox(20.0, 0.08, 0.12, 0.03), curb, Vector3(0, 0.03, sz))
+	# siepe tutto intorno, arrotondata e con le foglie vere (davanti e' bassa, cosi' non copre la vista)
+	var hedge := Forme.mat("siepe_bosso", "fogliame", {"uv1_triplanar": true, "uv1_scale": Vector3(0.9, 0.9, 0.9), "albedo_color": Color(0.62, 0.8, 0.55), "roughness": 0.95})
+	Forme.mi(self, Forme.rbox(0.9, 1.5, 17.0, 0.35), hedge, Vector3(-12.3, 0.75, -0.5))
+	Forme.mi(self, Forme.rbox(0.9, 1.5, 17.0, 0.35), hedge, Vector3(12.3, 0.75, -0.5))
+	Forme.mi(self, Forme.rbox(25.5, 0.6, 0.8, 0.25), hedge, Vector3(0, 0.3, 8.3))
+	# bossi a palla lungo il vialetto
+	for bz in [-7.0, -5.4, -0.2, 1.6]:
+		for sx in [-1.65, 1.65]:
+			Forme.mi(self, Forme.sphere(0.38, 14), hedge, Vector3(sx, 0.34, bz), Vector3(0, rng.randf() * 90.0, 0), Vector3(1, 0.9, 1))
 	# cipressi oltre la siepe
-	var cyp := Forme.mat("cipresso", "insalata", {"uv1_triplanar": true, "uv1_scale": Vector3(1.2, 1.2, 1.2), "albedo_color": Color(0.16, 0.28, 0.14)})
 	for i in 10:
 		var side := -1.0 if i < 5 else 1.0
 		var z := -8.0 + float(i % 5) * 4.0
-		Forme.mi(self, Forme.sphere(1.0, 14), cyp, Vector3(side * 13.6, 3.2, z), Vector3.ZERO, Vector3(0.9, 3.4, 0.9))
+		Arredo.cypress(self, Vector3(side * 13.6, 0, z), rng.randf_range(6.5, 7.5))
 	# fontana con il putto (in mezzo: ci si gira attorno)
 	var stone := Forme.mat("pietra_fontana", "marmo", {"uv1_triplanar": true, "albedo_color": Color(0.82, 0.8, 0.74), "roughness": 0.6})
-	var prof := Forme.pts([[0.0, 0.0], [1.5, 0.0], [1.55, 0.45], [1.42, 0.5], [1.38, 0.2], [0.0, 0.2]])
-	Forme.mi(self, Forme.lathe("vasca_fontana", prof, 40), stone, Vector3(0, 0, -1.2))
-	var water := Forme.mat("acqua_fontana", "", {"albedo_color": Color(0.2, 0.32, 0.3), "roughness": 0.05, "metallic": 0.3})
-	Forme.mi(self, Forme.cyl(1.38, 1.38, 0.02, 40), water, Vector3(0, 0.38, -1.2))
-	Forme.mi(self, Forme.cyl(0.22, 0.3, 0.9, 16), stone, Vector3(0, 0.8, -1.2))
-	Forme.mi(self, Forme.sphere(0.32, 16), stone, Vector3(0, 1.5, -1.2))
-	Forme.mi(self, Forme.sphere(0.2, 16), stone, Vector3(0, 1.95, -1.2))
+	var prof := Forme.pts([[0.0, 0.0], [1.52, 0.0], [1.56, 0.06], [1.5, 0.12], [1.52, 0.4], [1.58, 0.46], [1.55, 0.52], [1.4, 0.52], [1.38, 0.2], [0.0, 0.2]])
+	Forme.mi(self, Forme.lathe("vasca_fontana2", prof, 48), stone, Vector3(0, 0, -1.2))
+	var water := Forme.mat("acqua_fontana", "", {"albedo_color": Color(0.16, 0.3, 0.3), "roughness": 0.03, "metallic": 0.4, "clearcoat_enabled": true})
+	Forme.mi(self, Forme.cyl(1.39, 1.39, 0.02, 48), water, Vector3(0, 0.4, -1.2))
+	var col := Forme.pts([[0.0, 0.0], [0.34, 0.0], [0.34, 0.1], [0.24, 0.16], [0.2, 0.3], [0.17, 0.75], [0.26, 0.85], [0.55, 0.95], [0.6, 1.02], [0.5, 1.06], [0.2, 1.0], [0.0, 1.0]])
+	Forme.mi(self, Forme.lathe("colonna_fontana", col, 32), stone, Vector3(0, 0.2, -1.2))
+	Forme.mi(self, Forme.cyl(0.5, 0.5, 0.02, 24), water, Vector3(0, 1.21, -1.2))
+	# il putto: sfere e capsule di marmo
+	var putto := Node3D.new()
+	putto.position = Vector3(0, 1.22, -1.2)
+	putto.rotation_degrees = Vector3(0, 20, 0)
+	add_child(putto)
+	Forme.mi(putto, Forme.cyl(0.12, 0.14, 0.12, 16), stone, Vector3(0, 0.06, 0))
+	Forme.mi(putto, Forme.sphere(0.14, 16), stone, Vector3(0, 0.28, 0), Vector3.ZERO, Vector3(1, 1.2, 0.9))
+	Forme.mi(putto, Forme.sphere(0.1, 16), stone, Vector3(0, 0.5, 0.01))
+	for sx in [-1.0, 1.0]:
+		Forme.mi(putto, Forme.capsule(0.035, 0.18), stone, Vector3(sx * 0.13, 0.36, 0.04), Vector3(-40, 0, sx * 30.0))
+		Forme.mi(putto, Forme.capsule(0.045, 0.2), stone, Vector3(sx * 0.06, 0.16, 0.06), Vector3(-70, 0, 0))
+		Forme.mi(putto, Forme.sphere(0.07, 10), stone, Vector3(sx * 0.07, 0.36, -0.1), Vector3(0, sx * 30.0, 0), Vector3(1.4, 0.8, 0.3))
+	var jet := Forme.mat("getto_acqua", "", {"albedo_color": Color(0.8, 0.92, 1.0, 0.45), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.05, "emission_enabled": true, "emission": Color(0.5, 0.6, 0.7), "emission_energy_multiplier": 0.3})
+	Forme.mi(self, Forme.tube("getto_putto", [Vector3(0, 1.75, -1.07), Vector3(0, 1.85, -0.85), Vector3(0, 1.6, -0.62), Vector3(0, 1.22, -0.55)], 0.02, 6), jet, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	obstacles.append({"p": Vector2(0, -1.2), "r": 1.55})
-	# alberi
-	var bark := Forme.mat("tronco", "legno", {"albedo_color": Color(0.45, 0.35, 0.25)})
-	var leaf := Forme.mat("chioma_giardino", "insalata", {"uv1_triplanar": true, "albedo_color": Color(0.35, 0.55, 0.25)})
+	# alberi veri
 	for tp in [Vector2(-9.2, -5.2), Vector2(9.4, -4.6)]:
 		var tv: Vector2 = tp
-		Forme.mi(self, Forme.cyl(0.18, 0.26, 3.0, 12), bark, Vector3(tv.x, 1.5, tv.y))
-		Forme.mi(self, Forme.sphere(1.0, 16), leaf, Vector3(tv.x, 3.6, tv.y), Vector3.ZERO, Vector3(1.8, 1.4, 1.8))
-		Forme.mi(self, Forme.sphere(1.0, 14), leaf, Vector3(tv.x + 0.7, 3.1, tv.y + 0.4), Vector3.ZERO, Vector3(1.1, 0.9, 1.1))
+		Arredo.tree(self, Vector3(tv.x, 0, tv.y), 5.2, rng, Color(0.95, 1.0, 0.85))
 		obstacles.append({"p": tv, "r": 0.5})
 	# mobili gia' buttati sul prato: il divano e l'armadio (ci si gira attorno)
-	var sofa := Forme.mat("divano_zio", "tessuto_divano", {"albedo_color": Color(0.55, 0.42, 0.25), "uv1_triplanar": true})
+	var sofa := Forme.mat("divano_zio", "tessuto_divano", {"albedo_color": Color(0.62, 0.45, 0.25), "uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5)})
+	var wood := Forme.mat("piedi_divano", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
 	var sofa_n := Node3D.new()
 	sofa_n.position = Vector3(-4.8, 0, -3.6)
 	sofa_n.rotation_degrees = Vector3(0, 18, 0)
 	add_child(sofa_n)
-	Forme.mi(sofa_n, Forme.box(2.0, 0.45, 0.9), sofa, Vector3(0, 0.25, 0))
-	Forme.mi(sofa_n, Forme.box(2.0, 0.55, 0.22), sofa, Vector3(0, 0.7, -0.36))
+	Forme.mi(sofa_n, Forme.rbox(2.0, 0.25, 0.9, 0.06), sofa, Vector3(0, 0.22, 0))
+	for k in 3:
+		Forme.mi(sofa_n, Forme.rbox(0.6, 0.16, 0.7, 0.07), sofa, Vector3(-0.62 + float(k) * 0.62, 0.42, 0.06), Vector3(0, 0, [2.0, -1.0, 4.0][k]))
+		Forme.mi(sofa_n, Forme.rbox(0.6, 0.48, 0.2, 0.09), sofa, Vector3(-0.62 + float(k) * 0.62, 0.68, -0.3), Vector3(-12, 0, [0.0, 3.0, -2.0][k]))
+	Forme.mi(sofa_n, Forme.rbox(2.0, 0.6, 0.18, 0.06), sofa, Vector3(0, 0.55, -0.4))
 	for sx in [-1.0, 1.0]:
-		Forme.mi(sofa_n, Forme.box(0.22, 0.32, 0.9), sofa, Vector3(sx * 0.96, 0.6, 0))
+		Forme.mi(sofa_n, Forme.rbox(0.22, 0.42, 0.9, 0.1), sofa, Vector3(sx * 0.98, 0.45, 0))
+		for sz in [-0.35, 0.35]:
+			Forme.mi(sofa_n, Forme.cyl(0.03, 0.02, 0.1, 8), wood, Vector3(sx * 0.9, 0.05, sz))
+	# il centrino sul bracciolo, ovviamente
+	Forme.mi(sofa_n, Forme.cyl(0.14, 0.14, 0.005, 16), Forme.mat("centrino", "", {"albedo_color": Color(0.97, 0.95, 0.9)}), Vector3(0.98, 0.67, 0.1))
 	obstacles.append({"p": Vector2(-5.3, -3.75), "r": 0.6})
 	obstacles.append({"p": Vector2(-4.3, -3.45), "r": 0.6})
-	var noce := Forme.mat("armadio_zio", "noce", {"uv1_triplanar": true})
+	var noce := Forme.mat("armadio_zio", "noce", {"uv1_triplanar": true, "clearcoat_enabled": true, "clearcoat": 0.4})
+	var brass := Forme.mat("ottone", "", {"albedo_color": Color(0.85, 0.65, 0.3), "metallic": 1.0, "roughness": 0.25})
 	var arm_n := Node3D.new()
 	arm_n.position = Vector3(4.8, 0, -3.9)
 	arm_n.rotation_degrees = Vector3(0, -12, 0)
 	add_child(arm_n)
-	Forme.mi(arm_n, Forme.box(1.4, 2.1, 0.65), noce, Vector3(0, 1.05, 0))
-	Forme.mi(arm_n, Forme.box(0.68, 1.9, 0.04), noce, Vector3(0.62, 1.05, 0.55), Vector3(0, -55, 0))
+	Forme.mi(arm_n, Forme.rbox(1.4, 2.0, 0.62, 0.02), noce, Vector3(0, 1.05, 0))
+	Forme.mi(arm_n, Forme.rbox(1.52, 0.12, 0.72, 0.03), noce, Vector3(0, 2.1, 0))
+	Forme.mi(arm_n, Forme.rbox(1.46, 0.08, 0.68, 0.02), noce, Vector3(0, 0.08, 0))
+	for sx in [-0.62, 0.62]:
+		Forme.mi(arm_n, Forme.cyl(0.04, 0.05, 0.08, 10), noce, Vector3(sx, 0.02, 0.25))
+	# anta chiusa con la cornice e lo specchio, anta aperta
+	Forme.mi(arm_n, Forme.rbox(0.6, 1.7, 0.02, 0.01), noce, Vector3(-0.35, 1.08, 0.315))
 	var mirror := Forme.mat("specchio", "", {"albedo_color": Color(0.8, 0.85, 0.9), "metallic": 1.0, "roughness": 0.05})
-	Forme.mi(arm_n, Forme.box(0.5, 1.4, 0.01), mirror, Vector3(-0.35, 1.1, 0.33))
+	Forme.mi(arm_n, Forme.rbox(0.44, 1.3, 0.01, 0.004), mirror, Vector3(-0.35, 1.1, 0.33))
+	Forme.mi(arm_n, Forme.sphere(0.025, 8), brass, Vector3(-0.1, 1.05, 0.34))
+	var door := Node3D.new()
+	door.position = Vector3(0.68, 1.08, 0.31)
+	door.rotation_degrees = Vector3(0, -65, 0)
+	arm_n.add_child(door)
+	Forme.mi(door, Forme.rbox(0.66, 1.7, 0.03, 0.01), noce, Vector3(-0.33, 0, 0))
+	Forme.mi(door, Forme.sphere(0.025, 8), brass, Vector3(-0.6, -0.03, 0.03))
+	# dentro: le grucce vuote (qualcuno e' gia' passato)
+	var dark := Forme.mat("interno_armadio", "", {"albedo_color": Color(0.08, 0.05, 0.03)})
+	Forme.mi(arm_n, Forme.box(0.62, 1.66, 0.02), dark, Vector3(0.33, 1.08, 0.305))
 	obstacles.append({"p": Vector2(4.8, -3.9), "r": 0.85})
 	# nani da giardino (decorazione: il cugino li ha gia' prenotati tutti)
-	var red := Forme.mat("cappello_nano", "", {"albedo_color": Color(0.85, 0.1, 0.1), "roughness": 0.4})
+	var red := Forme.mat("cappello_nano", "", {"albedo_color": Color(0.85, 0.1, 0.1), "roughness": 0.35, "clearcoat_enabled": true})
 	var beard := Forme.mat("barba_nano", "", {"albedo_color": Color(0.95, 0.95, 0.92), "roughness": 0.7})
-	var blue := Forme.mat("giacca_nano", "", {"albedo_color": Color(0.15, 0.3, 0.7), "roughness": 0.5})
-	var skin := Forme.mat("faccia_nano", "", {"albedo_color": Color(0.95, 0.75, 0.6)})
+	var blue := Forme.mat("giacca_nano", "", {"albedo_color": Color(0.15, 0.3, 0.7), "roughness": 0.35, "clearcoat_enabled": true})
+	var skin := Forme.mat("faccia_nano", "", {"albedo_color": Color(0.95, 0.75, 0.6), "roughness": 0.4})
+	var boots := Forme.mat("stivali_nano", "", {"albedo_color": Color(0.25, 0.15, 0.08), "roughness": 0.4})
+	var body_p := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.17, 0.08], [0.15, 0.2], [0.11, 0.3], [0.0, 0.32]])
+	var hat_p := Forme.pts([[0.0, 0.0], [0.11, 0.0], [0.1, 0.06], [0.06, 0.18], [0.02, 0.3], [0.0, 0.32]])
 	for gp in [Vector3(-10.6, 0, -1.0), Vector3(10.7, 0, 1.2), Vector3(-2.2, 0, -7.0), Vector3(2.4, 0, -7.1)]:
 		var g := Node3D.new()
 		g.position = gp
-		g.rotation.y = randf() * TAU
+		g.rotation.y = rng.randf() * TAU
 		add_child(g)
-		Forme.mi(g, Forme.cyl(0.12, 0.17, 0.3, 12), blue, Vector3(0, 0.15, 0))
-		Forme.mi(g, Forme.sphere(0.1, 12), skin, Vector3(0, 0.37, 0))
-		Forme.mi(g, Forme.sphere(0.09, 10), beard, Vector3(0, 0.32, 0.05), Vector3.ZERO, Vector3(1.0, 1.2, 0.8))
-		Forme.mi(g, Forme.cyl(0.0, 0.11, 0.3, 12), red, Vector3(0, 0.58, 0), Vector3(-10, 0, 0))
+		Forme.mi(g, Forme.lathe("corpo_nano", body_p, 16), blue, Vector3(0, 0.04, 0))
+		Forme.mi(g, Forme.rbox(0.28, 0.04, 0.24, 0.015), Forme.mat("cintura_nano", "", {"albedo_color": Color(0.1, 0.07, 0.05)}), Vector3(0, 0.2, 0))
+		for sx in [-0.07, 0.07]:
+			Forme.mi(g, Forme.sphere(0.06, 10), boots, Vector3(sx, 0.04, 0.04), Vector3.ZERO, Vector3(1, 0.7, 1.5))
+			Forme.mi(g, Forme.capsule(0.035, 0.16), blue, Vector3(sx * 2.0, 0.24, 0.05), Vector3(-30, 0, sx * 200.0))
+		Forme.mi(g, Forme.sphere(0.1, 14), skin, Vector3(0, 0.42, 0))
+		Forme.mi(g, Forme.sphere(0.03, 8), Forme.mat("naso_nano", "", {"albedo_color": Color(0.95, 0.55, 0.5), "roughness": 0.4}), Vector3(0, 0.42, 0.1))
+		Forme.mi(g, Forme.sphere(0.1, 12), beard, Vector3(0, 0.35, 0.05), Vector3.ZERO, Vector3(1.0, 1.3, 0.75))
+		Forme.mi(g, Forme.lathe("cappello_nano", hat_p, 16), red, Vector3(0, 0.47, -0.01), Vector3(-12, 0, 0))
 
 
 func _build_villa() -> void:
 	var wall := Forme.mat("villa_intonaco", "intonaco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(0.95, 0.78, 0.55)})
-	var trim := Forme.mat("villa_cornici", "", {"albedo_color": Color(0.96, 0.94, 0.88), "roughness": 0.7})
-	var roof := Forme.mat("villa_tetto", "mattoni", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.75, 0.38, 0.25)})
+	var trim := Forme.mat("villa_cornici", "marmo", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.96, 0.94, 0.88), "roughness": 0.7})
+	var tiles := Forme.mat("tegole", "mattoni", {"albedo_color": Color(0.85, 0.45, 0.32), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6)})
 	var shutter := Forme.mat("persiana_verde", "persiana", {"albedo_color": Color(0.35, 0.6, 0.4)})
-	var dark := Forme.mat("finestra_buia", "", {"albedo_color": Color(0.05, 0.05, 0.06), "roughness": 0.2})
+	var glass := Forme.mat("vetro_villa", "", {"albedo_color": Color(0.06, 0.08, 0.1), "roughness": 0.05, "metallic": 0.7})
+	var curtain := Forme.mat("tenda_villa", "lino", {"albedo_color": Color(0.95, 0.9, 0.8)})
 	var door_m := Forme.mat("portone_villa", "portone", {})
+	var iron := Forme.mat("ferro_battuto", "", {"albedo_color": Color(0.08, 0.08, 0.08), "metallic": 0.7, "roughness": 0.45})
 	Forme.mi(self, Forme.box(26.0, 7.5, 3.0), wall, Vector3(0, 3.75, -10.0))
-	Forme.mi(self, Forme.box(26.6, 0.35, 3.6), trim, Vector3(0, 7.6, -10.0))
-	Forme.mi(self, Forme.box(26.6, 1.6, 2.6), roof, Vector3(0, 8.4, -10.6), Vector3(-25, 0, 0))
-	Forme.mi(self, Forme.box(26.0, 0.25, 0.2), trim, Vector3(0, 3.5, -8.45))
+	# zoccolo di pietra, cantonali, marcapiano, cornicione
+	Forme.mi(self, Forme.rbox(26.2, 0.6, 3.2, 0.04), trim, Vector3(0, 0.3, -10.0))
+	for sx in [-12.85, 12.85]:
+		for k in 9:
+			var long := k % 2 == 0
+			Forme.mi(self, Forme.rbox(0.7 if long else 0.45, 0.42, 0.12, 0.03), trim, Vector3(sx - signf(sx) * (0.25 if long else 0.12), 0.85 + float(k) * 0.72, -8.45))
+	Forme.mi(self, Forme.rbox(26.2, 0.22, 0.22, 0.05), trim, Vector3(0, 3.5, -8.45))
+	Forme.mi(self, Forme.rbox(26.6, 0.4, 3.7, 0.1), trim, Vector3(0, 7.6, -10.0))
+	Forme.mi(self, Forme.rbox(26.4, 0.18, 0.3, 0.06), trim, Vector3(0, 7.32, -8.4))
+	# tetto a falde con le tegole e i comignoli
+	Forme.mi(self, Forme.box(27.0, 0.25, 3.0), tiles, Vector3(0, 8.3, -9.3), Vector3(-28, 0, 0))
+	Forme.mi(self, Forme.box(27.0, 0.25, 3.0), tiles, Vector3(0, 8.3, -11.4), Vector3(28, 0, 0))
+	for cx in [-7.5, 6.0]:
+		Forme.mi(self, Forme.rbox(0.7, 1.4, 0.7, 0.04), wall, Vector3(cx, 9.0, -10.4))
+		Forme.mi(self, Forme.rbox(0.9, 0.12, 0.9, 0.03), trim, Vector3(cx, 9.75, -10.4))
+	# grondaia
+	Forme.mi(self, Forme.cyl(0.07, 0.07, 26.6, 10), Forme.mat("rame", "", {"albedo_color": Color(0.7, 0.42, 0.25), "metallic": 0.9, "roughness": 0.35}), Vector3(0, 7.85, -8.05), Vector3(0, 0, 90))
 	for wx in [-8.0, -4.0, 4.0, 8.0]:
 		for floor_y in [1.9, 5.3]:
 			var x: float = wx
 			var y: float = floor_y
-			Forme.mi(self, Forme.box(1.1, 1.5, 0.1), dark, Vector3(x, y, -8.47))
-			Forme.mi(self, Forme.box(1.3, 0.14, 0.25), trim, Vector3(x, y - 0.82, -8.4))
+			# vano scuro con la tenda, vetri a croce, cornice di pietra con il timpano
+			Forme.mi(self, Forme.box(1.1, 1.5, 0.1), glass, Vector3(x, y, -8.47))
+			Forme.mi(self, Forme.quad(1.0, 1.1), curtain, Vector3(x, y + 0.15, -8.52), Vector3.ZERO, Vector3.ONE, false)
+			Forme.mi(self, Forme.rbox(0.05, 1.45, 0.04, 0.01), trim, Vector3(x, y, -8.4))
+			Forme.mi(self, Forme.rbox(1.05, 0.05, 0.04, 0.01), trim, Vector3(x, y + 0.25, -8.4))
+			for sx in [-0.62, 0.62]:
+				Forme.mi(self, Forme.rbox(0.16, 1.7, 0.16, 0.03), trim, Vector3(x + sx, y, -8.42))
+			Forme.mi(self, Forme.rbox(1.45, 0.14, 0.3, 0.03), trim, Vector3(x, y - 0.84, -8.38))
+			Forme.mi(self, Forme.rbox(1.5, 0.12, 0.26, 0.03), trim, Vector3(x, y + 0.88, -8.4))
+			Forme.mi(self, Forme.box(1.4, 0.12, 0.2), trim, Vector3(x - 0.36, y + 1.05, -8.42), Vector3(0, 0, 14))
+			Forme.mi(self, Forme.box(1.4, 0.12, 0.2), trim, Vector3(x + 0.36, y + 1.05, -8.42), Vector3(0, 0, -14))
 			# una persiana aperta e una storta: si vede che c'e' gente che svuota casa
-			Forme.mi(self, Forme.box(0.55, 1.5, 0.06), shutter, Vector3(x - 0.86, y, -8.4), Vector3(0, -15, 0))
-			Forme.mi(self, Forme.box(0.55, 1.5, 0.06), shutter, Vector3(x + 0.86, y, -8.38), Vector3(0, 20 + (wx + floor_y) * 3.0, 0))
-	Forme.mi(self, Forme.box(1.8, 2.8, 0.1), door_m, Vector3(0, 1.4, -8.46))
-	Forme.mi(self, Forme.box(2.2, 0.2, 0.3), trim, Vector3(0, 2.9, -8.4))
+			var sh1 := Node3D.new()
+			sh1.position = Vector3(x - 0.7, y, -8.36)
+			sh1.rotation_degrees = Vector3(0, 165, 0)
+			add_child(sh1)
+			Forme.mi(sh1, Forme.rbox(0.56, 1.5, 0.05, 0.01), shutter, Vector3(0.28, 0, 0))
+			var sh2 := Node3D.new()
+			sh2.position = Vector3(x + 0.7, y, -8.36)
+			sh2.rotation_degrees = Vector3(0, 20 + (wx + floor_y) * 3.0, 4)
+			add_child(sh2)
+			Forme.mi(sh2, Forme.rbox(0.56, 1.5, 0.05, 0.01), shutter, Vector3(0.28, 0, 0))
+	# portale: gradini, colonne, portone con l'arco
+	for k in 3:
+		Forme.mi(self, Forme.rbox(3.6 - float(k) * 0.4, 0.15, 1.2 - float(k) * 0.3, 0.03), trim, Vector3(0, 0.075 + float(k) * 0.15, -7.95 - float(k) * 0.15))
+	Forme.mi(self, Forme.box(1.8, 2.8, 0.1), door_m, Vector3(0, 1.85, -8.46))
+	var shaft := Forme.pts([[0.0, 0.0], [0.24, 0.0], [0.24, 0.12], [0.18, 0.2], [0.16, 2.7], [0.22, 2.78], [0.26, 2.9], [0.0, 2.9]])
+	for sx in [-1.35, 1.35]:
+		Forme.mi(self, Forme.lathe("colonna_villa", shaft, 24), trim, Vector3(sx, 0.45, -8.2))
+	Forme.mi(self, Forme.rbox(3.4, 0.3, 0.6, 0.05), trim, Vector3(0, 3.45, -8.2))
+	# balcone sopra il portone con la balaustra
+	Forme.mi(self, Forme.rbox(3.6, 0.2, 1.1, 0.05), trim, Vector3(0, 3.7, -8.0))
+	var bal := Forme.pts([[0.0, 0.0], [0.07, 0.0], [0.07, 0.05], [0.04, 0.1], [0.08, 0.3], [0.04, 0.48], [0.07, 0.52], [0.07, 0.58], [0.0, 0.58]])
+	for k in 15:
+		Forme.mi(self, Forme.lathe("balaustro", bal, 12), trim, Vector3(-1.6 + float(k) * 0.228, 3.8, -7.55))
+	for k in 2:
+		Forme.mi(self, Forme.lathe("balaustro", bal, 12), trim, Vector3(-1.65 + float(k) * 3.3, 3.8, -8.0))
+	Forme.mi(self, Forme.rbox(3.6, 0.1, 0.18, 0.03), trim, Vector3(0, 4.43, -7.55))
+	Forme.mi(self, Forme.box(1.2, 2.0, 0.1), glass, Vector3(0, 4.8, -8.47))
+	Forme.mi(self, Forme.quad(1.1, 1.8), curtain, Vector3(0, 4.85, -8.52), Vector3.ZERO, Vector3.ONE, false)
+	# vasi con i limoni ai lati del portone
+	var pot := Forme.mat("vaso_cotto_grande", "", {"albedo_color": Color(0.72, 0.36, 0.22), "roughness": 0.85})
+	var vp := Forme.pts([[0.0, 0.0], [0.25, 0.0], [0.36, 0.5], [0.42, 0.56], [0.42, 0.64], [0.34, 0.64], [0.0, 0.6]])
+	var lemon := Forme.mat("limone", "", {"albedo_color": Color(1.0, 0.85, 0.1), "roughness": 0.4})
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for sx in [-2.4, 2.4]:
+		Forme.mi(self, Forme.lathe("vaso_limone", vp, 24), pot, Vector3(sx, 0, -7.7))
+		var lt := Arredo.tree(self, Vector3(sx, 0.55, -7.7), 1.6, rng, Color(0.9, 1.0, 0.8))
+		for k in 6:
+			var a := float(k) / 6.0 * TAU
+			Forme.mi(lt, Forme.sphere(0.05, 8), lemon, Vector3(cos(a) * 0.32, 1.3 + sin(a * 2.0) * 0.15, sin(a) * 0.32), Vector3.ZERO, Vector3(1, 1.25, 1))
+	# lanterne ai lati del portone
+	var lampm := Forme.mat("lanterna_vetro", "", {"albedo_color": Color(1, 0.9, 0.6), "emission_enabled": true, "emission": Color(1, 0.8, 0.45), "emission_energy_multiplier": 1.5})
+	for sx in [-1.8, 1.8]:
+		Forme.mi(self, Forme.tube("braccio_lanterna", [Vector3(0, 0, 0), Vector3(0, 0.1, 0.2), Vector3(0, 0.05, 0.3)], 0.02, 6), iron, Vector3(sx, 2.6, -8.45))
+		Forme.mi(self, Forme.cyl(0.08, 0.1, 0.25, 6), lampm, Vector3(sx, 2.5, -8.12))
+		Forme.mi(self, Forme.cyl(0.0, 0.14, 0.12, 6), iron, Vector3(sx, 2.68, -8.12))
 	# striscione e cartello sulla porta
-	var cloth := Forme.mat("striscione", "", {"albedo_color": Color(0.96, 0.95, 0.9), "roughness": 0.9})
-	Forme.mi(self, Forme.box(7.0, 0.8, 0.04), cloth, Vector3(0, 6.6, -8.42))
+	var cloth := Forme.mat("striscione", "lino", {"albedo_color": Color(0.96, 0.95, 0.9), "roughness": 0.9, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+	var secs := []
+	for k in 2:
+		var rr := PackedVector3Array()
+		for i in 21:
+			var u := float(i) / 20.0
+			rr.append(Vector3(-3.5 + u * 7.0, 6.2 + float(k) * 0.8 - sin(u * PI) * 0.15, -8.4 + sin(u * PI * 5.0) * 0.03))
+		secs.append(rr)
+	Forme.mi(self, Forme.loft("", secs, false, false, 1.0), cloth)
+	for sx in [-3.5, 3.5]:
+		Forme.mi(self, Forme.tube("", [Vector3(sx, 7.0, -8.4), Vector3(sx * 1.05, 7.25, -8.42)], 0.012, 4), iron)
 	var l := Label3D.new()
 	Forme.put(l, {"text": "CI MANCHERAI ZIO GINO  ·  SGOMBERO ORE 15", "font_size": 72, "pixel_size": 0.009, "modulate": Color(0.15, 0.1, 0.1), "outline_size": 0, "shaded": true})
-	l.position = Vector3(0, 6.6, -8.39)
+	l.position = Vector3(0, 6.5, -8.34)
 	add_child(l)
 	var l2 := Label3D.new()
 	Forme.put(l2, {"text": "CHI PRIMA ARRIVA...", "font_size": 48, "pixel_size": 0.008, "modulate": Color(0.85, 0.15, 0.12), "outline_size": 8, "outline_modulate": Color(1, 1, 1)})
-	l2.position = Vector3(0, 3.15, -8.36)
+	l2.position = Vector3(0, 3.15, -7.88)
 	add_child(l2)
 
 
@@ -320,27 +450,26 @@ func _car(pos: Vector3, rot_y: float, body_col: Color, key: String, label: Strin
 	n.position = pos
 	n.rotation.y = rot_y
 	add_child(n)
-	var body := Forme.mat("auto_" + key, "", {"albedo_color": body_col, "metallic": 0.3, "roughness": 0.3, "clearcoat_enabled": true})
-	var glass := Forme.mat("vetri_auto", "", {"albedo_color": Color(0.12, 0.16, 0.2), "roughness": 0.05, "metallic": 0.5})
-	var tyre := Forme.mat("gomme", "", {"albedo_color": Color(0.05, 0.05, 0.05), "roughness": 0.8})
-	var rim := Forme.mat("cerchi", "", {"albedo_color": Color(0.7, 0.7, 0.72), "metallic": 0.9, "roughness": 0.3})
-	var tail := Forme.mat("fanali_dietro", "", {"albedo_color": Color(0.8, 0.05, 0.05), "emission_enabled": true, "emission": Color(0.6, 0.02, 0.02), "emission_energy_multiplier": 0.6})
-	var inside := Forme.mat("baule_dentro", "", {"albedo_color": Color(0.08, 0.08, 0.09), "roughness": 0.9})
-	# il retro della macchina guarda verso +x locale (il centro del prato)
-	Forme.mi(n, Forme.box(3.6, 0.75, 1.65), body, Vector3(0, 0.7, 0))
-	Forme.mi(n, Forme.box(2.2, 0.7, 1.5), body, Vector3(0.15, 1.42, 0))
-	Forme.mi(n, Forme.box(2.1, 0.55, 1.52), glass, Vector3(0.15, 1.45, 0))
-	Forme.mi(n, Forme.box(0.9, 0.5, 1.4), inside, Vector3(1.2, 1.05, 0))
+	# la macchina vera (Auto3D: il davanti e' verso -Z), girata con il baule verso il centro del prato
+	var car := Auto3D.build(n, body_col, {"targa": "EREDE %s" % ("01" if key == "tua" else "99")})
+	car.rotation.y = PI * 0.5
 	# portellone aperto
-	Forme.mi(n, Forme.box(0.08, 0.95, 1.5), body, Vector3(1.6, 2.05, 0), Vector3(0, 0, -60))
-	for sz in [-0.62, 0.62]:
-		Forme.mi(n, Forme.box(0.06, 0.18, 0.3), tail, Vector3(1.81, 0.85, sz))
-		for sx in [-1.15, 1.15]:
-			var w := Node3D.new()
-			w.position = Vector3(sx, 0.34, sz * 1.35)
-			n.add_child(w)
-			Forme.mi(w, Forme.cyl(0.34, 0.34, 0.24, 20), tyre, Vector3.ZERO, Vector3(90, 0, 0))
-			Forme.mi(w, Forme.cyl(0.2, 0.2, 0.26, 16), rim, Vector3.ZERO, Vector3(90, 0, 0))
+	var hatch := Node3D.new()
+	hatch.position = Vector3(0, Auto3D.ROOF - 0.02, Auto3D.RW0)
+	hatch.rotation_degrees = Vector3(-62, 0, 0)
+	car.add_child(hatch)
+	var paint := Auto3D.paint(body_col)
+	Forme.mi(hatch, Forme.rbox(1.42, 0.04, 0.82, 0.02), paint, Vector3(0, 0, 0.41))
+	Forme.mi(hatch, Forme.rbox(1.2, 0.01, 0.5, 0.02), Forme.mat("auto_vetro", "", {}), Vector3(0, 0.022, 0.32))
+	for sx in [-0.55, 0.55]:
+		Forme.mi(car, Forme.tube("", [Vector3(sx, 1.05, 1.62), Vector3(sx, Auto3D.ROOF - 0.04, Auto3D.RW0 + 0.3)], 0.012, 6), Forme.mat("pistone", "", {"albedo_color": Color(0.7, 0.7, 0.72), "metallic": 0.9, "roughness": 0.3}))
+	# il portapacchi con la roba del trasloco legata con lo spago
+	var rack := Forme.mat("portapacchi", "", {"albedo_color": Color(0.1, 0.1, 0.1), "metallic": 0.6, "roughness": 0.4})
+	for sx in [-0.55, 0.55]:
+		Forme.mi(car, Forme.rbox(0.05, 0.06, 1.3, 0.02), rack, Vector3(sx, Auto3D.ROOF + 0.03, 0.35))
+	var cardboard := Forme.mat("cartone", "cartellina", {"albedo_color": Color(0.78, 0.6, 0.4)})
+	Forme.mi(car, Forme.rbox(0.7, 0.4, 0.55, 0.02), cardboard, Vector3(-0.2, Auto3D.ROOF + 0.26, 0.1), Vector3(0, 8, 0))
+	Forme.mi(car, Forme.rbox(0.55, 0.3, 0.45, 0.02), cardboard, Vector3(0.25, Auto3D.ROOF + 0.21, 0.65), Vector3(0, -10, 0))
 	var lb := Label3D.new()
 	Forme.put(lb, {"text": label, "font_size": 56, "pixel_size": 0.0065, "billboard": BaseMaterial3D.BILLBOARD_ENABLED, "modulate": lab_col,
 		"outline_size": 16, "outline_modulate": Color(0, 0, 0, 0.85), "no_depth_test": true})

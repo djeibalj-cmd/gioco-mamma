@@ -7,6 +7,8 @@ extends "res://livello_base.gd"
 # Se la mamma parla mentre il microfono e' acceso, in call si sente tutto.
 # Barra delle FIGURACCE piena: licenziato in diretta.
 
+const Ragazza := preload("res://ragazza.gd")
+const GD := preload("res://giulia_dati.gd")
 const EYE := Vector3(0.0, 1.13, 0.02)
 
 
@@ -244,6 +246,8 @@ var flavor_t := 6.0
 var flavor_deck: Array = []
 var phone_glow: MeshInstance3D
 var phone_mat: StandardMaterial3D
+var cam_led: StandardMaterial3D
+var my_hands: Array = []
 var shake := 0.0
 
 const BOSS_Q := [
@@ -310,31 +314,51 @@ func _build_level() -> void:
 		"ground_bottom_color": Color(0.3, 0.3, 0.3), "ground_horizon_color": Color(0.7, 0.7, 0.72)})
 	var wall := Forme.mat("camera_muro", "parati_casa", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.85, 0.92, 0.95)})
 	var floor_m := Forme.mat("camera_pavimento", "rovere", {"uv1_scale": Vector3(3, 3, 3)})
-	var desk := Forme.mat("scrivania", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.95, 0.9, 0.85), "roughness": 0.4})
-	var alu := Forme.mat("alluminio", "", {"albedo_color": Color(0.72, 0.73, 0.76), "metallic": 0.9, "roughness": 0.3})
+	var desk := Forme.mat("scrivania", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.95, 0.9, 0.85), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.3})
+	var alu := Forme.mat("alluminio_satinato", "acciaio", {"albedo_color": Color(0.74, 0.75, 0.78), "metallic": 0.9, "roughness": 0.35, "uv1_scale": Vector3(4, 4, 4)})
 	var black := Forme.mat("nero_lucido", "", {"albedo_color": Color(0.02, 0.02, 0.025), "roughness": 0.15})
-	var keys_m := Forme.mat("tasti", "", {"albedo_color": Color(0.12, 0.12, 0.13), "roughness": 0.5})
+	var keys_m := Forme.mat("tasti", "plastica_auto", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.55, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
+	var white_m := Forme.mat("vernice_bianca", "intonaco", {"albedo_color": Color(0.95, 0.95, 0.93), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
+	var metal := Forme.mat("metallo_nero", "", {"albedo_color": Color(0.08, 0.08, 0.09), "metallic": 0.8, "roughness": 0.35})
 	Forme.mi(self, Forme.plane(8, 8), floor_m, Vector3(0, 0, -1))
 	Forme.mi(self, Forme.box(8, 3.2, 0.2), wall, Vector3(0, 1.6, -1.35))
 	Forme.mi(self, Forme.box(0.2, 3.2, 8), wall, Vector3(-2.2, 1.6, -1))
 	Forme.mi(self, Forme.box(0.2, 3.2, 8), wall, Vector3(2.4, 1.6, -1))
-	# scrivania
-	Forme.mi(self, Forme.box(1.6, 0.04, 0.8), desk, Vector3(0, 0.75, -0.55))
-	for sx in [-0.75, 0.75]:
-		Forme.mi(self, Forme.box(0.04, 0.75, 0.7), desk, Vector3(sx, 0.375, -0.55))
-	# portatile
+	Forme.mi(self, Forme.box(8, 0.2, 8), white_m, Vector3(0, 3.1, -1))
+	# battiscopa
+	Forme.mi(self, Forme.rbox(8, 0.1, 0.03, 0.008), white_m, Vector3(0, 0.05, -1.24))
+	Forme.mi(self, Forme.rbox(0.03, 0.1, 8, 0.008), white_m, Vector3(-2.09, 0.05, -1))
+	# scrivania: piano spesso con gambe di metallo e tappetino di feltro
+	Forme.mi(self, Forme.rbox(1.6, 0.04, 0.8, 0.012, 3), desk, Vector3(0, 0.75, -0.55))
+	for sx in [-0.74, 0.74]:
+		for sz in [-0.88, -0.22]:
+			Forme.mi(self, Forme.rbox(0.04, 0.73, 0.04, 0.012), metal, Vector3(sx, 0.365, sz))
+	var felt := Forme.mat("feltro", "", {"albedo_color": Color(0.16, 0.17, 0.19), "roughness": 0.95})
+	Forme.mi(self, Forme.rbox(0.9, 0.004, 0.42, 0.01), felt, Vector3(0, 0.772, -0.5))
+	# portatile: scocca arrotondata, tasti veri, touchpad, cerniera, webcam
 	var lap := Node3D.new()
-	lap.position = Vector3(0, 0.77, -0.55)
+	lap.position = Vector3(0, 0.774, -0.55)
 	add_child(lap)
-	Forme.mi(lap, Forme.box(0.5, 0.018, 0.34), alu, Vector3(0, 0.009, 0))
-	Forme.mi(lap, Forme.box(0.44, 0.002, 0.15), keys_m, Vector3(0, 0.019, -0.04))
-	Forme.mi(lap, Forme.box(0.14, 0.002, 0.08), Forme.mat("touchpad", "", {"albedo_color": Color(0.6, 0.61, 0.64), "metallic": 0.7, "roughness": 0.25}), Vector3(0, 0.019, 0.1))
+	Forme.mi(lap, Forme.rbox(0.5, 0.016, 0.34, 0.008, 3), alu, Vector3(0, 0.008, 0))
+	Forme.mi(lap, Forme.rbox(0.45, 0.004, 0.155, 0.003), black, Vector3(0, 0.015, -0.045))
+	var key := Forme.rbox(0.025, 0.006, 0.024, 0.004, 2)
+	for row in 5:
+		for col in 15:
+			if row == 4 and col > 3 and col < 10:
+				continue
+			Forme.mi(lap, key, keys_m, Vector3(-0.205 + float(col) * 0.0293, 0.018, -0.11 + float(row) * 0.0285), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(lap, Forme.rbox(0.17, 0.006, 0.024, 0.004), keys_m, Vector3(0.0, 0.018, 0.004), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(lap, Forme.rbox(0.14, 0.002, 0.085, 0.006), Forme.mat("touchpad", "", {"albedo_color": Color(0.6, 0.61, 0.64), "metallic": 0.7, "roughness": 0.25}), Vector3(0, 0.0165, 0.1))
+	Forme.mi(lap, Forme.cyl(0.006, 0.006, 0.4, 12), alu, Vector3(0, 0.016, -0.168), Vector3(0, 0, 90))
 	var lid := Node3D.new()
 	lid.position = Vector3(0, 0.018, -0.17)
 	lid.rotation_degrees = Vector3(14, 0, 0)
 	lap.add_child(lid)
-	Forme.mi(lid, Forme.box(0.5, 0.33, 0.012), alu, Vector3(0, 0.165, -0.006))
-	Forme.mi(lid, Forme.box(0.49, 0.32, 0.002), black, Vector3(0, 0.165, 0.001))
+	Forme.mi(lid, Forme.rbox(0.5, 0.33, 0.008, 0.008, 3), alu, Vector3(0, 0.165, -0.004))
+	Forme.mi(lid, Forme.rbox(0.488, 0.318, 0.002, 0.006), black, Vector3(0, 0.165, 0.001))
+	Forme.mi(lid, Forme.cyl(0.003, 0.003, 0.002, 12), Forme.mat("vetro_webcam", "", {"albedo_color": Color(0.05, 0.05, 0.1), "metallic": 0.8, "roughness": 0.05}), Vector3(0, 0.318, 0.0025), Vector3(90, 0, 0), Vector3.ONE, false)
+	cam_led = Forme.mat("led_webcam", "", {"albedo_color": Color(0.1, 0.9, 0.2), "emission_enabled": true, "emission": Color(0.2, 1.0, 0.3), "emission_energy_multiplier": 2.0})
+	Forme.mi(lid, Forme.sphere(0.0015, 6), cam_led, Vector3(0.012, 0.318, 0.0025), Vector3.ZERO, Vector3.ONE, false)
 	# lo schermo: la videochiamata disegnata in una SubViewport
 	screen_vp = SubViewport.new()
 	screen_vp.size = Vector2i(1280, 800)
@@ -357,50 +381,131 @@ func _build_level() -> void:
 	lid.add_child(glow)
 	# telefono sul tavolo: e' la mamma
 	var ph := Node3D.new()
-	ph.position = Vector3(0.42, 0.775, -0.32)
+	ph.position = Vector3(0.42, 0.776, -0.32)
 	ph.rotation_degrees = Vector3(0, -18, 0)
 	add_child(ph)
-	Forme.mi(ph, Forme.box(0.075, 0.009, 0.155), black)
+	Forme.mi(ph, Forme.rbox(0.075, 0.009, 0.155, 0.008, 3), black)
 	phone_mat = Forme.mat("schermo_tel_mamma", "", {"albedo_color": Color(0.15, 0.7, 0.35), "emission_enabled": true, "emission": Color(0.2, 0.9, 0.4), "emission_energy_multiplier": 1.2})
-	phone_glow = Forme.mi(ph, Forme.box(0.068, 0.001, 0.145), phone_mat, Vector3(0, 0.005, 0))
+	phone_glow = Forme.mi(ph, Forme.rbox(0.068, 0.001, 0.145, 0.006), phone_mat, Vector3(0, 0.0048, 0))
 	var pl := Label3D.new()
 	Forme.put(pl, {"text": "MAMMA", "font_size": 30, "pixel_size": 0.0007, "modulate": Color.WHITE, "outline_size": 0, "shaded": false})
 	pl.rotation_degrees = Vector3(-90, 0, 0)
 	pl.position = Vector3(0, 0.0065, -0.02)
 	ph.add_child(pl)
-	# tazza
+	# tazza col caffe' (freddo da tre ore)
 	var mug := Forme.mat("tazza", "", {"albedo_color": Color(0.95, 0.95, 0.93), "roughness": 0.2, "clearcoat_enabled": true})
-	var prof := Forme.pts([[0.0, 0.0], [0.04, 0.0], [0.042, 0.004], [0.042, 0.1], [0.038, 0.1], [0.038, 0.01], [0.0, 0.01]])
-	Forme.mi(self, Forme.lathe("tazza_call", prof, 32), mug, Vector3(-0.45, 0.77, -0.38))
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.02
-	tor.outer_radius = 0.03
-	Forme.mi(self, tor, mug, Vector3(-0.495, 0.82, -0.38), Vector3(90, 0, 0))
+	var prof := Forme.pts([[0.0, 0.0], [0.036, 0.0], [0.04, 0.004], [0.042, 0.02], [0.043, 0.1], [0.039, 0.1], [0.038, 0.012], [0.0, 0.012]])
+	Forme.mi(self, Forme.lathe("tazza_call", prof, 40), mug, Vector3(-0.45, 0.77, -0.38))
+	Forme.mi(self, Forme.cyl(0.038, 0.038, 0.002, 24), Forme.mat("caffe", "", {"albedo_color": Color(0.12, 0.06, 0.03), "roughness": 0.05}), Vector3(-0.45, 0.85, -0.38))
+	Forme.mi(self, Forme.tube("manico_tazza", [Vector3(-0.49, 0.85, -0.38), Vector3(-0.515, 0.845, -0.38), Vector3(-0.525, 0.82, -0.38), Vector3(-0.515, 0.795, -0.38), Vector3(-0.49, 0.79, -0.38)], 0.006, 8), mug)
 	var ml := Label3D.new()
 	Forme.put(ml, {"text": "DIPENDENTE\nDEL MESE\n(FEB 2019)", "font_size": 22, "pixel_size": 0.0008, "modulate": Color(0.15, 0.15, 0.2), "outline_size": 0, "shaded": true})
-	ml.position = Vector3(-0.45, 0.83, -0.337)
+	ml.position = Vector3(-0.45, 0.83, -0.336)
 	add_child(ml)
-	# post-it sul muro e sul portatile
+	# quaderno con la penna, piantina grassa, lampada da scrivania, cavo del caricatore
+	var nb := Forme.mat("quaderno", "cartellina", {"albedo_color": Color(0.9, 0.35, 0.3)})
+	Forme.mi(self, Forme.rbox(0.16, 0.012, 0.22, 0.004), nb, Vector3(-0.52, 0.776, -0.6), Vector3(0, 12, 0))
+	Forme.mi(self, Forme.cyl(0.004, 0.004, 0.14, 8), Forme.mat("penna_blu", "", {"albedo_color": Color(0.1, 0.2, 0.7), "roughness": 0.3}), Vector3(-0.5, 0.786, -0.6), Vector3(90, 30, 0))
+	var pot := Forme.mat("vaso_cotto", "", {"albedo_color": Color(0.7, 0.35, 0.2), "roughness": 0.8})
+	Forme.mi(self, Forme.lathe("vasetto", Forme.pts([[0.0, 0.0], [0.035, 0.0], [0.045, 0.07], [0.05, 0.075], [0.05, 0.085], [0.042, 0.085], [0.042, 0.075], [0.0, 0.075]]), 20), pot, Vector3(0.6, 0.77, -0.75))
+	var succ := Forme.mat("pianta_grassa", "fogliame", {"albedo_color": Color(0.7, 0.95, 0.75), "uv1_triplanar": true, "uv1_scale": Vector3(20, 20, 20)})
+	for k in 9:
+		var an := TAU * float(k) / 9.0
+		Forme.mi(self, Forme.capsule(0.011, 0.06), succ, Vector3(0.6 + cos(an) * 0.018, 0.865, -0.75 + sin(an) * 0.018), Vector3(sin(an) * 35.0, 0, -cos(an) * 35.0))
+	var lamp_n := Node3D.new()
+	lamp_n.position = Vector3(0.62, 0.77, -0.95)
+	add_child(lamp_n)
+	Forme.mi(lamp_n, Forme.lathe("base_lampada", Forme.pts([[0.0, 0.0], [0.08, 0.0], [0.08, 0.012], [0.03, 0.025], [0.0, 0.025]]), 28), metal)
+	Forme.mi(lamp_n, Forme.tube("braccio_lampada", [Vector3(0, 0.02, 0), Vector3(0, 0.3, 0.05), Vector3(-0.05, 0.48, 0.06), Vector3(-0.16, 0.5, 0.1)], 0.008, 8), metal)
+	Forme.mi(lamp_n, Forme.lathe("paralume", Forme.pts([[0.0, 0.08], [0.03, 0.075], [0.07, 0.0], [0.065, -0.005], [0.025, 0.065], [0.0, 0.07]]), 28), metal, Vector3(-0.18, 0.44, 0.12), Vector3(-30, 0, 25))
+	Forme.mi(lamp_n, Forme.sphere(0.025, 12), Forme.mat("lampadina_calda", "", {"albedo_color": Color(1, 0.9, 0.7), "emission_enabled": true, "emission": Color(1, 0.75, 0.4), "emission_energy_multiplier": 3.0}), Vector3(-0.19, 0.43, 0.13), Vector3.ZERO, Vector3.ONE, false)
+	var cable := Forme.mat("cavo_caricatore", "", {"albedo_color": Color(0.95, 0.95, 0.95), "roughness": 0.4})
+	Forme.mi(self, Forme.tube("cavo_call", [Vector3(-0.25, 0.785, -0.62), Vector3(-0.35, 0.776, -0.7), Vector3(-0.55, 0.776, -0.85), Vector3(-0.78, 0.77, -0.88), Vector3(-0.82, 0.5, -0.9), Vector3(-0.85, 0.02, -1.0), Vector3(-1.0, 0.01, -1.22)], 0.0035, 6), cable)
+	# parete: libreria, quadro motivazionale, post-it
+	var shelf_m := Forme.mat("mensola", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(1.0, 0.95, 0.9)})
+	var br := RandomNumberGenerator.new()
+	br.seed = 40
+	for k in 2:
+		var sy := 1.5 + float(k) * 0.42
+		Forme.mi(self, Forme.rbox(0.9, 0.03, 0.22, 0.008), shelf_m, Vector3(0.95, sy, -1.13))
+		var bx := 0.55
+		while bx < 1.33:
+			var bw := br.randf_range(0.025, 0.05)
+			var bh := br.randf_range(0.2, 0.3)
+			var bc := Color.from_hsv(br.randf(), br.randf_range(0.3, 0.7), br.randf_range(0.35, 0.8))
+			var bm := Forme.mat("libro_%s" % bc.to_html(false), "cartellina", {"albedo_color": bc})
+			var lean := 0.0 if br.randf() < 0.85 else 10.0
+			Forme.mi(self, Forme.rbox(bw, bh, 0.17, 0.004), bm, Vector3(bx + bw * 0.5, sy + 0.015 + bh * 0.5, -1.13), Vector3(0, 0, lean))
+			bx += bw + 0.003
+	var frame_m := Forme.mat("cornice_nera", "", {"albedo_color": Color(0.05, 0.05, 0.05), "roughness": 0.4})
+	Forme.mi(self, Forme.rbox(0.62, 0.46, 0.025, 0.008), frame_m, Vector3(-0.85, 1.75, -1.235))
+	Forme.mi(self, Forme.quad(0.56, 0.4), Forme.mat("poster_motivazionale", "", {"albedo_color": Color(0.12, 0.2, 0.45), "roughness": 0.4}), Vector3(-0.85, 1.75, -1.221), Vector3.ZERO, Vector3.ONE, false)
+	var pt := Label3D.new()
+	Forme.put(pt, {"text": "SINERGIA\n\nDa soli si va veloci.\nIn riunione non si va da nessuna parte.", "font_size": 30, "pixel_size": 0.0011, "modulate": Color(1, 0.95, 0.85), "outline_size": 0, "shaded": true, "width": 480, "autowrap_mode": TextServer.AUTOWRAP_WORD})
+	pt.position = Vector3(-0.85, 1.75, -1.219)
+	add_child(pt)
 	var post := Forme.mat("postit", "", {"albedo_color": Color(1.0, 0.92, 0.35), "roughness": 0.9})
-	var notes := [["RICORDATI\nDI ESSERE\nMUTATO", Vector3(-0.55, 1.2, -1.24), 4.0], ["CHIAMA\nLA MAMMA\n(NO)", Vector3(0.55, 1.35, -1.24), -6.0], ["SORRIDI\nIN CAM", Vector3(-0.2, 1.55, -1.24), 3.0]]
+	var notes := [["RICORDATI\nDI ESSERE\nMUTATO", Vector3(-0.3, 1.25, -1.24), 4.0], ["CHIAMA\nLA MAMMA\n(NO)", Vector3(0.3, 1.32, -1.24), -6.0], ["SORRIDI\nIN CAM", Vector3(0.02, 1.55, -1.24), 3.0]]
 	for n in notes:
-		Forme.mi(self, Forme.box(0.14, 0.14, 0.004), post, n[1], Vector3(0, 0, n[2]))
+		Forme.mi(self, Forme.rbox(0.14, 0.14, 0.004, 0.002), post, n[1], Vector3(0, 0, n[2]))
 		var nl := Label3D.new()
 		Forme.put(nl, {"text": n[0], "font_size": 22, "pixel_size": 0.0011, "modulate": Color(0.2, 0.2, 0.5), "outline_size": 0, "shaded": true})
 		nl.position = n[1] + Vector3(0, 0, 0.004)
 		nl.rotation_degrees = Vector3(0, 0, n[2])
 		add_child(nl)
-	# finestra con la luce del pomeriggio
+	# finestra con la luce del pomeriggio, telaio, tende e termosifone
 	var win := Forme.mat("finestra_call", "finestra_luce", {"emission_enabled": true, "emission_texture": Forme.tex("finestra_luce_a.jpg"), "emission_energy_multiplier": 1.2})
 	Forme.mi(self, Forme.quad(1.0, 1.2), win, Vector3(-2.09, 1.6, -0.6), Vector3(0, 90, 0), Vector3.ONE, false)
+	Forme.mi(self, Forme.rbox(0.08, 1.32, 0.06, 0.01), white_m, Vector3(-2.07, 1.6, -0.03))
+	Forme.mi(self, Forme.rbox(0.08, 1.32, 0.06, 0.01), white_m, Vector3(-2.07, 1.6, -1.17))
+	Forme.mi(self, Forme.rbox(0.08, 0.06, 1.2, 0.01), white_m, Vector3(-2.07, 2.24, -0.6))
+	Forme.mi(self, Forme.rbox(0.2, 0.05, 1.3, 0.015), white_m, Vector3(-2.02, 0.97, -0.6))
+	Forme.mi(self, Forme.rbox(0.06, 1.2, 0.05, 0.01), white_m, Vector3(-2.07, 1.6, -0.6))
+	var curtain := Forme.mat("tenda", "lino", {"albedo_color": Color(0.95, 0.92, 0.85), "cull_mode": BaseMaterial3D.CULL_DISABLED, "uv1_scale": Vector3(3, 3, 3)})
+	for cz in [0.15, -1.35]:
+		var secs := []
+		for k in 2:
+			var rr := PackedVector3Array()
+			var y := 0.4 + float(k) * 2.0
+			for i in 15:
+				var u := float(i) / 14.0
+				rr.append(Vector3(-2.0 + sin(u * PI * 6.0) * 0.04, y, cz - 0.17 + u * 0.34))
+			secs.append(rr)
+		Forme.mi(self, Forme.loft("", secs, false, false, 0.5), curtain)
+	Forme.mi(self, Forme.cyl(0.012, 0.012, 2.0, 8), metal, Vector3(-1.98, 2.42, -0.6), Vector3(90, 0, 0))
+	for k in 10:
+		Forme.mi(self, Forme.rbox(0.08, 0.55, 0.06, 0.02), white_m, Vector3(-2.04, 0.45, -1.0 + float(k) * 0.085))
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.8, -0.5, -0.3).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.88, 0.7), "light_energy": 0.6, "shadow_enabled": true})
 	add_child(sun)
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0.5, 1.5, -0.2)
-	Forme.put(lamp, {"light_color": Color(1.0, 0.85, 0.65), "light_energy": 0.8, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1})
+	lamp.position = Vector3(0.42, 1.2, -0.7)
+	Forme.put(lamp, {"light_color": Color(1.0, 0.8, 0.55), "light_energy": 0.9, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1})
 	add_child(lamp)
+	# le mie mani sulla tastiera, con le maniche del pigiama (la camicia c'e' solo in cam)
+	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
+	var pj := Forme.mat("pigiama", "vichy", {"albedo_color": Color(0.75, 0.85, 1.0), "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6)})
+	for side: float in [-1.0, 1.0]:
+		var hand := Node3D.new()
+		var hmi := MeshInstance3D.new()
+		hmi.mesh = Ragazza._mesh(GD.MANO_PIATTA, side < 0.0)
+		hmi.material_override = skin
+		hand.add_child(hmi)
+		var yv := Vector3(-side * 0.25, -0.25, -1.0).normalized()
+		var zv := Vector3(0, -1, 0)
+		zv = (zv - yv * zv.dot(yv)).normalized()
+		var xv := yv.cross(zv)
+		hand.transform = Transform3D(Basis(xv, yv, zv), Vector3(side * 0.13, 0.81, -0.45))
+		add_child(hand)
+		my_hands.append(hand)
+		var el := Vector3(side * 0.3, 0.76, -0.05)
+		var wr := Vector3(side * 0.128, 0.808, -0.435)
+		var fa := Forme.mi(self, Forme.capsule(0.036, 0.3), pj)
+		var d := wr - el
+		var yy2 := d.normalized()
+		var xx2 := yy2.cross(Vector3.UP).normalized()
+		fa.transform = Transform3D(Basis(xx2, yy2, xx2.cross(yy2)).scaled(Vector3(1, d.length() / 0.3, 1)), (el + wr) * 0.5)
 	cam = make_camera(50.0, 30.0)
 	cam.position = EYE
 	add_child(cam)
@@ -573,6 +678,12 @@ func _animate(delta: float) -> void:
 	# il telefono si illumina quando la mamma parla
 	var ringing := waiting or (state == S.PLAY and ring.playing)
 	phone_mat.emission_energy_multiplier = 1.4 + sin(t * 8.0) * 0.6 if ringing else 0.35
+	# le dita battono sulla tastiera e il led della webcam si spegne quando si "blocca"
+	for k in my_hands.size():
+		var hn: Node3D = my_hands[k]
+		hn.position.y = 0.81 + absf(sin(t * 11.0 + float(k) * 1.7)) * 0.004 * (1.0 if fmod(t, 5.0) < 2.5 else 0.0)
+	if cam_led != null:
+		cam_led.emission_energy_multiplier = 2.0 if screen.freeze <= 0.0 else 0.2
 	shake = maxf(0.0, shake - delta * 2.0)
 	var sh := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0) * shake * 0.006
 	cam.position = EYE + Vector3(sin(t * 0.5) * 0.004, sin(t * 1.3) * 0.003, 0) + sh

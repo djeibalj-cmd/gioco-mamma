@@ -109,6 +109,18 @@ Stesso concept (la mamma chiama, rispondi con **I / O / P**), sfide diverse, iro
 - **Livello 11 - Lo sportello dell'aldila'** (`aldila3d.gd`): sei l'impiegato dello SPORTELLO ANIME (orario 12:00-12:15). Leggi la pratica di ogni anima e il DECRETO DIVINO (che cambia durante il turno) e premi **A** paradiso o **D** inferno ("Wi-Fi gratis ma non funziona"). Tornano personaggi dei livelli prima (lo zio Gino, Mario caduto dal cavo, il Dott. Capone, l'esaminatore, la zia Carmela). Barra **IRA DI DIO**. Per ora e' l'ultimo livello.
 - **Livelli 12-15**: segnaposto ("IN ARRIVO").
 Nella scelta livelli i livelli sono divisi in tre schede: **1-5** (scena della bomba), **6-10** e **11-15** (per ora sfondo neutro). Si cambia scheda con le freccette a destra / a sinistra (o con le frecce della tastiera, A / D). Ogni scheda livello e' disegnata col codice (`carta_livello.gd`): colori del tema del livello, l'oggetto simbolo al centro, numero, nastro BOSS sui livelli 5 e 10, titolo che si rimpicciolisce e va a capo da solo; passando col mouse sopra compare la descrizione del livello.
+### Grafica dei livelli 6-11
+Tutti i modelli sono fatti col codice ma con forme arrotondate e materiali PBR veri, non a blocchi:
+- **auto vera** (`auto3d.gd`): utilitaria a 5 porte con carrozzeria a sezioni (fiancate bombate, cofano che scende), vetri, montanti, tetto, passaruota, cerchi a 5 razze con gomme, fari, fanali, paraurti, griglia, maniglie, specchietti e targa. La usano la patente (l'auto della scuola guida, le auto in strada e parcheggiate) e l'eredita' (le due auto col portellone aperto e la roba del trasloco sul portapacchi).
+- **arredo urbano** (`arredo3d.gd`): alberi con tronco curvo e chioma a ciuffi di foglie, cipressi, lampioni, palazzi italiani con negozio al piano terra, cornici di pietra, persiane, balconi con ringhiera e vasi, panni stesi, condizionatori, parabole.
+- **patente**: abitacolo completo (cruscotto con il quadro strumenti e le lancette che si muovono, radio, bocchette, leva del cambio, pannelli delle porte, sedili, specchietto con i dadi), volante in pelle che gira davvero con le mani attaccate (gli avambracci seguono), esaminatore calvo con baffi, occhiali, cravatta e cartellina che ti guarda.
+- **funerale**: chiesa con pavimento di marmo a scacchi, colonne, abside stellata con l'arco dorato, altare di marmo, croce con i raggi, panche con l'inginocchiatoio di velluto, candelabri, lampadari, bara esagonale con le maniglie d'oro, corone di fiori, parenti veri (variante della ragazza) che si girano offesi, la zia che piange, il prete.
+- **funambolo**: montagne con roccia, erba e neve che dipendono dalla pendenza e dall'altezza, pali con i massi, guanti sull'asta, aquila modellata (ali a penne, testa bianca, becco).
+- **call**: portatile con i tasti veri, touchpad, cerniera, webcam con il led; scrivania con gambe di metallo e tappetino, tazza con il manico, quaderno, piantina grassa, lampada da scrivania, cavo del caricatore, libreria, poster motivazionale, finestra con telaio, tende e termosifone; le tue mani in pigiama sulla tastiera.
+- **eredita'**: siepi e bossi arrotondati, cipressi, alberi veri, fontana con il putto e il getto d'acqua, divano con i cuscini e il centrino, armadio con l'anta aperta, nani da giardino; villa con zoccolo, cantonali, cornici delle finestre con il timpano, persiane, tende, tetto di tegole, comignoli, grondaia, portale con colonne, balcone con la balaustra, limoni in vaso, lanterne.
+- **aldila'**: sportello di marmo con le cornici dorate, foro per parlare, display, campanello, tampone, la mano del timbro; cancello del paradiso con i ricci, i pilastri e i raggi di luce; portale dell'inferno di massi con le corna e il magma animato; colonnine con il cordone di velluto per la coda.
+Le texture nuove (plastica dell'auto, gomma, tessuto dei sedili, pelle del volante, quadro strumenti, radio, facciate, foglie, corteccia, vetrine, marmo a scacchi, cielo stellato) si rigenerano con `python3 tools/texture_grafica6_11.py` (oppure solo alcune: `python3 tools/texture_grafica6_11.py fogliame corteccia`).
+
 Ogni livello ha il suo riquadro iniziale/finale con meme disegnati (NO SAVE POINT, NON RIDERE, SEI MUTATO!, FOGLIO ROSA, POSTO FISSO) e il suo sfondo animato. Il livello 5 vinto apre il 6, e cosi' via fino all'11.
 
 ## Impostazioni e pausa
@@ -175,3 +187,6 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `eredita3d.gd`: il livello 10, boss "l'eredita'" (giardino, oggetti, zia Carmela, bomboniere, barra del boss)
 - `carta_livello.gd`, `carta_icona.gd`: le schede disegnate della scelta livelli
 - `tools/audio_eredita.py`: musica ed effetti del livello 10
+- `auto3d.gd`: l'automobile modellata col codice (patente, eredita')
+- `arredo3d.gd`: alberi, cipressi, lampioni e palazzi con negozi
+- `tools/texture_grafica6_11.py`: texture della grafica nuova dei livelli 6-11

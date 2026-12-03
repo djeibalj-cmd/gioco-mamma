@@ -6,12 +6,17 @@ extends "res://livello_base.gd"
 # Semafori rossi, buche storiche, anatre, auto in doppia fila, auto contromano.
 # Tre errori = bocciato.
 
+const Auto3D := preload("res://auto3d.gd")
+const Arredo := preload("res://arredo3d.gd")
+const Ragazza := preload("res://ragazza.gd")
+const GD := preload("res://giulia_dati.gd")
+
 const MOD_L := 30.0
 const MODULES := 7
 const ROAD_W := 3.5            # mezza carreggiata
 const CRUISE := 10.5           # m/s
 const MAX_ERR := 3
-const DRIVER := Vector3(-0.36, 1.27, 0.17)
+const DRIVER := Vector3(-0.36, 1.2, 0.32)
 
 const EXAMINER := [
 	"Ho bocciato anche tua madre. Nell'89.",
@@ -62,6 +67,12 @@ class Cruscotto extends Control:
 var car: Node3D
 var cam: Camera3D
 var wheel: Node3D
+var wheel_pivot: Node3D
+var needles: Array = []
+var hands: Array = []
+var arms: Array = []
+var examiner: Node3D
+var clipboard: Node3D
 var dash_root: Node3D
 var examiner_arm: Node3D
 var examiner_head: Node3D
@@ -83,6 +94,8 @@ var dash: Cruscotto
 var engine: AudioStreamPlayer
 var spawn_deck: Array = []
 var light_mats := {}
+var cam_yaw := 0.0
+var look_ex := 0.0             # >0: giri la testa verso l'esaminatore
 
 
 func _init() -> void:
@@ -141,164 +154,227 @@ func _module(seed_i: int) -> Node3D:
 		Forme.mi(m, Forme.box(0.12, 0.004, MOD_L), paint, Vector3(sx * (ROAD_W - 0.25), 0.002, -MOD_L / 2.0), Vector3.ZERO, Vector3.ONE, false)
 	for k in 5:
 		Forme.mi(m, Forme.box(0.13, 0.004, 3.0), paint, Vector3(0, 0.002, -3.0 - float(k) * 6.0), Vector3.ZERO, Vector3.ONE, false)
-	# palazzi (colori dei condomini italiani), finestre con persiane, balconi
+	# palazzi italiani: negozio al piano terra, finestre con cornici, persiane, balconi, condizionatori
 	var r := RandomNumberGenerator.new()
 	r.seed = 1000 + seed_i
-	var cols := [Color(0.95, 0.8, 0.55), Color(0.95, 0.68, 0.6), Color(0.92, 0.88, 0.75), Color(0.85, 0.6, 0.45), Color(0.98, 0.9, 0.6)]
-	var shutter := Forme.mat("persiana_verde", "persiana", {"albedo_color": Color(0.35, 0.6, 0.4)})
-	var glass := Forme.mat("vetro_scuro", "", {"albedo_color": Color(0.12, 0.15, 0.2), "roughness": 0.08, "metallic": 0.4})
-	var rail := Forme.mat("ringhiera", "", {"albedo_color": Color(0.1, 0.1, 0.1), "metallic": 0.6, "roughness": 0.5})
 	for sx in [-1.0, 1.0]:
 		var z := 0.0
 		while z < MOD_L - 1.0:
-			var w := r.randf_range(8.0, 12.0)
-			w = minf(w, MOD_L - z)
-			var h := r.randf_range(9.0, 16.0)
-			var c: Color = cols[r.randi() % cols.size()]
-			var wm := Forme.mat("palazzo_%s" % c.to_html(), "intonaco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4), "albedo_color": c})
-			var bx: float = sx * (ROAD_W + 2.6 + 4.0)
-			Forme.mi(m, Forme.box(8.0, h, w - 0.3), wm, Vector3(bx, h / 2.0, -z - w / 2.0))
-			var floors := int(h / 3.0)
-			var nwin := int(w / 2.4)
-			for fy in range(1, floors):
-				for wx in nwin:
-					var wz := -z - 1.2 - float(wx) * 2.4 - (w - float(nwin) * 2.4) / 2.0
-					var wpos: Vector3 = Vector3(sx * (ROAD_W + 2.6 - 0.02), float(fy) * 3.0 + 0.4, wz)
-					Forme.mi(m, Forme.box(0.05, 1.5, 0.95), glass, wpos, Vector3.ZERO, Vector3.ONE, false)
-					if r.randf() < 0.6:
-						Forme.mi(m, Forme.box(0.06, 1.55, 0.48), shutter, wpos + Vector3(-sx * 0.02, 0, -0.5), Vector3(0, sx * 35.0, 0), Vector3.ONE, false)
-						Forme.mi(m, Forme.box(0.06, 1.55, 0.48), shutter, wpos + Vector3(-sx * 0.02, 0, 0.5), Vector3(0, -sx * 35.0, 0), Vector3.ONE, false)
-					if fy == 1 and r.randf() < 0.5:
-						Forme.mi(m, Forme.box(0.7, 0.08, 1.3), wm, wpos + Vector3(-sx * 0.35, -0.8, 0))
-						Forme.mi(m, Forme.box(0.03, 0.8, 1.3), rail, wpos + Vector3(-sx * 0.68, -0.4, 0), Vector3.ZERO, Vector3.ONE, false)
+			var w := minf(r.randf_range(8.0, 12.0), MOD_L - z)
+			if w < 4.0:
+				break
+			Arredo.building(m, sx * (ROAD_W + 2.6), sx, -z, w, r)
 			z += w
-		# lampione
-		var pole := Forme.mat("lampione", "", {"albedo_color": Color(0.18, 0.2, 0.2), "metallic": 0.7, "roughness": 0.4})
-		Forme.mi(m, Forme.cyl(0.06, 0.08, 5.0, 10), pole, Vector3(sx * (ROAD_W + 0.5), 2.5, -8.0))
-		Forme.mi(m, Forme.box(0.9, 0.08, 0.2), pole, Vector3(sx * (ROAD_W + 0.1), 5.0, -8.0))
-		# alberello
-		if r.randf() < 0.7:
-			var bark := Forme.mat("tronco", "legno", {"albedo_color": Color(0.45, 0.35, 0.25)})
-			var leaf := Forme.mat("chioma", "insalata", {"albedo_color": Color(0.45, 0.7, 0.35), "uv1_triplanar": true})
-			var tz := -r.randf_range(14.0, 26.0)
-			Forme.mi(m, Forme.cyl(0.1, 0.14, 2.4, 10), bark, Vector3(sx * (ROAD_W + 1.5), 1.2, tz))
-			Forme.mi(m, Forme.sphere(1.3, 14), leaf, Vector3(sx * (ROAD_W + 1.5), 3.2, tz), Vector3.ZERO, Vector3(1, 1.15, 1))
+		Arredo.street_lamp(m, Vector3(sx * (ROAD_W + 0.45), 0.1, -8.0 - 15.0 * float(seed_i % 2)), -sx)
+		# alberi nelle aiuole del marciapiede
+		for k in 2:
+			if r.randf() < 0.75:
+				var tz := -4.5 - float(k) * 15.0 - r.randf_range(0.0, 5.0)
+				var tp := Vector3(sx * (ROAD_W + 1.4), 0.1, tz)
+				var soil := Forme.mat("aiuola", "roccia", {"albedo_color": Color(0.35, 0.27, 0.2), "uv1_triplanar": true})
+				Forme.mi(m, Forme.rbox(1.1, 0.1, 1.1, 0.03), soil, tp + Vector3(0, 0.02, 0))
+				Arredo.tree(m, tp, r.randf_range(4.5, 6.0), r)
+		# auto parcheggiata (mezza sul marciapiede, come da tradizione)
+		if r.randf() < 0.5:
+			var cols := [Color(0.85, 0.85, 0.86), Color(0.08, 0.08, 0.09), Color(0.2, 0.25, 0.45), Color(0.55, 0.56, 0.58), Color(0.6, 0.1, 0.1), Color(0.95, 0.85, 0.3)]
+			var pc := Auto3D.build(m, cols[r.randi() % cols.size()], {"targa": "AB %03d CD" % (r.randi() % 999)})
+			pc.position = Vector3(sx * (ROAD_W + 0.95), 0.1, -r.randf_range(13.0, 15.5))
+			pc.rotation_degrees = Vector3(0, 180.0 if sx < 0.0 else 0.0, sx * 2.0)
 	return m
 
 
 func _build_car() -> void:
 	car = Node3D.new()
 	add_child(car)
-	var plastic := Forme.mat("plastica_cruscotto", "", {"albedo_color": Color(0.2, 0.2, 0.21), "roughness": 0.75})
-	var plastic2 := Forme.mat("plastica_grigia", "", {"albedo_color": Color(0.32, 0.32, 0.34), "roughness": 0.6})
-	var body := Forme.mat("carrozzeria_scuola", "", {"albedo_color": Color(0.7, 0.1, 0.09), "metallic": 0.2, "roughness": 0.35, "clearcoat_enabled": true})
+	# carrozzeria vera (la stessa delle auto in strada): da dentro si vedono cofano, montanti e specchietti
+	var shell := Auto3D.build(car, Color(0.75, 0.08, 0.07), {"interno": false, "scuola": true, "targa": "SG 001 AA", "taglio": Auto3D.WS0 + 0.2, "vetri": false, "montanti": Color(0.3, 0.3, 0.32)})
+	_no_shadow_tree(shell)
+	var dash_m := Forme.mat("plastica_cruscotto", "plastica_auto", {"albedo_color": Color(0.17, 0.17, 0.18), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
+	var dash_m2 := Forme.mat("plastica_cruscotto2", "plastica_auto", {"albedo_color": Color(0.32, 0.32, 0.34), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
+	var piano := Forme.mat("nero_pianoforte", "", {"albedo_color": Color(0.02, 0.02, 0.025), "roughness": 0.08, "metallic": 0.3, "clearcoat_enabled": true})
 	var chrome := Forme.mat("cromo", "", {"albedo_color": Color(0.85, 0.85, 0.87), "metallic": 1.0, "roughness": 0.18})
-	var glass_m := Forme.mat("parabrezza", "", {"albedo_color": Color(0.8, 0.9, 1.0, 0.08), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.05, "metallic": 0.3})
+	var fabric := Forme.mat("sedile_auto", "tessuto_sedile", {"albedo_color": Color(0.35, 0.36, 0.4), "uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
+	var roof_m := Forme.mat("cielo_auto", "tessuto_sedile", {"albedo_color": Color(0.75, 0.74, 0.7), "uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5)})
+	var glass_m := Forme.mat("parabrezza", "", {"albedo_color": Color(0.8, 0.9, 1.0, 0.05), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.02, "metallic": 0.5, "metallic_specular": 1.0})
 	dash_root = Node3D.new()
 	car.add_child(dash_root)
-	# cruscotto, cofano, montanti, tetto
-	Forme.mi(dash_root, Forme.box(1.6, 0.3, 0.55), plastic, Vector3(0, 0.88, -0.55))
-	Forme.mi(dash_root, Forme.box(1.6, 0.08, 0.35), plastic, Vector3(0, 1.03, -0.45), Vector3(-12, 0, 0))
-	Forme.mi(dash_root, Forme.box(0.5, 0.12, 0.08), plastic2, Vector3(-0.36, 1.05, -0.36), Vector3(-30, 0, 0))
-	Forme.mi(dash_root, Forme.box(1.7, 0.06, 1.6), body, Vector3(0, 0.95, -1.55), Vector3(4, 0, 0))
+	var W := Auto3D.W
+	# plancia: corpo arrotondato, cappello degli strumenti, consolle centrale, bocchette
+	Forme.mi(dash_root, Forme.rbox(1.58, 0.34, 0.5, 0.11, 6), dash_m, Vector3(0, 0.86, -0.62))
+	Forme.mi(dash_root, Forme.rbox(1.56, 0.12, 0.34, 0.06, 5), dash_m, Vector3(0, 1.0, -0.66), Vector3(-6, 0, 0))
+	Forme.mi(dash_root, Forme.rbox(1.5, 0.05, 0.06, 0.02), dash_m2, Vector3(0, 0.93, -0.37))
+	var hood := Forme.mi(dash_root, Forme.rbox(0.46, 0.09, 0.2, 0.045, 5), dash_m, Vector3(-0.36, 1.06, -0.46), Vector3(8, 0, 0))
+	hood.name = "CappelloStrumenti"
+	# strumenti: tachimetro e contagiri retroilluminati, con le lancette che si muovono
+	var gauges := Forme.mat("strumenti", "strumenti", {"emission_enabled": true, "emission": Color(1, 1, 1), "emission_energy_multiplier": 0.55, "roughness": 0.25})
+	gauges.emission_texture = Forme.tex("strumenti_a.jpg")
+	var panel := Node3D.new()
+	panel.position = Vector3(-0.36, 1.0, -0.4)
+	panel.rotation_degrees = Vector3(72, 0, 0)
+	dash_root.add_child(panel)
+	var face := Forme.mi(panel, Forme.plane(0.36, 0.18), gauges, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	face.name = "Quadro"
+	var needle_m := Forme.mat("lancetta", "", {"albedo_color": Color(1, 0.3, 0.15), "emission_enabled": true, "emission": Color(1, 0.35, 0.1), "emission_energy_multiplier": 1.5})
+	needles = []
+	for k in 2:
+		var piv := Node3D.new()
+		piv.position = Vector3(-0.09 + float(k) * 0.18, 0.004, 0.0)
+		panel.add_child(piv)
+		Forme.mi(piv, Forme.box(0.004, 0.002, 0.07), needle_m, Vector3(0, 0, -0.03), Vector3.ZERO, Vector3.ONE, false)
+		Forme.mi(piv, Forme.cyl(0.008, 0.008, 0.004, 12), piano, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		needles.append(piv)
+	var glass_g := Forme.mi(panel, Forme.plane(0.37, 0.19), glass_m, Vector3(0, 0.012, 0), Vector3.ZERO, Vector3.ONE, false)
+	glass_g.name = "VetroQuadro"
+	# consolle centrale con la radio (Radio Maria, ovviamente) e le bocchette
+	var radio_m := Forme.mat("radio", "radio", {"emission_enabled": true, "emission": Color(1, 1, 1), "emission_energy_multiplier": 0.5, "roughness": 0.1})
+	radio_m.emission_texture = Forme.tex("radio_a.jpg")
+	Forme.mi(dash_root, Forme.rbox(0.34, 0.4, 0.14, 0.05, 5), dash_m, Vector3(0.02, 0.8, -0.42), Vector3(-14, 0, 0))
+	Forme.mi(dash_root, Forme.rbox(0.25, 0.14, 0.02, 0.012), piano, Vector3(0.02, 0.88, -0.345), Vector3(-14, 0, 0))
+	Forme.mi(dash_root, Forme.plane(0.22, 0.11), radio_m, Vector3(0.02, 0.88, -0.333), Vector3(76, 0, 0), Vector3.ONE, false)
+	for k in 3:
+		Forme.mi(dash_root, Forme.cyl(0.018, 0.018, 0.02, 16), chrome, Vector3(-0.06 + float(k) * 0.08, 0.76, -0.36), Vector3(76, 0, 0), Vector3.ONE, false)
+	for vx in [-0.68, -0.05, 0.1, 0.62]:
+		var vent := Node3D.new()
+		vent.position = Vector3(vx, 0.98, -0.385)
+		vent.rotation_degrees = Vector3(-8, 0, 0)
+		dash_root.add_child(vent)
+		Forme.mi(vent, Forme.rbox(0.13, 0.07, 0.03, 0.012), piano)
+		for k in 4:
+			Forme.mi(vent, Forme.box(0.11, 0.004, 0.025), dash_m2, Vector3(0, -0.024 + float(k) * 0.016, 0.006), Vector3(-15, 0, 0), Vector3.ONE, false)
+	# leva del cambio con la cuffia
+	Forme.mi(dash_root, Forme.rbox(0.22, 0.12, 0.5, 0.05), dash_m, Vector3(0, 0.62, 0.0))
+	Forme.mi(dash_root, Forme.lathe("cuffia_cambio", Forme.pts([[0.06, 0.0], [0.055, 0.03], [0.03, 0.08], [0.013, 0.12], [0.0, 0.12]]), 16), Forme.mat("pelle_volante", "pelle_volante", {}), Vector3(0, 0.68, -0.1))
+	Forme.mi(dash_root, Forme.cyl(0.008, 0.008, 0.12, 8), chrome, Vector3(0, 0.82, -0.1))
+	Forme.mi(dash_root, Forme.sphere(0.028, 16), piano, Vector3(0, 0.89, -0.1))
+	# pannelli delle porte, cielo, sedili, montanti rivestiti
 	for sx in [-1.0, 1.0]:
-		Forme.mi(dash_root, Forme.box(0.09, 0.9, 0.1), plastic, Vector3(sx * 0.76, 1.42, -0.55), Vector3(-30, 0, sx * -6.0))
-		Forme.mi(dash_root, Forme.box(0.06, 0.5, 1.2), plastic2, Vector3(sx * 0.82, 1.0, 0.1))
-	Forme.mi(dash_root, Forme.box(1.6, 0.06, 1.2), plastic2, Vector3(0, 1.82, 0.05))
-	Forme.mi(dash_root, Forme.quad(1.5, 0.95), glass_m, Vector3(0, 1.4, -0.58), Vector3(-60, 0, 0), Vector3.ONE, false)
-	# contachilometri
-	var dial := Forme.mat("quadrante_auto", "", {"albedo_color": Color(0.05, 0.05, 0.06), "emission_enabled": true, "emission": Color(0.2, 0.5, 1.0), "emission_energy_multiplier": 0.6})
-	for sx in [-0.08, 0.08]:
-		Forme.mi(dash_root, Forme.cyl(0.06, 0.06, 0.01, 20), dial, Vector3(-0.36 + sx, 1.04, -0.39), Vector3(60, 0, 0))
-	# specchietto con i dadi di peluche
-	Forme.mi(dash_root, Forme.box(0.26, 0.08, 0.03), plastic, Vector3(0, 1.72, -0.42), Vector3(-8, 0, 0))
-	Forme.mi(dash_root, Forme.box(0.24, 0.065, 0.01), chrome, Vector3(0, 1.72, -0.4), Vector3(-8, 0, 0))
+		Forme.mi(dash_root, Forme.rbox(0.06, 0.6, 2.1, 0.03), dash_m2, Vector3(sx * (W - 0.07), 0.68, 0.35))
+		Forme.mi(dash_root, Forme.rbox(0.1, 0.05, 0.9, 0.025), dash_m, Vector3(sx * (W - 0.12), 0.92, 0.0))
+		Forme.mi(dash_root, Forme.rbox(0.05, 0.25, 0.7, 0.02), fabric, Vector3(sx * (W - 0.1), 0.72, 0.05))
+		Forme.mi(dash_root, Forme.rbox(0.48, 0.14, 0.52, 0.06), fabric, Vector3(sx * 0.38, 0.6, 0.35))
+		Forme.mi(dash_root, Forme.rbox(0.48, 0.62, 0.13, 0.06), fabric, Vector3(sx * 0.38, 0.98, 0.66), Vector3(-14, 0, 0))
+	Forme.mi(dash_root, Forme.rbox(1.42, 0.03, 1.55, 0.015), roof_m, Vector3(0, Auto3D.ROOF - 0.04, 0.7))
+	Forme.mi(dash_root, Forme.rbox(1.2, 0.025, 0.12, 0.012), roof_m, Vector3(0, Auto3D.ROOF - 0.06, -0.05))
+	Forme.mi(dash_root, Forme.plane(1.4, 0.95), glass_m, Vector3(0, 1.23, -0.43), Vector3(60, 0, 0), Vector3.ONE, false)
+	# specchietto retrovisore con i dadi di peluche
+	Forme.mi(dash_root, Forme.rbox(0.26, 0.075, 0.035, 0.025), dash_m, Vector3(0, 1.4, -0.12), Vector3(-8, 0, 0))
+	Forme.mi(dash_root, Forme.box(0.235, 0.058, 0.004), chrome, Vector3(0, 1.4, -0.1), Vector3(-8, 0, 0), Vector3.ONE, false)
+	Forme.mi(dash_root, Forme.cyl(0.008, 0.008, 0.08, 8), dash_m, Vector3(0, 1.46, -0.12))
 	dice = Node3D.new()
-	dice.position = Vector3(0, 1.67, -0.42)
+	dice.position = Vector3(0, 1.36, -0.12)
 	dash_root.add_child(dice)
 	var fuzz := Forme.mat("dadi_peluche", "pile", {"albedo_color": Color(0.95, 0.2, 0.55)})
 	var dot := Forme.mat("puntini_dadi", "", {"albedo_color": Color(0.05, 0.05, 0.05)})
 	for k in 2:
-		Forme.mi(dice, Forme.cyl(0.002, 0.002, 0.14, 4), dot, Vector3(-0.02 + k * 0.04, -0.07, 0))
-		Forme.mi(dice, Forme.box(0.05, 0.05, 0.05), fuzz, Vector3(-0.02 + k * 0.045, -0.16 - k * 0.02, 0), Vector3(20 * k, 30, 10))
-	# cartello "SCUOLA GUIDA" sul cruscotto (lo legge solo chi ti segue, ma fa ridere lo stesso)
-	var sg := Label3D.new()
-	Forme.put(sg, {"text": "SCUOLA GUIDA  -  DOPPI COMANDI", "font_size": 26, "pixel_size": 0.0016, "modulate": Color(0.9, 0.9, 0.9, 0.85), "outline_size": 0, "shaded": true})
-	sg.position = Vector3(0.35, 1.075, -0.4)
-	sg.rotation_degrees = Vector3(-70, 0, 0)
-	dash_root.add_child(sg)
-	# volante con le mani a dieci e dieci (come dice la mamma)
+		Forme.mi(dice, Forme.cyl(0.0015, 0.0015, 0.12, 4), dot, Vector3(-0.02 + k * 0.04, -0.06, 0))
+		Forme.mi(dice, Forme.rbox(0.045, 0.045, 0.045, 0.012), fuzz, Vector3(-0.02 + k * 0.045, -0.14 - k * 0.02, 0), Vector3(20 * k, 30, 10))
+	# volante: il perno e' inclinato come il piantone, la corona gira attorno al suo asse
+	var col_m := Forme.mat("piantone", "plastica_auto", {"albedo_color": Color(0.12, 0.12, 0.13), "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6)})
+	wheel_pivot = Node3D.new()
+	wheel_pivot.position = Vector3(-0.36, 0.95, -0.1)
+	wheel_pivot.rotation_degrees = Vector3(62, 0, 0)
+	dash_root.add_child(wheel_pivot)
+	Forme.mi(wheel_pivot, Forme.cyl(0.04, 0.055, 0.26, 16), col_m, Vector3(0, -0.15, 0))
 	wheel = Node3D.new()
-	wheel.position = Vector3(-0.36, 1.0, -0.27)
-	wheel.rotation_degrees = Vector3(62, 0, 0)
-	dash_root.add_child(wheel)
-	var rim := TorusMesh.new()
-	rim.inner_radius = 0.165
-	rim.outer_radius = 0.195
-	rim.rings = 48
-	Forme.mi(wheel, rim, plastic)
-	Forme.mi(wheel, Forme.cyl(0.055, 0.06, 0.04, 24), plastic)
-	Forme.mi(wheel, Forme.cyl(0.018, 0.018, 0.005, 16), chrome, Vector3(0, 0.022, 0))
-	for a in [0.0, 120.0, 240.0]:
-		Forme.mi(wheel, Forme.box(0.03, 0.012, 0.17), plastic, Vector3(sin(deg_to_rad(a)) * 0.09, 0, cos(deg_to_rad(a)) * 0.09), Vector3(0, a, 0))
-	var skin := Forme.mat("pelle_umana", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true})
-	var sleeve := Forme.mat("felpa_patente", "pile", {"albedo_color": Color(0.25, 0.35, 0.6), "uv1_scale": Vector3(3, 3, 3)})
-	for sx in [-1.0, 1.0]:
-		var hp := Vector3(sx * 0.155, 0.012, -0.09)
-		# pugno chiuso sul volante: dorso della mano, nocche, pollice
-		var dd := Vector3(hp.x, 0, hp.z).normalized()
+	wheel_pivot.add_child(wheel)
+	var leather := Forme.mat("pelle_volante", "pelle_volante", {"uv1_scale": Vector3(3, 1, 1)})
+	var rim_prof := PackedVector2Array()
+	for k in 17:
+		var a := -PI * 0.5 + TAU * float(k) / 16.0
+		rim_prof.append(Vector2(0.18 + cos(a) * 0.017, sin(a) * 0.02))
+	Forme.mi(wheel, Forme.lathe("corona_volante", rim_prof, 64, 0.05), leather)
+	Forme.mi(wheel, Forme.rbox(0.15, 0.05, 0.12, 0.03, 5), col_m, Vector3(0, 0.02, 0.0))
+	Forme.mi(wheel, Forme.cyl(0.012, 0.012, 0.004, 20), Forme.mat("stemma_volante", "", {"albedo_color": Color(0.45, 0.06, 0.05), "roughness": 0.35, "metallic": 0.2}), Vector3(0, 0.046, 0.0), Vector3.ZERO, Vector3.ONE, false)
+	for a in [90.0, 270.0, 180.0]:
+		var ar := deg_to_rad(a)
+		Forme.mi(wheel, Forme.rbox(0.035, 0.016, 0.12, 0.007), col_m, Vector3(sin(ar) * 0.11, 0.008, cos(ar) * 0.11), Vector3(0, a, 0))
+	# mani vere (le stesse dei personaggi) chiuse a pugno sulla corona, alle dieci e dieci
+	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
+	var sleeve := Forme.mat("felpa_patente", "velluto", {"albedo_color": Color(0.22, 0.3, 0.5), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "normal_scale": 0.5})
+	var rib := Forme.mat("felpa_polsino_patente", "velluto", {"albedo_color": Color(0.3, 0.4, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(20, 20, 20)})
+	hands = []
+	arms = []
+	for side in [-1.0, 1.0]:
+		var ang: float = deg_to_rad(60.0) * side           # dalle "dieci" alle "due"
+		var gp := Vector3(sin(ang) * 0.18, 0.0, -cos(ang) * 0.18)
+		var rr := Vector3(gp.x, 0, gp.z).normalized()
+		var nn := Vector3.UP
+		var yy := (rr * 0.55 - nn * 0.3).normalized()
+		var zz := -nn
+		zz = (zz - yy * zz.dot(yy)).normalized()
+		var xx := yy.cross(zz)
+		var hb := Basis(xx, yy, zz)
 		var hand := Node3D.new()
-		hand.basis = Basis(Vector3(-dd.z, 0, dd.x), Vector3.UP, -dd)
-		hand.position = hp
+		var mi := MeshInstance3D.new()
+		mi.mesh = Ragazza._mesh(GD.MANO_PRESA, side < 0.0)
+		mi.material_override = skin
+		hand.add_child(mi)
+		hand.transform = Transform3D(hb.scaled(Vector3.ONE * 1.12), gp - hb * (Ragazza.GRIP * 1.12))
 		wheel.add_child(hand)
-		Forme.mi(hand, Forme.sphere(1.0, 16), skin, Vector3(0, 0.024, 0.012), Vector3.ZERO, Vector3(0.048, 0.022, 0.042))
-		for k in 4:
-			var fxk: float = -0.03 + float(k) * 0.02
-			Forme.mi(hand, Forme.sphere(1.0, 10), skin, Vector3(fxk, 0.014, -0.022), Vector3.ZERO, Vector3(0.012, 0.014, 0.016))
-			Forme.mi(hand, Forme.sphere(1.0, 10), skin, Vector3(fxk, -0.012, -0.03), Vector3.ZERO, Vector3(0.011, 0.012, 0.014))
-		Forme.mi(hand, Forme.capsule(0.012, 0.06), skin, Vector3(sx * -0.012, 0.02, 0.04), Vector3(0, 0, 90), Vector3.ONE)
-		var arm := Forme.mi(wheel, Forme.capsule(0.045, 0.5), sleeve, hp + Vector3(sx * 0.08, -0.12, 0.22), Vector3(-60, 0, sx * 20.0))
-		arm.scale = Vector3(1, 1, 1)
-	# l'esaminatore, sul sedile del passeggero
-	var ex := Node3D.new()
-	ex.position = Vector3(0.42, 0.55, 0.12)
-	car.add_child(ex)
-	var suit := Forme.mat("giacca_esaminatore", "velluto", {"albedo_color": Color(0.3, 0.27, 0.22)})
-	var shirt := Forme.mat("camicia_persona", "camicia", {})
-	Forme.mi(ex, Forme.capsule(0.22, 0.75), suit, Vector3(0, 0.45, 0), Vector3.ZERO, Vector3(1.1, 1, 0.8))
-	Forme.mi(ex, Forme.box(0.12, 0.25, 0.02), shirt, Vector3(0, 0.62, -0.17))
+		hands.append(hand)
+		var fa := Forme.mi(dash_root, Forme.capsule(0.034, 0.36), sleeve)
+		var cf := Forme.mi(dash_root, Forme.cyl(0.031, 0.033, 0.04, 20), rib)
+		arms.append([fa, cf, Vector3(float(side) * 0.3 - 0.36, 0.72, 0.3)])
+	for n in [wheel, dash_root]:
+		_no_shadow_tree(n)
+	# l'esaminatore, sul sedile del passeggero: un personaggio vero (calvo, baffi, occhiali, giacca di velluto)
+	examiner = Ragazza.new()
+	examiner.variant = "figlio"
+	examiner.look = {"capelli": Color(0.42, 0.42, 0.44), "maglia": Color(0.36, 0.28, 0.2), "pelle": Color(0.84, 0.68, 0.6),
+		"calvo": true, "baffi": true, "occhiali": Color(0.08, 0.07, 0.06), "cravatta": Color(0.45, 0.08, 0.1), "sudore": false}
+	examiner.position = Vector3(0.38, 0.06, 0.36)
+	examiner.rotation_degrees = Vector3(0, 180, 0)
+	examiner.scale = Vector3.ONE * 0.97
+	car.add_child(examiner)
 	examiner_head = Node3D.new()
-	examiner_head.position = Vector3(0, 0.98, 0)
-	ex.add_child(examiner_head)
-	Forme.mi(examiner_head, Forme.sphere(1.0, 18), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.1, 0.12, 0.11))
-	var grey := Forme.mat("capelli_grigi", "capelli", {"albedo_color": Color(0.7, 0.7, 0.72)})
-	Forme.mi(examiner_head, Forme.sphere(1.0, 16), grey, Vector3(0, -0.01, 0.03), Vector3.ZERO, Vector3(0.105, 0.09, 0.1))
-	Forme.mi(examiner_head, Forme.sphere(0.03, 10), skin, Vector3(0, -0.01, -0.11))
-	var tash := Forme.mat("baffi_esaminatore", "capelli", {"albedo_color": Color(0.55, 0.55, 0.57)})
-	Forme.mi(examiner_head, Forme.sphere(1.0, 10), tash, Vector3(0, -0.05, -0.1), Vector3.ZERO, Vector3(0.05, 0.015, 0.02))
-	var gl := Forme.mat("occhiali", "", {"albedo_color": Color(0.05, 0.05, 0.05), "metallic": 0.5})
-	for sx in [-1.0, 1.0]:
-		var tor := TorusMesh.new()
-		tor.inner_radius = 0.022
-		tor.outer_radius = 0.03
-		Forme.mi(examiner_head, tor, gl, Vector3(sx * 0.04, 0.02, -0.1), Vector3(90, 0, 0))
 	examiner_arm = Node3D.new()
-	examiner_arm.position = Vector3(-0.12, 0.62, -0.1)
-	ex.add_child(examiner_arm)
-	Forme.mi(examiner_arm, Forme.capsule(0.05, 0.4), suit, Vector3(0, -0.1, -0.12), Vector3(-70, 0, 0))
+	car.add_child(examiner_head)
+	car.add_child(examiner_arm)
 	var clip := Forme.mat("cartellina_esame", "cartellina", {})
-	Forme.mi(examiner_arm, Forme.box(0.24, 0.01, 0.32), clip, Vector3(-0.05, -0.12, -0.3), Vector3(-15, 0, 0))
-	var pen := Forme.mat("penna_rossa", "", {"albedo_color": Color(0.85, 0.1, 0.1), "roughness": 0.3})
-	Forme.mi(examiner_arm, Forme.cyl(0.006, 0.006, 0.13, 8), pen, Vector3(0.04, -0.08, -0.3), Vector3(0, 0, 70))
+	clipboard = Forme.mi(car, Forme.rbox(0.24, 0.012, 0.32, 0.006), clip, Vector3(0.36, 0.78, -0.02), Vector3(-35, 10, 0))
 	# camera del guidatore
-	cam = make_camera(68.0, 160.0)
+	cam = make_camera(70.0, 160.0)
 	cam.position = DRIVER
 	cam.rotation_degrees = Vector3(-4, 0, 0)
 	car.add_child(cam)
 	var inside := OmniLight3D.new()
-	inside.position = Vector3(0, 1.5, 0)
-	Forme.put(inside, {"light_color": Color(1, 0.95, 0.9), "light_energy": 0.4, "omni_range": 2.0, "shadow_enabled": false})
+	inside.position = Vector3(0, 1.35, 0.1)
+	Forme.put(inside, {"light_color": Color(1, 0.95, 0.9), "light_energy": 0.9, "omni_range": 2.6, "shadow_enabled": false})
 	car.add_child(inside)
+
+
+func _no_shadow_tree(n: Node) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in n.get_children():
+		_no_shadow_tree(ch)
+
+
+func _between(n: Node3D, a: Vector3, b: Vector3) -> void:
+	var yv := b - a
+	var ln := yv.length()
+	yv = yv.normalized()
+	var ref := Vector3.BACK if absf(yv.dot(Vector3.BACK)) < 0.95 else Vector3.RIGHT
+	var xv := yv.cross(ref).normalized()
+	var zv := xv.cross(yv)
+	n.transform = Transform3D(Basis(xv, yv, zv), (a + b) * 0.5)
+	if n.has_meta("len"):
+		pass
+
+
+func _update_arms() -> void:
+	# avambracci dal gomito (fermo) al polso (che gira col volante)
+	for k in hands.size():
+		var hand: Node3D = hands[k]
+		var wr := dash_root.to_local(hand.global_transform * Vector3(0, -0.01, -0.005))
+		var fdir := dash_root.global_transform.basis.inverse() * (hand.global_transform.basis * Vector3.UP).normalized()
+		var arm: Array = arms[k]
+		var el: Vector3 = arm[2]
+		var fa: MeshInstance3D = arm[0]
+		var cf: MeshInstance3D = arm[1]
+		_between(fa, el, wr - fdir * 0.04)
+		fa.scale = Vector3(1, (el.distance_to(wr) - 0.02) / 0.36, 1)
+		_between(cf, wr - fdir * 0.06, wr - fdir * 0.02)
 
 
 # ------------------------------------------------------------ ostacoli
@@ -400,30 +476,11 @@ func _spawn() -> void:
 
 
 func _parked_car(n: Node3D, p: Vector3, col: Color, hazard: bool) -> void:
-	var paint := Forme.mat("auto_%s" % col.to_html(), "", {"albedo_color": col, "metallic": 0.6, "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 1.0})
-	var glass := Forme.mat("vetro_scuro", "", {})
-	var tyre := Forme.mat("gomma", "", {"albedo_color": Color(0.05, 0.05, 0.05), "roughness": 0.8})
-	var c := Node3D.new()
+	var plates := ["AB 123 CD", "FG 404 ZZ", "MA 333 MA", "EH 000 BO", "NA 777 GG"]
+	var c := Auto3D.build(n, col, {"targa": plates[rng.randi() % plates.size()], "frecce": hazard})
 	c.position = p
-	n.add_child(c)
-	Forme.mi(c, Forme.box(1.8, 0.7, 4.3), paint, Vector3(0, 0.6, 0))
-	Forme.mi(c, Forme.box(1.6, 0.55, 2.2), glass, Vector3(0, 1.2, 0.2))
-	Forme.mi(c, Forme.box(1.62, 0.08, 2.0), paint, Vector3(0, 1.5, 0.2))
-	for sx in [-0.85, 0.85]:
-		for sz in [-1.35, 1.35]:
-			Forme.mi(c, Forme.cyl(0.32, 0.32, 0.22, 16), tyre, Vector3(sx, 0.32, sz), Vector3(0, 0, 90))
-	var lm := StandardMaterial3D.new()
-	lm.albedo_color = Color(1.0, 0.6, 0.1)
-	lm.emission_enabled = true
-	lm.emission = Color(1.0, 0.55, 0.1)
-	lm.emission_energy_multiplier = 3.0 if hazard else 0.0
-	for sx in [-0.7, 0.7]:
-		Forme.mi(c, Forme.box(0.3, 0.12, 0.04), lm, Vector3(sx, 0.75, 2.16), Vector3.ZERO, Vector3.ONE, false)
-	var head := Forme.mat("fari", "", {"albedo_color": Color(1, 1, 0.9), "emission_enabled": true, "emission": Color(1, 1, 0.85), "emission_energy_multiplier": 2.0})
-	for sx in [-0.65, 0.65]:
-		Forme.mi(c, Forme.box(0.35, 0.14, 0.04), head, Vector3(sx, 0.72, -2.16), Vector3.ZERO, Vector3.ONE, false)
 	if hazard:
-		c.set_meta("hazard", lm)
+		c.set_meta("hazard", c.get_meta("blinkers"))
 		var l := Label3D.new()
 		Forme.put(l, {"text": "TORNO SUBITO\n(UN CAFFE')", "font_size": 30, "pixel_size": 0.004, "modulate": Color(1, 1, 1), "outline_size": 10, "billboard": BaseMaterial3D.BILLBOARD_ENABLED})
 		l.position = Vector3(0, 2.3, 0)
@@ -448,6 +505,7 @@ func _error(txt: String, line: String) -> void:
 	dash.flash = 1.0
 	bump = 1.0
 	examiner_arm.rotation.x = -0.4
+	look_ex = 1.8
 	Forme.sfx(self, "errore_esame.wav", -2.0)
 	hud.notice("ERRORE: " + txt)
 	hud.say("Esaminatore", line, Color(0.8, 0.9, 1.0))
@@ -561,6 +619,7 @@ func _after_hud() -> void:
 func _on_start() -> void:
 	speed = 4.0
 	hud.say("Esaminatore", "Prego, parta. E che Dio ce la mandi buona.", Color(0.8, 0.9, 1.0))
+	look_ex = 1.8
 
 
 func _on_mom_bad(_timeout: bool) -> void:
@@ -622,10 +681,25 @@ func _animate(delta: float) -> void:
 	if engine != null:
 		engine.pitch_scale = 0.7 + speed / 14.0
 	wheel.rotation.y = -steer * 1.2
+	_update_arms()
+	if needles.size() == 2:
+		# tachimetro: 0-180 km/h su 270 gradi; contagiri che sale con la marcia
+		var kmh := speed * 3.6
+		(needles[0] as Node3D).rotation.y = deg_to_rad(135.0 - kmh / 180.0 * 270.0)
+		var rpm := 0.9 + fmod(kmh, 30.0) / 30.0 * 3.0 + (0.4 if speed > 0.5 else 0.0)
+		(needles[1] as Node3D).rotation.y = deg_to_rad(135.0 - rpm / 8.0 * 270.0)
 	dice.rotation.z = sin(t * 2.0) * 0.1 - steer * 0.3
 	dice.rotation.x = clampf(-speed * 0.01, -0.3, 0.3)
 	examiner_arm.rotation.x = lerpf(examiner_arm.rotation.x, 0.0, minf(1.0, delta * 2.0))
-	examiner_head.rotation.y = sin(t * 0.5) * 0.25 + (0.6 if errors > 0 and err_cool > 0.5 else 0.0)
-	cam.rotation = Vector3(deg_to_rad(-4.0) + sin(t * 30.0) * bump * 0.01, -steer * 0.06, -steer * 0.015)
+	if examiner != null and cam != null:
+		# guarda la strada, ma quando sbagli si gira verso di te
+		var at_me := errors > 0 and err_cool > 0.3 or fmod(t, 9.0) < 1.6
+		examiner.look_target = cam.global_position if at_me else car.to_global(Vector3(0.38 + sin(t * 0.4) * 0.6, 1.1, -8.0))
+		examiner.set_mode("offesa" if err_cool > 0.4 else "ascolta")
+		examiner.talking = hud != null and hud.has_method("is_saying") and hud.is_saying()
+	look_ex = maxf(0.0, look_ex - delta)
+	var yaw := lerpf(0.0, -0.75, smoothstep(0.0, 0.5, minf(look_ex, 1.8 - look_ex + 0.5)) if look_ex > 0.0 else 0.0)
+	cam_yaw = lerpf(cam_yaw, yaw, minf(1.0, delta * 5.0))
+	cam.rotation = Vector3(deg_to_rad(-5.0) + sin(t * 30.0) * bump * 0.01, -steer * 0.06 + cam_yaw, -steer * 0.015)
 	if state == S.INTRO:
 		car.position = Vector3(cx, 0, -dist)

@@ -6,6 +6,9 @@ extends "res://livello_base.gd"
 #   A   PARADISO      D   INFERNO      I / O / P   rispondi alla mamma
 # Sbagli o fai aspettare troppo: sale l'IRA DI DIO. Piena = game over.
 
+const Ragazza := preload("res://ragazza.gd")
+const GD := preload("res://giulia_dati.gd")
+
 const SINS_START := [
 	"Mette l'ananas sulla pizza",
 	"Risponde a tutti nelle mail",
@@ -165,7 +168,7 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.45, "tonemap_exposure": 0.72, "glow_intensity": 0.6, "glow_bloom": 0.05, "glow_hdr_threshold": 1.3,
+	make_env({"ambient_light_energy": 0.45, "tonemap_exposure": 0.6, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
 		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.006, "fog_sky_affect": 0.4}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
 		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})
@@ -244,107 +247,201 @@ void vertex() {
 
 
 func _build_counter() -> void:
-	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.86, 0.85, 0.84), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
+	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.78, 0.77, 0.76), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
+	var marble_d := Forme.mat("marmo_scuro_sportello", "marmo", {"albedo_color": Color(0.45, 0.5, 0.6), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "roughness": 0.1, "clearcoat_enabled": true})
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
-	var glass := Forme.mat("vetro_sportello", "", {"albedo_color": Color(0.9, 0.95, 1.0, 0.12), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.05})
+	var glass := Forme.mat("vetro_sportello", "", {"albedo_color": Color(0.9, 0.95, 1.0, 0.1), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.03, "metallic": 0.3})
 	var paper := Forme.mat("carta", "", {"albedo_color": Color(0.98, 0.96, 0.9), "roughness": 0.9})
-	# bancone
-	Forme.mi(self, Forme.box(3.6, 1.0, 0.7), marble, Vector3(0, 0.5, 0))
-	Forme.mi(self, Forme.box(3.7, 0.06, 0.8), marble, Vector3(0, 1.03, 0))
-	Forme.mi(self, Forme.box(3.7, 0.03, 0.03), gold, Vector3(0, 1.065, -0.4))
-	# vetro con il buco per parlare
-	Forme.mi(self, Forme.box(3.6, 1.2, 0.02), glass, Vector3(0, 1.75, -0.32), Vector3.ZERO, Vector3.ONE, false)
+	# bancone di marmo con i pannelli, lo zoccolo scuro e i bordi dorati
+	Forme.mi(self, Forme.rbox(3.6, 0.9, 0.7, 0.03), marble, Vector3(0, 0.5, 0))
+	Forme.mi(self, Forme.rbox(3.64, 0.12, 0.74, 0.03), marble_d, Vector3(0, 0.06, 0))
+	Forme.mi(self, Forme.rbox(3.76, 0.07, 0.84, 0.03), marble, Vector3(0, 1.0, 0.02))
+	Forme.mi(self, Forme.rbox(3.78, 0.02, 0.02, 0.008), gold, Vector3(0, 1.0, 0.44))
+	for k in 4:
+		var px := -1.35 + float(k) * 0.9
+		Forme.mi(self, Forme.rbox(0.7, 0.55, 0.02, 0.01), marble_d, Vector3(px, 0.52, -0.355))
+		Forme.mi(self, Forme.rbox(0.74, 0.59, 0.01, 0.005), gold, Vector3(px, 0.52, -0.348))
+	# vetro con la cornice dorata e il foro per parlare
+	Forme.mi(self, Forme.box(3.6, 1.2, 0.02), glass, Vector3(0, 1.65, -0.32), Vector3.ZERO, Vector3.ONE, false)
+	var hole := TorusMesh.new()
+	hole.inner_radius = 0.09
+	hole.outer_radius = 0.11
+	Forme.mi(self, hole, gold, Vector3(0, 1.22, -0.31), Vector3(90, 0, 0), Vector3(1, 0.4, 1), false)
+	var col := Forme.pts([[0.0, 0.0], [0.09, 0.0], [0.09, 0.04], [0.06, 0.08], [0.05, 1.12], [0.07, 1.18], [0.09, 1.25], [0.0, 1.25]])
 	for sx in [-1.8, 1.8]:
-		Forme.mi(self, Forme.box(0.08, 1.3, 0.08), gold, Vector3(sx, 1.7, -0.32))
-	Forme.mi(self, Forme.box(3.7, 0.1, 0.1), gold, Vector3(0, 2.38, -0.32))
-	# cartelli
-	var sign_m := Forme.mat("cartello_sportello", "", {"albedo_color": Color(0.1, 0.2, 0.45), "roughness": 0.4})
-	Forme.mi(self, Forme.box(2.4, 0.42, 0.04), sign_m, Vector3(0, 2.7, -0.32))
+		Forme.mi(self, Forme.lathe("colonnina_sportello", col, 20, 0.0, 0.006, 10), gold, Vector3(sx, 1.03, -0.32))
+	Forme.mi(self, Forme.rbox(3.8, 0.1, 0.14, 0.03), gold, Vector3(0, 2.3, -0.32))
+	# cartello dello sportello con la cornice
+	var sign_m := Forme.mat("cartello_sportello", "", {"albedo_color": Color(0.1, 0.2, 0.45), "roughness": 0.3, "clearcoat_enabled": true})
+	Forme.mi(self, Forme.rbox(2.5, 0.5, 0.04, 0.02), gold, Vector3(0, 2.7, -0.33))
+	Forme.mi(self, Forme.rbox(2.4, 0.42, 0.04, 0.015), sign_m, Vector3(0, 2.7, -0.31))
+	for sx in [-1.0, 1.0]:
+		Forme.mi(self, Forme.tube("", [Vector3(sx * 1.1, 2.95, -0.32), Vector3(sx * 1.1, 3.6, -0.32)], 0.008, 4), gold)
 	var l := Label3D.new()
-	Forme.put(l, {"text": "SPORTELLO ANIME  ·  ORARIO 12:00 - 12:15", "font_size": 40, "pixel_size": 0.0035, "modulate": Color(1, 1, 1), "outline_size": 0, "shaded": false})
-	l.position = Vector3(0, 2.72, -0.29)
+	Forme.put(l, {"text": "SPORTELLO ANIME  ·  ORARIO 12:00 - 12:15", "font_size": 40, "pixel_size": 0.0035, "modulate": Color(1, 0.95, 0.8), "outline_size": 0, "shaded": false})
+	l.position = Vector3(0, 2.72, -0.285)
 	add_child(l)
 	var l2 := Label3D.new()
 	Forme.put(l2, {"text": "CHIUSO PER PAUSA PRANZO ETERNA\nIL MARTEDI' E IL GIOVEDI'", "font_size": 26, "pixel_size": 0.003, "modulate": Color(0.85, 0.2, 0.15), "outline_size": 0, "shaded": true})
 	l2.position = Vector3(1.25, 1.35, -0.3)
 	l2.rotation_degrees = Vector3(0, 0, 4)
 	add_child(l2)
-	Forme.mi(self, Forme.box(0.95, 0.3, 0.01), paper, Vector3(1.25, 1.35, -0.31), Vector3(0, 0, 4))
+	Forme.mi(self, Forme.box(0.95, 0.3, 0.004), paper, Vector3(1.25, 1.35, -0.307), Vector3(0, 0, 4))
+	Forme.mi(self, Forme.box(0.12, 0.04, 0.003), Forme.mat("scotch", "", {"albedo_color": Color(1, 1, 0.9, 0.5), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA}), Vector3(0.8, 1.49, -0.304), Vector3(0, 0, 30))
 	# display del numero servito
-	var disp := Forme.mat("display_nero", "", {"albedo_color": Color(0.02, 0.02, 0.02)})
-	Forme.mi(self, Forme.box(0.9, 0.36, 0.06), disp, Vector3(-1.2, 2.7, -0.3))
+	var disp := Forme.mat("display_nero", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.2})
+	Forme.mi(self, Forme.rbox(0.95, 0.4, 0.08, 0.03), Forme.mat("plastica_display", "plastica_auto", {"albedo_color": Color(0.85, 0.85, 0.87)}), Vector3(-1.2, 2.7, -0.33))
+	Forme.mi(self, Forme.rbox(0.85, 0.3, 0.02, 0.01), disp, Vector3(-1.2, 2.7, -0.285))
 	display = Label3D.new()
 	Forme.put(display, {"text": "00001", "font_size": 64, "pixel_size": 0.0035, "modulate": Color(1, 0.3, 0.2), "outline_size": 0, "shaded": false})
-	display.position = Vector3(-1.2, 2.7, -0.26)
+	display.position = Vector3(-1.2, 2.7, -0.27)
 	add_child(display)
 	var l3 := Label3D.new()
 	Forme.put(l3, {"text": "ATTESA STIMATA: ETERNITA'", "font_size": 20, "pixel_size": 0.003, "modulate": Color(0.3, 0.3, 0.35), "outline_size": 0})
-	l3.position = Vector3(-1.2, 2.45, -0.3)
+	l3.position = Vector3(-1.2, 2.42, -0.3)
 	add_child(l3)
-	# sul bancone: timbri, pila di pratiche, una tazza "SANTO SUBITO", campanello
+	# sul bancone: pila di pratiche, tazza, campanello, lampada da sportello, portapenne
 	for k in 8:
-		Forme.mi(self, Forme.box(0.24, 0.006, 0.32), paper, Vector3(-1.1, 1.066 + k * 0.007, 0.15), Vector3(0, k * 3.0, 0))
-	var mug := Forme.mat("tazza", "", {"albedo_color": Color(0.95, 0.95, 0.93), "roughness": 0.2})
-	var prof := Forme.pts([[0.0, 0.0], [0.04, 0.0], [0.042, 0.004], [0.042, 0.1], [0.038, 0.1], [0.038, 0.01], [0.0, 0.01]])
-	Forme.mi(self, Forme.lathe("tazza_call", prof, 32), mug, Vector3(1.05, 1.06, 0.2))
+		Forme.mi(self, Forme.rbox(0.24, 0.006, 0.32, 0.002), paper, Vector3(-1.1, 1.04 + float(k) * 0.007, 0.15), Vector3(0, float(k) * 3.0, 0))
+	Forme.mi(self, Forme.rbox(0.05, 0.03, 0.34, 0.01), Forme.mat("graffetta_rossa", "", {"albedo_color": Color(0.8, 0.1, 0.1)}), Vector3(-1.0, 1.1, 0.15))
+	var mug := Forme.mat("tazza", "", {"albedo_color": Color(0.95, 0.95, 0.93), "roughness": 0.2, "clearcoat_enabled": true})
+	var prof := Forme.pts([[0.0, 0.0], [0.036, 0.0], [0.04, 0.004], [0.042, 0.02], [0.043, 0.1], [0.039, 0.1], [0.038, 0.012], [0.0, 0.012]])
+	Forme.mi(self, Forme.lathe("tazza_call", prof, 40), mug, Vector3(1.05, 1.035, 0.2))
+	Forme.mi(self, Forme.tube("manico_tazza_aldila", [Vector3(1.09, 1.115, 0.2), Vector3(1.115, 1.11, 0.2), Vector3(1.125, 1.085, 0.2), Vector3(1.115, 1.06, 0.2), Vector3(1.09, 1.055, 0.2)], 0.006, 8), mug)
 	var ml := Label3D.new()
 	Forme.put(ml, {"text": "IL MIGLIOR\nDIPENDENTE\nDELL'ETERNITA'", "font_size": 20, "pixel_size": 0.0008, "modulate": Color(0.7, 0.5, 0.1), "outline_size": 0, "shaded": true})
-	ml.position = Vector3(1.05, 1.11, 0.243)
+	ml.position = Vector3(1.05, 1.09, 0.244)
 	add_child(ml)
+	var bell := Forme.pts([[0.0, 0.0], [0.06, 0.0], [0.06, 0.01], [0.055, 0.03], [0.04, 0.055], [0.02, 0.065], [0.008, 0.07], [0.008, 0.085], [0.0, 0.09]])
+	Forme.mi(self, Forme.lathe("campanello", bell, 24), gold, Vector3(-0.62, 1.035, 0.02))
+	var stamps := Forme.mat("tampone", "", {"albedo_color": Color(0.15, 0.15, 0.2), "roughness": 0.6})
+	Forme.mi(self, Forme.rbox(0.18, 0.03, 0.12, 0.01), stamps, Vector3(0.25, 1.05, 0.28))
+	Forme.mi(self, Forme.rbox(0.16, 0.005, 0.1, 0.008), Forme.mat("inchiostro", "", {"albedo_color": Color(0.5, 0.05, 0.05), "roughness": 0.2}), Vector3(0.25, 1.066, 0.28))
+	var penp := Forme.pts([[0.0, 0.0], [0.04, 0.0], [0.04, 0.11], [0.035, 0.11], [0.035, 0.005], [0.0, 0.005]])
+	Forme.mi(self, Forme.lathe("portapenne", penp, 20), gold, Vector3(1.45, 1.035, 0.12))
+	for k in 3:
+		Forme.mi(self, Forme.cyl(0.004, 0.004, 0.16, 6), Forme.mat("piuma", "", {"albedo_color": Color(1, 1, 1), "roughness": 0.9}), Vector3(1.45 + float(k - 1) * 0.012, 1.15, 0.12), Vector3(float(k - 1) * 12.0, 0, float(k - 1) * 10.0))
 	# il braccio col timbro
 	stamp_arm = Node3D.new()
 	stamp_arm.position = Vector3(0.5, 1.2, 0.25)
 	add_child(stamp_arm)
-	var wood := Forme.mat("manico_timbro", "legno", {"albedo_color": Color(0.6, 0.4, 0.25), "roughness": 0.4})
+	var wood := Forme.mat("manico_timbro", "legno", {"albedo_color": Color(0.6, 0.4, 0.25), "roughness": 0.35, "clearcoat_enabled": true})
 	var rub := Forme.mat("gomma_timbro", "", {"albedo_color": Color(0.7, 0.1, 0.1)})
 	var skin := Forme.mat("pelle_fantasma", "", {"albedo_color": Color(0.9, 0.92, 1.0), "emission_enabled": true, "emission": Color(0.7, 0.75, 1.0), "emission_energy_multiplier": 0.25, "roughness": 0.5})
-	Forme.mi(stamp_arm, Forme.cyl(0.03, 0.035, 0.1, 12), wood, Vector3(0, 0.07, 0))
-	Forme.mi(stamp_arm, Forme.sphere(0.045, 12), wood, Vector3(0, 0.14, 0))
-	Forme.mi(stamp_arm, Forme.box(0.09, 0.025, 0.06), rub, Vector3(0, 0.0, 0))
-	Forme.mi(stamp_arm, Forme.sphere(1.0, 14), skin, Vector3(0, 0.15, 0.03), Vector3.ZERO, Vector3(0.05, 0.04, 0.06))
-	Forme.mi(stamp_arm, Forme.capsule(0.045, 0.5), Forme.mat("tunica", "lino", {"albedo_color": Color(0.97, 0.96, 0.93)}), Vector3(0.08, 0.1, 0.25), Vector3(-70, 0, -15))
+	var hp := Forme.pts([[0.0, 0.0], [0.05, 0.0], [0.05, 0.02], [0.02, 0.04], [0.016, 0.09], [0.035, 0.12], [0.04, 0.15], [0.02, 0.18], [0.0, 0.185]])
+	Forme.mi(stamp_arm, Forme.lathe("manico_timbro", hp, 20), wood, Vector3(0, 0.015, 0))
+	Forme.mi(stamp_arm, Forme.rbox(0.1, 0.025, 0.07, 0.006), rub, Vector3(0, 0.0, 0))
+	var hand := MeshInstance3D.new()
+	hand.mesh = Ragazza._mesh(GD.MANO_PRESA, false)
+	hand.material_override = skin
+	var hb := Node3D.new()
+	hb.add_child(hand)
+	hb.transform = Transform3D(Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)).rotated(Vector3.UP, 0.3), Vector3(0, 0.11, 0) - Ragazza.GRIP.rotated(Vector3.UP, 0.3))
+	stamp_arm.add_child(hb)
+	Forme.mi(stamp_arm, Forme.capsule(0.05, 0.5), Forme.mat("tunica", "lino", {"albedo_color": Color(0.97, 0.96, 0.93)}), Vector3(0.12, 0.12, 0.25), Vector3(-70, 0, -15))
 
 
 func _build_gates() -> void:
 	var gold := Forme.mat("oro_chiesa", "", {})
-	# paradiso: cancello dorato a sinistra, in alto
+	var marble := Forme.mat("marmo", "marmo", {})
+	# paradiso: cancello dorato a sinistra, in alto, su una nuvola, con le colonne e i ricci
 	var g := Node3D.new()
 	g.position = Vector3(-6.5, 2.0, -9)
 	g.rotation_degrees = Vector3(0, 30, 0)
 	add_child(g)
+	var bar := Forme.pts([[0.0, 0.0], [0.05, 0.0], [0.035, 0.08], [0.03, 2.9], [0.05, 2.95], [0.03, 3.0], [0.06, 3.1], [0.0, 3.25]])
 	for k in 9:
-		Forme.mi(g, Forme.cyl(0.04, 0.04, 3.4, 8), gold, Vector3(-1.2 + k * 0.3, 1.7, 0))
+		var hgt := 1.0 + 0.25 * cos((float(k) - 4.0) / 4.0 * PI * 0.5)
+		Forme.mi(g, Forme.lathe("sbarra_paradiso", bar, 10), gold, Vector3(-1.2 + float(k) * 0.3, 0, 0), Vector3.ZERO, Vector3(1, hgt, 1))
+	for y in [0.4, 2.2]:
+		Forme.mi(g, Forme.rbox(2.6, 0.06, 0.06, 0.02), gold, Vector3(0, y, 0))
+	# ricci tra le sbarre
+	for k in 8:
+		var cx := -1.05 + float(k) * 0.3
+		var pts := []
+		for i in 13:
+			var a := float(i) / 12.0 * TAU * 0.9
+			var rr := 0.12 * (1.0 - float(i) / 16.0)
+			pts.append(Vector3(cos(a) * rr * (1.0 if k % 2 == 0 else -1.0), 1.3 + sin(a) * rr, 0))
+		Forme.mi(g, Forme.tube("ricciolo_%d" % (k % 2), pts, 0.012, 5), gold, Vector3(cx, 0, 0))
+	var pil := Forme.pts([[0.0, 0.0], [0.32, 0.0], [0.32, 0.18], [0.26, 0.26], [0.22, 3.4], [0.3, 3.5], [0.34, 3.65], [0.0, 3.65]])
+	for sx in [-1.55, 1.55]:
+		Forme.mi(g, Forme.lathe("pilastro_paradiso", pil, 24, 0.0, 0.02, 12), marble, Vector3(sx, -0.1, 0))
+		Forme.mi(g, Forme.sphere(0.22, 16), gold, Vector3(sx, 3.8, 0))
 	var arch := TorusMesh.new()
 	arch.inner_radius = 1.25
 	arch.outer_radius = 1.4
-	Forme.mi(g, arch, gold, Vector3(0, 3.4, 0), Vector3(90, 0, 0), Vector3(1, 1, 0.8))
+	arch.rings = 48
+	Forme.mi(g, arch, gold, Vector3(0, 3.3, 0), Vector3(90, 0, 0), Vector3(1, 1, 0.8))
 	var lp := Label3D.new()
 	Forme.put(lp, {"text": "PARADISO", "font_size": 64, "pixel_size": 0.008, "modulate": Color(1, 0.85, 0.35), "outline_size": 10, "outline_modulate": Color(0.5, 0.3, 0.05)})
 	lp.position = Vector3(0, 4.5, 0)
 	g.add_child(lp)
+	var puff := Forme.mat("nuvola", "", {})
+	var r := RandomNumberGenerator.new()
+	r.seed = 12
+	for k in 9:
+		Forme.mi(g, Forme.sphere(1.0, 16), puff, Vector3(r.randf_range(-2.4, 2.4), r.randf_range(-0.6, -0.2), r.randf_range(-0.6, 0.8)), Vector3.ZERO, Vector3.ONE * r.randf_range(0.6, 1.1), false)
+	# raggi di luce dietro il cancello
+	var ray := Forme.mat("raggio_paradiso", "", {"albedo_color": Color(1, 0.92, 0.6, 0.08), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD})
+	for k in 7:
+		Forme.mi(g, Forme.quad(0.5, 9.0), ray, Vector3(0, 2.0, -0.6), Vector3(0, 0, -45.0 + float(k) * 15.0), Vector3.ONE, false)
 	gate_l = OmniLight3D.new()
 	gate_l.position = Vector3(0, 2.0, 0.5)
 	Forme.put(gate_l, {"light_color": Color(1.0, 0.85, 0.5), "light_energy": 3.0, "omni_range": 8.0, "shadow_enabled": false})
 	g.add_child(gate_l)
-	# inferno: botola rossa a destra, con le fiamme
+	# inferno: portale di roccia con le pietre e il magma, a destra
 	var h := Node3D.new()
 	h.position = Vector3(6.0, 0.0, -8)
 	h.rotation_degrees = Vector3(0, -30, 0)
 	add_child(h)
-	var stone := Forme.mat("pietra_inferno", "mattoni", {"albedo_color": Color(0.35, 0.18, 0.15), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8)})
+	var stone := Forme.mat("pietra_inferno", "roccia", {"albedo_color": Color(0.8, 0.45, 0.36), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8)})
+	for k in 7:
+		var y := 0.28 + float(k) * 0.5
+		for sx in [-1.0, 1.0]:
+			Forme.mi(h, Forme.rbox(0.6 + float(k % 2) * 0.12, 0.48, 0.62, 0.08), stone, Vector3(sx * (1.42 + float((k + int(sx)) % 3) * 0.04), y, 0), Vector3(0, float(k) * 7.0, sx * 2.0))
+	for k in 7:
+		var a := PI * float(k) / 6.0
+		Forme.mi(h, Forme.rbox(0.55, 0.5, 0.64, 0.08), stone, Vector3(cos(a) * 1.42, 3.55 + sin(a) * 0.7, 0), Vector3(0, 0, rad_to_deg(a) - 90.0))
+	# corna sopra il portale
 	for sx in [-1.0, 1.0]:
-		Forme.mi(h, Forme.box(0.5, 3.6, 0.5), stone, Vector3(sx * 1.4, 1.8, 0))
-	Forme.mi(h, Forme.box(3.3, 0.5, 0.5), stone, Vector3(0, 3.6, 0))
-	var lava := Forme.mat("lava_porta", "", {"albedo_color": Color(1, 0.3, 0.05), "emission_enabled": true, "emission": Color(1.0, 0.3, 0.05), "emission_energy_multiplier": 2.5})
-	Forme.mi(h, Forme.box(2.3, 3.3, 0.1), lava, Vector3(0, 1.65, -0.1))
+		Forme.mi(h, Forme.tube("corno_inferno_%d" % int(sx), [Vector3(sx * 0.9, 4.1, 0), Vector3(sx * 1.4, 4.6, 0.1), Vector3(sx * 1.5, 5.2, 0.2), Vector3(sx * 1.3, 5.5, 0.25)], 0.11, 10), Forme.mat("osso", "", {"albedo_color": Color(0.9, 0.85, 0.72), "roughness": 0.5}))
+	var lava_sh := Shader.new()
+	lava_sh.code = """
+shader_type spatial;
+render_mode unshaded;
+void fragment() {
+	vec2 uv = UV * vec2(3.0, 4.0);
+	float n = sin(uv.x * 5.0 + TIME * 1.3) * sin(uv.y * 4.0 - TIME * 2.1) + sin((uv.x + uv.y) * 7.0 + TIME * 0.7) * 0.5;
+	float v = smoothstep(-0.4, 1.2, n) * (1.2 - UV.y * 0.6);
+	ALBEDO = mix(vec3(0.35, 0.03, 0.0), vec3(1.0, 0.75, 0.2), v) * 2.4;
+}
+"""
+	var lava := ShaderMaterial.new()
+	lava.shader = lava_sh
+	var lq := QuadMesh.new()
+	lq.size = Vector2(2.3, 3.6)
+	Forme.mi(h, lq, lava, Vector3(0, 1.85, -0.12), Vector3.ZERO, Vector3.ONE, false)
 	var lh := Label3D.new()
 	Forme.put(lh, {"text": "INFERNO\n(WI-FI GRATIS MA NON FUNZIONA)", "font_size": 48, "pixel_size": 0.007, "modulate": Color(1, 0.35, 0.2), "outline_size": 10, "outline_modulate": Color(0.2, 0.02, 0.0)})
-	lh.position = Vector3(0, 4.5, 0)
+	lh.position = Vector3(0, 5.8, 0)
 	h.add_child(lh)
 	fire = OmniLight3D.new()
 	fire.position = Vector3(0, 1.6, 0.8)
 	Forme.put(fire, {"light_color": Color(1.0, 0.35, 0.1), "light_energy": 3.0, "omni_range": 8.0, "shadow_enabled": false})
 	h.add_child(fire)
+	# la coda: colonnine dorate con il cordone di velluto
+	var vel := Forme.mat("cordone_velluto", "velluto", {"albedo_color": Color(0.7, 0.1, 0.15), "uv1_triplanar": true})
+	var post := Forme.pts([[0.0, 0.0], [0.16, 0.0], [0.16, 0.03], [0.04, 0.06], [0.03, 0.9], [0.05, 0.95], [0.04, 1.0], [0.0, 1.02]])
+	var prev := Vector3.ZERO
+	for k in 6:
+		for sx in [-0.75, 0.75]:
+			var pp := Vector3(sx + sin(float(k) * 0.9) * 0.3, 0.0, -1.6 - float(k) * 1.3)
+			Forme.mi(self, Forme.lathe("colonnina_coda", post, 16), gold, pp)
+			if k > 0:
+				prev = Vector3(sx + sin(float(k - 1) * 0.9) * 0.3, 0.0, -1.6 - float(k - 1) * 1.3)
+				var mid := (prev + pp) * 0.5 + Vector3(0, 0.78, 0)
+				Forme.mi(self, Forme.tube("", [prev + Vector3(0, 0.95, 0), mid, pp + Vector3(0, 0.95, 0)], 0.022, 6), vel)
 
 
 func _ghost(i: int) -> Node3D:

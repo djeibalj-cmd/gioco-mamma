@@ -46,6 +46,9 @@ var run_amt := 0.0
 var standing := false          # livello 5: personaggio in piedi intero (busto modellato fino alla vita)
 var fast_arms := false         # braccia senza ritardo (la corsa e' piu' veloce dello smussamento)
 var mode := "ascolta"
+# aspetto dei personaggi maschili (variante "figlio"): "capelli" Color, "maglia" Color, "pelle" Color,
+# "calvo" bool, "baffi" bool, "barba" bool, "occhiali" Color, "sudore" bool. Prima di add_child
+var look := {}
 var mode_t := 0.0
 var talking := false
 var look_target := Vector3(0.0, 1.22, 1.38)   # globale: occhi del giocatore
@@ -380,6 +383,23 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["hp"] = -0.06
 			p["hr"] = -0.09
 			p["lid"] = 0.25
+		"grembo":
+			# seduta composta (in chiesa): mani giunte in grembo, sguardo avanti
+			p["lean"] = 0.04
+			p["smile"] = 0.05
+			p["brow"] = 0.3
+			p["hr"] = 0.03 * sin(mt * 0.5)
+			p["r"] = [Vector3(-0.07, 0.66, 0.24), Vector3(0.6, -0.1, 0.8), Vector3(0.2, -1, 0), "RILASSATA"]
+			p["l"] = [Vector3(0.07, 0.66, 0.24), Vector3(-0.6, -0.1, 0.8), Vector3(-0.2, -1, 0), "RILASSATA"]
+		"piange":
+			p["lean"] = 0.16 + 0.02 * absf(sin(mt * 9.0))
+			p["smile"] = 0.0
+			p["brow"] = 0.9
+			p["lid"] = 0.55
+			p["hp"] = 0.22 + 0.03 * absf(sin(mt * 9.0))
+			p["open"] = 0.15 * absf(sin(mt * 9.0))
+			p["r"] = [Vector3(-0.04, 1.06, 0.22), Vector3(0.3, 1.0, 0.15), Vector3(0.1, -0.1, -1.0), "RILASSATA"]
+			p["l"] = [Vector3(0.07, 0.66, 0.24), Vector3(-0.6, -0.1, 0.8), Vector3(-0.2, -1, 0), "RILASSATA"]
 		"ride":
 			p["lean"] = 0.02
 			p["smile"] = 1.0
@@ -890,14 +910,16 @@ func _apply_variant(skin: Material) -> void:
 		hair_col = Color(0.2, 0.13, 0.08)        # castano chiaro, raccolto
 		top_col = Color(0.95, 0.94, 0.92)        # camicetta di seta bianca (sotto il blazer)
 		tint = Color(0.99, 0.91, 0.87)
+	hair_col = look.get("capelli", hair_col)
+	top_col = look.get("maglia", top_col)
 	var my_skin := (skin as StandardMaterial3D).duplicate() as StandardMaterial3D
 	my_skin.albedo_color = tint
 	if variant == "figlio":
 		# niente rossetto ne' trucco di Giulia (sono nei colori dei vertici): pelle uniforme
 		my_skin.vertex_color_use_as_albedo = false
-		my_skin.albedo_color = Color(0.86, 0.71, 0.63)
-	var hair := Forme.mat("capelli_" + variant, "capelli", {"albedo_color": hair_col * 4.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.9, "metallic_specular": 0.25, "rim_enabled": true, "rim": 0.3})
-	var knit := Forme.mat("maglia_" + variant + ("_piedi" if standing else ""), "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
+		my_skin.albedo_color = look.get("pelle", Color(0.86, 0.71, 0.63))
+	var hair := Forme.mat("capelli_" + variant + hair_col.to_html(false), "capelli", {"albedo_color": hair_col * 4.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.9, "metallic_specular": 0.25, "rim_enabled": true, "rim": 0.3})
+	var knit := Forme.mat("maglia_" + variant + top_col.to_html(false) + ("_piedi" if standing else ""), "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
 	var blazer: StandardMaterial3D = null
 	if variant == "selezionatrice":
 		knit = Forme.mat("camicetta_sel", "camicia", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 0.3, "rim_enabled": true, "rim": 0.2, "metallic_specular": 0.45, "roughness": 0.55})
@@ -949,20 +971,60 @@ func _apply_variant(skin: Material) -> void:
 		return
 	var hb := head_mi.mesh.get_aabb()
 	var hc := hb.get_center()
+	if look.get("velo", false):
+		# velo nero di pizzo sui capelli (funerale)
+		var veil := Forme.mat("velo_pizzo", "pile", {"albedo_color": Color(0.03, 0.03, 0.035), "uv1_scale": Vector3(6, 6, 6), "roughness": 0.7, "rim_enabled": true, "rim": 0.4})
+		Forme.mi(head, Forme.lathe("velo", Forme.pts([[0.0, 1.0], [0.55, 0.95], [0.95, 0.6], [1.08, 0.1], [1.15, -0.5], [1.25, -0.9], [1.2, -0.95], [1.05, -0.5], [0.98, 0.1], [0.88, 0.55], [0.5, 0.88], [0.0, 0.93]]), 28), veil,
+			hc + Vector3(0, hb.size.y * 0.12, -hb.size.z * 0.1), Vector3(-8, 0, 0), Vector3(hb.size.x * 0.6, hb.size.y * 0.55, hb.size.z * 0.62))
+	if look.get("cappello", false):
+		var hat := Forme.mat("cappello_feltro", "velluto", {"albedo_color": Color(0.07, 0.07, 0.08), "uv1_triplanar": true, "uv1_scale": Vector3(12, 12, 12)})
+		var hp := hc + Vector3(0, hb.size.y * 0.42, -hb.size.z * 0.06)
+		Forme.mi(head, Forme.lathe("cappello", Forme.pts([[0.0, -0.005], [0.16, -0.005], [0.165, 0.004], [0.15, 0.008], [0.1, 0.012], [0.1, 0.09], [0.06, 0.11], [0.0, 0.1]]), 32), hat, hp, Vector3(-6, 0, 0), Vector3(0.95, 1, 1.05))
+		var bandm := Forme.mat("nastro_cappello", "raso", {"albedo_color": Color(0.02, 0.02, 0.02)})
+		Forme.mi(head, Forme.cyl(0.102, 0.102, 0.025, 32), bandm, hp + Vector3(0, 0.028, 0), Vector3(-6, 0, 0), Vector3(0.95, 1, 1.05))
 	if variant == "figlio":
-		# capelli corti: un guscio spostato indietro e in alto (il viso sporge davanti e resta scoperto)
-		Forme.mi(head, Forme.sphere(1.0, 40), hair, hc + Vector3(0, hb.size.y * 0.15, -hb.size.z * 0.18), Vector3.ZERO, Vector3(hb.size.x * 0.565, hb.size.y * 0.5, hb.size.z * 0.57))
-		# ciuffo sulla fronte
-		Forme.mi(head, Forme.sphere(1.0, 20), hair, hc + Vector3(hb.size.x * 0.06, hb.size.y * 0.42, hb.size.z * 0.18), Vector3(12, 15, -8), Vector3(hb.size.x * 0.34, hb.size.y * 0.1, hb.size.z * 0.24))
+		if look.get("calvo", false):
+			# pelata con la corona di capelli dietro e sopra le orecchie
+			var crown := TorusMesh.new()
+			crown.inner_radius = 0.06
+			crown.outer_radius = 0.085
+			crown.rings = 40
+			Forme.mi(head, crown, hair, hc + Vector3(0, hb.size.y * 0.02, -hb.size.z * 0.12), Vector3(-14, 0, 0), Vector3(hb.size.x / 0.15, 0.9, hb.size.z / 0.17))
+		else:
+			# capelli corti: un guscio spostato indietro e in alto (il viso sporge davanti e resta scoperto)
+			Forme.mi(head, Forme.sphere(1.0, 40), hair, hc + Vector3(0, hb.size.y * 0.15, -hb.size.z * 0.18), Vector3.ZERO, Vector3(hb.size.x * 0.565, hb.size.y * 0.5, hb.size.z * 0.57))
+			# ciuffo sulla fronte
+			Forme.mi(head, Forme.sphere(1.0, 20), hair, hc + Vector3(hb.size.x * 0.06, hb.size.y * 0.42, hb.size.z * 0.18), Vector3(12, 15, -8), Vector3(hb.size.x * 0.34, hb.size.y * 0.1, hb.size.z * 0.24))
+		if look.get("baffi", false):
+			Forme.mi(head, Forme.sphere(1.0, 16), hair, Vector3(0, -0.031, 0.074), Vector3(8, 0, 0), Vector3(0.03, 0.009, 0.013))
+		if look.get("barba", false):
+			Forme.mi(head, Forme.sphere(1.0, 24), hair, hc + Vector3(0, -hb.size.y * 0.22, hb.size.z * 0.12), Vector3.ZERO, Vector3(hb.size.x * 0.47, hb.size.y * 0.3, hb.size.z * 0.4))
+		if look.has("occhiali"):
+			_mom_glasses(head, hb, look["occhiali"])
 		for b in brows:
 			b.scale = Vector3(1.15, 1.9, 1.2)       # sopracciglia piu' folte
-		var hood := TorusMesh.new()
-		hood.inner_radius = 0.055
-		hood.outer_radius = 0.1
-		Forme.mi(torso, hood, knit, Vector3(0, yt - 0.01, -0.03), Vector3(-12, 0, 0), Vector3(1.15, 0.8, 1.0))
+		if look.has("cravatta"):
+			# giacca con camicia bianca e cravatta
+			var shirt := Forme.mat("camicia_colletto", "camicia", {"albedo_color": Color(0.95, 0.95, 0.93)})
+			var tie := Forme.mat("cravatta_" + (look["cravatta"] as Color).to_html(false), "raso", {"albedo_color": look["cravatta"], "uv1_scale": Vector3(4, 4, 4)})
+			var fz := bb.get_center().z + r * depth * 0.93
+			var collar := TorusMesh.new()
+			collar.inner_radius = 0.045
+			collar.outer_radius = 0.062
+			Forme.mi(torso, collar, shirt, Vector3(0, yt - 0.01, -0.01), Vector3(-14, 0, 0), Vector3(1.05, 0.9, 1.0))
+			Forme.mi(torso, Forme.rbox(0.07, 0.2, 0.012, 0.005), shirt, Vector3(0, yt - 0.11, fz - 0.012), Vector3(-10, 0, 0))
+			Forme.mi(torso, Forme.rbox(0.032, 0.035, 0.016, 0.006), tie, Vector3(0, yt - 0.035, fz - 0.002), Vector3(-10, 0, 0))
+			Forme.mi(torso, Forme.rbox(0.044, 0.19, 0.008, 0.004), tie, Vector3(0, yt - 0.14, fz + 0.003), Vector3(-10, 0, 0))
+			for sx in [-1.0, 1.0]:
+				Forme.mi(torso, Forme.rbox(0.05, 0.26, 0.012, 0.005), knit, Vector3(sx * 0.05, yt - 0.13, fz + 0.006), Vector3(-10, 0, sx * -14.0))
+		else:
+			var hood := TorusMesh.new()
+			hood.inner_radius = 0.055
+			hood.outer_radius = 0.1
+			Forme.mi(torso, hood, knit, Vector3(0, yt - 0.01, -0.03), Vector3(-12, 0, 0), Vector3(1.15, 0.8, 1.0))
 		# gocce di sudore sulla fronte
 		var drop := Forme.mat("sudore", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.35), "roughness": 0.02, "metallic_specular": 1.0})
-		for i in (0 if standing else 4):
+		for i in (0 if standing or not look.get("sudore", true) else 4):
 			var x := (-0.03 + float(i) * 0.022) * hb.size.x * 6.0
 			Forme.mi(head, Forme.sphere(0.0045, 8), drop, hc + Vector3(x * 0.1, hb.size.y * 0.2 - float(i % 2) * 0.012, hb.size.z * 0.47), Vector3.ZERO, Vector3(1.0, 1.4, 0.7), false)
 	elif variant == "zia":
@@ -1016,9 +1078,9 @@ func _apply_variant(skin: Material) -> void:
 
 
 # occhiali rossi della mamma (montatura tonda, stanghette, ponte)
-func _mom_glasses(head: Node3D, hb: AABB) -> void:
+func _mom_glasses(head: Node3D, hb: AABB, fcol: Color = Color(0.6, 0.05, 0.08)) -> void:
 	# occhiali rossi con la catenella
-	var frame := Forme.mat("occhiali_mamma", "", {"albedo_color": Color(0.6, 0.05, 0.08), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
+	var frame := Forme.mat("occhiali_" + fcol.to_html(false), "", {"albedo_color": fcol, "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
 	var lens := Forme.mat("lenti_mamma", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.08), "roughness": 0.02, "metallic_specular": 1.0})
 	var ring := TorusMesh.new()
 	ring.inner_radius = 0.0175

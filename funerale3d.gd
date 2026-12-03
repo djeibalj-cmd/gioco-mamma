@@ -5,6 +5,7 @@ extends "res://livello_base.gd"
 # Sbagli o sei lento: la risata sale. Barra della risata piena = scoppi a ridere, game over.
 # Intanto la mamma chiama (I / O / P), ovviamente.
 
+const Ragazza := preload("res://ragazza.gd")
 const EYE := Vector3(-1.45, 1.24, 0.0)
 const KEYS_QTE := [KEY_W, KEY_A, KEY_S, KEY_D]
 const KEY_NAMES := ["W", "A", "S", "D"]
@@ -101,6 +102,7 @@ var relatives: Array = []      # [nodo testa, rotazione base, nodo corpo]
 var turn := 0.0                # 0..1: quanto i parenti sono girati verso di te
 var priest: Node3D
 var priest_arm: Node3D
+var priest_rag: Node3D
 var coffin: Node3D
 var coffin_shake := 0.0
 var flash: OmniLight3D
@@ -109,6 +111,7 @@ var balloons: Array[Node3D] = []
 var pigeon: Node3D
 var cat: Node3D
 var aunt_head: Node3D
+var aunt_sob := 0.0
 var candles: Array[OmniLight3D] = []
 var organ_t := 0.0
 
@@ -183,42 +186,111 @@ func _build_level() -> void:
 
 
 func _build_church() -> void:
-	var floor_m := Forme.mat("chiesa_pavimento", "lastre", {"uv1_scale": Vector3(4, 4, 4), "albedo_color": Color(0.85, 0.8, 0.74)})
-	var wall := Forme.mat("chiesa_muro", "intonaco_vecchio", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(0.92, 0.85, 0.74)})
-	var stone := Forme.mat("chiesa_pietra", "lastre", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.78, 0.74, 0.68)})
+	var floor_m := Forme.mat("chiesa_pavimento", "marmo_scacchi", {"uv1_scale": Vector3(6, 15, 6)})
+	var wall := Forme.mat("chiesa_muro", "intonaco_vecchio", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(0.93, 0.86, 0.74)})
+	var stone := Forme.mat("chiesa_pietra", "lastre", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.82, 0.78, 0.72)})
+	var marble := Forme.mat("chiesa_marmo_rosso", "marmo", {"uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4), "albedo_color": Color(0.72, 0.42, 0.38), "roughness": 0.2, "clearcoat_enabled": true})
 	var wood := Forme.mat("panca", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(1.2, 1.2, 1.2), "roughness": 0.5, "clearcoat_enabled": true, "clearcoat": 0.3})
+	var beam := Forme.mat("trave_chiesa", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.6, 0.45, 0.35)})
 	var red := Forme.mat("tappeto_rosso", "velluto", {"albedo_color": Color(0.55, 0.06, 0.08), "uv1_scale": Vector3(2, 10, 2)})
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
 	var white := Forme.mat("tovaglia_altare", "lino", {"albedo_color": Color(0.96, 0.94, 0.9)})
-	# pavimento, tappeto della navata, muri, soffitto
+	var stars := Forme.mat("volta_stelle", "cielo_stelle", {"uv1_scale": Vector3(3, 2, 1)})
+	# pavimento a scacchi, tappeto con la bordura d'oro, muri, zoccolo di marmo
 	Forme.mi(self, Forme.plane(12, 30), floor_m, Vector3(0, 0, -6))
-	Forme.mi(self, Forme.box(1.4, 0.01, 22), red, Vector3(0, 0.005, -3))
+	Forme.mi(self, Forme.rbox(1.4, 0.016, 22, 0.006), red, Vector3(0, 0.008, -3))
+	for sx in [-1.0, 1.0]:
+		Forme.mi(self, Forme.box(0.03, 0.017, 22), gold, Vector3(sx * 0.66, 0.009, -3), Vector3.ZERO, Vector3.ONE, false)
+	var col_prof := Forme.pts([[0.0, 0.0], [0.42, 0.0], [0.42, 0.12], [0.38, 0.16], [0.4, 0.22], [0.33, 0.3], [0.31, 1.5], [0.3, 4.5], [0.27, 6.3], [0.3, 6.36], [0.34, 6.5], [0.42, 6.7], [0.48, 6.85], [0.48, 6.95], [0.0, 6.95]])
+	var col_mesh := Forme.lathe("colonna_chiesa", col_prof, 28, 0.6)
 	for sx in [-1.0, 1.0]:
 		Forme.mi(self, Forme.box(0.4, 9, 30), wall, Vector3(sx * 5.6, 4.5, -6))
-		# colonne e finestre colorate
+		Forme.mi(self, Forme.rbox(0.12, 1.2, 29.6, 0.03), marble, Vector3(sx * 5.38, 0.6, -6))
+		Forme.mi(self, Forme.rbox(0.18, 0.1, 29.6, 0.04), stone, Vector3(sx * 5.35, 1.25, -6))
+		Forme.mi(self, Forme.rbox(0.35, 0.4, 29.6, 0.08), stone, Vector3(sx * 5.3, 7.4, -6))
+		# colonne, archi sopra le finestre, finestre colorate
 		for i in 4:
 			var z := 3.0 - float(i) * 4.2
-			Forme.mi(self, Forme.cyl(0.32, 0.36, 7.0, 24), stone, Vector3(sx * 4.8, 3.5, z))
-			Forme.mi(self, Forme.box(0.9, 0.3, 0.9), stone, Vector3(sx * 4.8, 7.1, z))
-			Forme.mi(self, Forme.box(0.8, 0.25, 0.8), stone, Vector3(sx * 4.8, 0.12, z))
+			Forme.mi(self, Forme.rbox(0.95, 0.25, 0.95, 0.04), stone, Vector3(sx * 4.8, 0.12, z))
+			Forme.mi(self, col_mesh, stone, Vector3(sx * 4.8, 0.24, z))
+			Forme.mi(self, Forme.rbox(1.0, 0.18, 1.0, 0.04), stone, Vector3(sx * 4.8, 7.25, z))
 			_vetrata(Vector3(sx * 5.38, 4.6, z - 2.1), sx, i)
+			var arch := []
+			for k in 13:
+				var a := PI * float(k) / 12.0
+				arch.append(Vector3(sx * 5.36, 5.9 + sin(a) * 0.7, z - 2.1 + cos(a) * 0.7))
+			arch.push_front(Vector3(sx * 5.36, 3.2, z - 2.1 + 0.7))
+			arch.push_back(Vector3(sx * 5.36, 3.2, z - 2.1 - 0.7))
+			Forme.mi(self, Forme.tube("arco_finestra_%d_%d" % [i, int(sx)], arch, 0.09, 8), stone)
+			Forme.mi(self, Forme.rbox(0.3, 0.12, 1.7, 0.04), stone, Vector3(sx * 5.32, 3.15, z - 2.1))
+	# soffitto a cassettoni: travi di legno
 	Forme.mi(self, Forme.box(12, 0.4, 30), wall, Vector3(0, 9.2, -6))
-	# abside: muro di fondo, gradino, altare, croce
+	for i in 15:
+		Forme.mi(self, Forme.rbox(11.0, 0.35, 0.3, 0.05), beam, Vector3(0, 8.85, 7.5 - float(i) * 2.1))
+	for xx in [-3.6, -1.2, 1.2, 3.6]:
+		Forme.mi(self, Forme.rbox(0.25, 0.25, 29.6, 0.05), beam, Vector3(xx, 8.9, -6))
+	# controfacciata (dietro di te) con il portone
+	Forme.mi(self, Forme.box(12, 9, 0.4), wall, Vector3(0, 4.5, 8.8))
+	# abside: grande arco con la volta stellata, gradini, altare, croce
 	Forme.mi(self, Forme.box(12, 9, 0.4), wall, Vector3(0, 4.5, -13.5))
-	Forme.mi(self, Forme.box(10, 0.3, 4.5), stone, Vector3(0, 0.15, -11.2))
-	Forme.mi(self, Forme.box(2.6, 1.0, 1.0), stone, Vector3(0, 0.8, -11.0))
-	Forme.mi(self, Forme.box(2.8, 0.04, 1.1), white, Vector3(0, 1.32, -11.0))
-	Forme.mi(self, Forme.box(0.12, 2.4, 0.08), gold, Vector3(0, 4.6, -13.25))
-	Forme.mi(self, Forme.box(1.3, 0.12, 0.08), gold, Vector3(0, 5.2, -13.25))
-	Forme.mi(self, Forme.box(4.6, 0.15, 0.1), gold, Vector3(0, 8.0, -13.25))
+	Forme.mi(self, Forme.quad(6.6, 5.5), stars, Vector3(0, 5.6, -13.28), Vector3.ZERO, Vector3.ONE, false)
+	var big_arch := []
+	for k in 25:
+		var a := PI * float(k) / 24.0
+		big_arch.append(Vector3(cos(a) * 3.4, 5.6 + sin(a) * 2.9, -13.2))
+	big_arch.push_front(Vector3(3.4, 0.3, -13.2))
+	big_arch.push_back(Vector3(-3.4, 0.3, -13.2))
+	Forme.mi(self, Forme.tube("arco_abside", big_arch, 0.28, 12), stone)
+	Forme.mi(self, Forme.tube("arco_abside_oro", big_arch.map(func(v): return v + Vector3(0, 0, 0.2)), 0.06, 8), gold)
+	for k in 3:
+		Forme.mi(self, Forme.rbox(10.0 - float(k) * 0.6, 0.15, 4.6 - float(k) * 0.5, 0.04), marble if k == 0 else stone, Vector3(0, 0.075 + float(k) * 0.15, -11.2 - float(k) * 0.25))
+	# altare: marmo con il paliotto dorato e la tovaglia di pizzo
+	Forme.mi(self, Forme.rbox(2.6, 1.0, 1.0, 0.04), marble, Vector3(0, 0.95, -11.4))
+	Forme.mi(self, Forme.rbox(1.8, 0.6, 0.02, 0.01), gold, Vector3(0, 0.95, -10.89))
+	Forme.mi(self, Forme.rbox(2.8, 0.04, 1.12, 0.015), white, Vector3(0, 1.47, -11.4))
+	Forme.mi(self, Forme.box(2.8, 0.25, 0.01), white, Vector3(0, 1.36, -10.84), Vector3.ZERO, Vector3.ONE, false)
+	# croce con l'aureola
+	var cross := Node3D.new()
+	cross.position = Vector3(0, 4.6, -13.1)
+	add_child(cross)
+	var dark_wood := Forme.mat("croce_legno", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(0.55, 0.4, 0.3)})
+	Forme.mi(cross, Forme.rbox(0.16, 2.6, 0.1, 0.02), dark_wood, Vector3.ZERO)
+	Forme.mi(cross, Forme.rbox(1.4, 0.16, 0.1, 0.02), dark_wood, Vector3(0, 0.6, 0))
+	var halo := TorusMesh.new()
+	halo.inner_radius = 0.5
+	halo.outer_radius = 0.56
+	halo.rings = 48
+	Forme.mi(cross, halo, gold, Vector3(0, 0.6, -0.04), Vector3(90, 0, 0))
+	for k in 12:
+		var a := TAU * float(k) / 12.0
+		Forme.mi(cross, Forme.box(0.03, 0.3, 0.02), gold, Vector3(cos(a) * 0.72, 0.6 + sin(a) * 0.72, -0.05), Vector3(0, 0, rad_to_deg(a) + 90.0), Vector3.ONE, false)
 	# panche: la tua fila (z = 0) e quella davanti (z = -1.2), le altre dietro e avanti
 	for row in 6:
 		var z := 1.2 - float(row) * 1.2
 		for sx in [-1.0, 1.0]:
 			_pew(Vector3(sx * 2.25, 0, z), wood)
 	# candelabri
-	for p in [Vector3(-1.7, 0, -6.6), Vector3(1.7, 0, -6.6), Vector3(-1.2, 0.3, -10.6), Vector3(1.2, 0.3, -10.6)]:
+	for p in [Vector3(-1.7, 0, -6.6), Vector3(1.7, 0, -6.6), Vector3(-1.2, 0.45, -10.9), Vector3(1.2, 0.45, -10.9)]:
 		_candle(p, gold)
+	# lampadari appesi
+	for z in [-2.0, -7.0]:
+		var ch := Node3D.new()
+		ch.position = Vector3(0, 6.2, z)
+		add_child(ch)
+		Forme.mi(ch, Forme.cyl(0.01, 0.01, 2.6, 6), gold, Vector3(0, 1.3, 0))
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.55
+		ring.outer_radius = 0.6
+		ring.rings = 48
+		Forme.mi(ch, ring, gold)
+		var bulb := Forme.mat("lampadina_calda", "", {"albedo_color": Color(1, 0.9, 0.7), "emission_enabled": true, "emission": Color(1, 0.75, 0.4), "emission_energy_multiplier": 3.0})
+		for k in 8:
+			var a := TAU * float(k) / 8.0
+			Forme.mi(ch, Forme.cyl(0.02, 0.02, 0.12, 8), white, Vector3(cos(a) * 0.58, 0.08, sin(a) * 0.58))
+			Forme.mi(ch, Forme.sphere(0.025, 8), bulb, Vector3(cos(a) * 0.58, 0.17, sin(a) * 0.58), Vector3.ZERO, Vector3(1, 1.6, 1), false)
+		var cl := OmniLight3D.new()
+		Forme.put(cl, {"light_color": Color(1.0, 0.75, 0.45), "light_energy": 1.2, "omni_range": 7.0, "shadow_enabled": false})
+		ch.add_child(cl)
 
 
 func _vetrata(pos: Vector3, side: float, i: int) -> void:
@@ -259,18 +331,27 @@ void fragment() {
 
 
 func _pew(p: Vector3, wood: Material) -> void:
-	Forme.mi(self, Forme.box(2.7, 0.07, 0.42), wood, p + Vector3(0, 0.46, 0))
-	Forme.mi(self, Forme.box(2.7, 0.55, 0.05), wood, p + Vector3(0, 0.78, 0.22), Vector3(-8, 0, 0))
-	Forme.mi(self, Forme.box(2.7, 0.04, 0.12), wood, p + Vector3(0, 1.06, 0.25))
+	Forme.mi(self, Forme.rbox(2.7, 0.07, 0.44, 0.025), wood, p + Vector3(0, 0.46, 0))
+	Forme.mi(self, Forme.rbox(2.7, 0.55, 0.05, 0.02), wood, p + Vector3(0, 0.78, 0.22), Vector3(-8, 0, 0))
+	Forme.mi(self, Forme.rbox(2.72, 0.05, 0.14, 0.02), wood, p + Vector3(0, 1.06, 0.25))
+	Forme.mi(self, Forme.rbox(2.7, 0.04, 0.2, 0.015), wood, p + Vector3(0, 0.9, -0.48), Vector3(14, 0, 0))
 	for sx in [-1.0, 1.0]:
-		Forme.mi(self, Forme.box(0.06, 1.0, 0.6), wood, p + Vector3(sx * 1.36, 0.5, 0.05))
-	# inginocchiatoio
-	Forme.mi(self, Forme.box(2.6, 0.08, 0.16), wood, p + Vector3(0, 0.16, -0.5))
+		# fianchi scolpiti con il ricciolo in cima
+		Forme.mi(self, Forme.rbox(0.07, 1.0, 0.66, 0.025), wood, p + Vector3(sx * 1.37, 0.5, 0.0))
+		Forme.mi(self, Forme.rbox(0.08, 0.06, 0.5, 0.025), wood, p + Vector3(sx * 1.37, 0.18, 0.0))
+		var scroll := TorusMesh.new()
+		scroll.inner_radius = 0.05
+		scroll.outer_radius = 0.1
+		Forme.mi(self, scroll, wood, p + Vector3(sx * 1.37, 1.0, -0.22), Vector3(0, 0, 90))
+	# inginocchiatoio imbottito
+	var pad := Forme.mat("imbottitura_panca", "velluto", {"albedo_color": Color(0.35, 0.06, 0.08), "uv1_scale": Vector3(4, 1, 1)})
+	Forme.mi(self, Forme.rbox(2.6, 0.09, 0.17, 0.035), pad, p + Vector3(0, 0.17, -0.5))
 
 
 func _candle(p: Vector3, gold: Material) -> void:
-	Forme.mi(self, Forme.cyl(0.05, 0.14, 1.4, 16), gold, p + Vector3(0, 0.7, 0))
-	Forme.mi(self, Forme.cyl(0.11, 0.07, 0.06, 16), gold, p + Vector3(0, 1.42, 0))
+	var prof := Forme.pts([[0.0, 0.0], [0.2, 0.0], [0.2, 0.03], [0.12, 0.08], [0.06, 0.16], [0.045, 0.3], [0.07, 0.36], [0.04, 0.42], [0.03, 0.9], [0.055, 0.95], [0.03, 1.0],
+		[0.03, 1.32], [0.06, 1.36], [0.12, 1.42], [0.13, 1.45], [0.05, 1.45], [0.0, 1.45]])
+	Forme.mi(self, Forme.lathe("candelabro", prof, 24), gold, p)
 	var wax := Forme.mat("cera", "", {"albedo_color": Color(0.97, 0.94, 0.86), "roughness": 0.4, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.6})
 	Forme.mi(self, Forme.cyl(0.035, 0.035, 0.36, 12), wax, p + Vector3(0, 1.63, 0))
 	var flame := Forme.mat("fiamma", "", {"albedo_color": Color(1.0, 0.7, 0.3), "emission_enabled": true, "emission": Color(1.0, 0.55, 0.2), "emission_energy_multiplier": 4.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
@@ -283,67 +364,75 @@ func _candle(p: Vector3, gold: Material) -> void:
 
 
 func _build_coffin() -> void:
-	var wood := Forme.mat("bara", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(1.4, 1.4, 1.4), "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.9})
+	var wood := Forme.mat("bara", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(1.4, 1.4, 1.4), "roughness": 0.22, "clearcoat_enabled": true, "clearcoat": 1.0, "clearcoat_roughness": 0.05})
 	var gold := Forme.mat("oro_chiesa", "", {})
-	var cloth := Forme.mat("drappo", "velluto", {"albedo_color": Color(0.2, 0.05, 0.25)})
+	var cloth := Forme.mat("drappo", "velluto", {"albedo_color": Color(0.2, 0.05, 0.25), "uv1_scale": Vector3(3, 3, 3)})
 	var stand := Node3D.new()
 	add_child(stand)
 	stand.position = Vector3(0, 0, -6.4)
-	Forme.mi(stand, Forme.box(0.8, 0.62, 2.0), cloth, Vector3(0, 0.31, 0))
+	# catafalco col drappo viola e la frangia d'oro
+	Forme.mi(stand, Forme.rbox(0.9, 0.6, 2.1, 0.04), cloth, Vector3(0, 0.3, 0))
+	Forme.mi(stand, Forme.rbox(0.94, 0.05, 2.14, 0.02), gold, Vector3(0, 0.58, 0))
 	coffin = Node3D.new()
 	coffin.position = Vector3(0, 0.62, 0)
 	stand.add_child(coffin)
-	# bara a sei lati (piu' larga alle spalle)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# bara a sei lati, smussata: base, cassa, coperchio a gradini
 	var outline := [Vector2(-0.22, 1.05), Vector2(0.22, 1.05), Vector2(0.36, 0.55), Vector2(0.26, -1.05), Vector2(-0.26, -1.05), Vector2(-0.36, 0.55)]
-	var hgt := 0.55
-	for i in 6:
-		var a: Vector2 = outline[i]
-		var b: Vector2 = outline[(i + 1) % 6]
-		var n := Vector3(b.y - a.y, 0, -(b.x - a.x)).normalized()
-		for v in [Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, hgt, b.y), Vector3(a.x, 0, a.y), Vector3(b.x, hgt, b.y), Vector3(a.x, hgt, a.y)]:
-			st.set_normal(-n)
-			st.set_uv(Vector2(v.x + v.z, v.y))
-			st.add_vertex(v)
-	for i in range(1, 5):
-		for v in [Vector3(outline[0].x, hgt, outline[0].y), Vector3(outline[i + 1].x, hgt, outline[i + 1].y), Vector3(outline[i].x, hgt, outline[i].y)]:
-			st.set_normal(Vector3.UP)
-			st.set_uv(Vector2(v.x, v.z))
-			st.add_vertex(v)
-	Forme.mi(coffin, st.commit(), wood)
-	for z in [-0.6, 0.2]:
+	var levels := [[0.0, 1.04], [0.05, 1.04], [0.06, 1.0], [0.42, 1.0], [0.44, 1.05], [0.48, 1.05], [0.5, 0.97], [0.58, 0.9], [0.6, 0.86], [0.6, 0.0]]
+	var secs := []
+	for lv in levels:
+		var ring := PackedVector3Array()
+		for k in 6:
+			var o: Vector2 = outline[(6 - k) % 6]
+			ring.append(Vector3(o.x * float(lv[1]), float(lv[0]), o.y * float(lv[1]) * (0.98 if lv[1] < 1.0 else 1.0)))
+		secs.append(ring)
+	Forme.mi(coffin, Forme.loft("bara_esagonale", secs, true, true, 0.5, false, false), wood)
+	var hgt := 0.6
+	# maniglie dorate e crocifisso sul coperchio
+	for z in [-0.6, 0.0, 0.5]:
 		for sx in [-1.0, 1.0]:
-			Forme.mi(coffin, Forme.cyl(0.015, 0.015, 0.3, 8), gold, Vector3(sx * 0.35, 0.28, z), Vector3(90, 0, 0))
-	# fiori sulla bara
-	var leaf := Forme.mat("corona", "", {"albedo_color": Color(0.16, 0.35, 0.14), "roughness": 0.8})
-	var fl_w := Forme.mat("fiori_corona", "", {"albedo_color": Color(0.95, 0.95, 0.9), "roughness": 0.7})
-	var fl_y := Forme.mat("fiori_gialli", "", {"albedo_color": Color(1.0, 0.8, 0.2), "roughness": 0.7})
-	Forme.mi(coffin, Forme.sphere(1.0, 12), leaf, Vector3(0, hgt + 0.04, 0.1), Vector3.ZERO, Vector3(0.24, 0.07, 0.5))
-	for k in 16:
-		var fx := rng.randf_range(-0.18, 0.18)
-		var fz := rng.randf_range(-0.3, 0.5)
-		Forme.mi(coffin, Forme.sphere(0.04, 8), fl_w if k % 3 else fl_y, Vector3(fx, hgt + 0.09, fz))
+			var x: float = sx * (0.335 if z > 0.3 else 0.31)
+			Forme.mi(coffin, Forme.rbox(0.03, 0.03, 0.24, 0.012), gold, Vector3(x + sx * 0.035, 0.26, z))
+			for dz in [-0.1, 0.1]:
+				Forme.mi(coffin, Forme.sphere(0.018, 8), gold, Vector3(x + sx * 0.012, 0.26, z + dz))
+	Forme.mi(coffin, Forme.rbox(0.05, 0.012, 0.36, 0.005), gold, Vector3(0, hgt + 0.005, -0.55))
+	Forme.mi(coffin, Forme.rbox(0.2, 0.012, 0.05, 0.005), gold, Vector3(0, hgt + 0.005, -0.65))
+	# fiori sulla bara: cuscino di foglie con rose bianche e gialle
+	var leaf := Forme.mat("corona", "fogliame", {"albedo_color": Color(0.7, 0.85, 0.7), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
+	var fl_w := Forme.mat("fiori_corona", "lino", {"albedo_color": Color(0.97, 0.96, 0.92), "roughness": 0.7, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.4})
+	var fl_y := Forme.mat("fiori_gialli", "lino", {"albedo_color": Color(1.0, 0.82, 0.25), "roughness": 0.7, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.4})
+	var rose := Forme.lathe("rosa", Forme.pts([[0.0, 0.0], [0.02, 0.005], [0.04, 0.02], [0.05, 0.04], [0.045, 0.05], [0.03, 0.035], [0.015, 0.04], [0.0, 0.03]]), 14, 0.0, 0.14, 5)
+	Forme.mi(coffin, Forme.sphere(1.0, 16), leaf, Vector3(0, hgt + 0.03, 0.15), Vector3.ZERO, Vector3(0.24, 0.07, 0.5))
+	for k in 22:
+		var fx := rng.randf_range(-0.17, 0.17)
+		var fz := rng.randf_range(-0.25, 0.55)
+		Forme.mi(coffin, rose, fl_w if k % 3 else fl_y, Vector3(fx, hgt + 0.06 + 0.03 * (1.0 - absf(fx) / 0.17), fz), Vector3(rng.randf_range(-20, 20), rng.randf() * 90.0, rng.randf_range(-20, 20)), Vector3.ONE * rng.randf_range(0.9, 1.3))
 	# corone di fiori sui cavalletti, con la fascia
 	for sx in [-1.0, 1.0]:
 		var w := Node3D.new()
 		w.position = Vector3(sx * 1.05, 0, -6.0)
+		w.rotation_degrees = Vector3(0, sx * -15.0, 0)
 		add_child(w)
-		Forme.mi(w, Forme.cyl(0.01, 0.01, 1.2, 6), gold, Vector3(0, 0.6, 0.15), Vector3(-10, 0, 0))
+		for lx in [-0.25, 0.25]:
+			Forme.mi(w, Forme.rbox(0.025, 1.4, 0.025, 0.008), gold, Vector3(lx, 0.68, 0.1 * 0.0), Vector3(-6, 0, -lx * 30.0))
+		Forme.mi(w, Forme.rbox(0.025, 1.3, 0.025, 0.008), gold, Vector3(0, 0.62, -0.2), Vector3(16, 0, 0))
 		var tor := TorusMesh.new()
-		tor.inner_radius = 0.22
-		tor.outer_radius = 0.36
-		Forme.mi(w, tor, leaf, Vector3(0, 1.3, 0), Vector3(80, 0, 0))
-		for k in 14:
-			var a := TAU * float(k) / 14.0
-			Forme.mi(w, Forme.sphere(0.05, 8), fl_w if k % 2 else fl_y, Vector3(cos(a) * 0.29, 1.3 + sin(a) * 0.29, 0.05))
-		var band := Forme.mat("fascia_corona", "raso", {"albedo_color": Color(0.85, 0.85, 0.88)})
-		Forme.mi(w, Forme.box(0.12, 0.6, 0.01), band, Vector3(0, 1.0, 0.08), Vector3(0, 0, 8))
+		tor.inner_radius = 0.2
+		tor.outer_radius = 0.4
+		tor.rings = 32
+		tor.ring_segments = 14
+		Forme.mi(w, tor, leaf, Vector3(0, 1.35, 0), Vector3(80, 0, 0), Vector3(1, 0.6, 1))
+		for k in 22:
+			var a := TAU * float(k) / 22.0
+			var rr := 0.3 + 0.05 * sin(float(k) * 2.3)
+			Forme.mi(w, rose, fl_w if k % 2 else fl_y, Vector3(cos(a) * rr, 1.35 + sin(a) * rr, 0.06), Vector3(80, 0, 0), Vector3.ONE * 1.5)
+		var band := Forme.mat("fascia_corona", "raso", {"albedo_color": Color(0.85, 0.85, 0.88), "cull_mode": BaseMaterial3D.CULL_DISABLED})
+		Forme.mi(w, Forme.box(0.13, 0.75, 0.006), band, Vector3(0.12, 1.0, 0.1), Vector3(0, 0, 10))
 		var l := Label3D.new()
 		Forme.put(l, {"text": "I NIPOTI" if sx < 0 else "IL GATTO", "font_size": 26, "pixel_size": 0.003,
-			"modulate": Color(0.8, 0.65, 0.2), "outline_size": 0, "shaded": true})
-		l.position = Vector3(0, 1.0, 0.09)
-		l.rotation_degrees = Vector3(0, 0, 90 + 8)
+			"modulate": Color(0.8, 0.65, 0.2), "outline_size": 0, "shaded": true, "double_sided": false})
+		l.position = Vector3(0.12, 1.0, 0.107)
+		l.rotation_degrees = Vector3(0, 0, 90 + 10)
 		w.add_child(l)
 	# la foto dello zio Gino sul cavalletto
 	var easel := Node3D.new()
@@ -352,93 +441,75 @@ func _build_coffin() -> void:
 	add_child(easel)
 	var ew := Forme.mat("cavalletto", "legno", {"albedo_color": Color(0.5, 0.36, 0.22)})
 	for sx in [-1.0, 1.0]:
-		Forme.mi(easel, Forme.box(0.035, 1.5, 0.035), ew, Vector3(sx * 0.22, 0.72, 0), Vector3(-8, 0, -sx * 6.0))
-	Forme.mi(easel, Forme.box(0.035, 1.4, 0.035), ew, Vector3(0, 0.66, -0.25), Vector3(14, 0, 0))
-	var frame := Forme.mat("cornice_foto", "", {"albedo_color": Color(0.12, 0.1, 0.09), "roughness": 0.3, "clearcoat_enabled": true})
-	Forme.mi(easel, Forme.box(0.56, 0.7, 0.03), frame, Vector3(0, 1.32, 0.04), Vector3(-8, 0, 0))
+		Forme.mi(easel, Forme.rbox(0.035, 1.5, 0.035, 0.01), ew, Vector3(sx * 0.22, 0.72, 0), Vector3(-8, 0, -sx * 6.0))
+	Forme.mi(easel, Forme.rbox(0.035, 1.4, 0.035, 0.01), ew, Vector3(0, 0.66, -0.25), Vector3(14, 0, 0))
+	Forme.mi(easel, Forme.rbox(0.6, 0.03, 0.06, 0.01), ew, Vector3(0, 0.95, 0.06), Vector3(-8, 0, 0))
+	var frame := Forme.mat("cornice_foto", "", {"albedo_color": Color(0.85, 0.65, 0.3), "metallic": 0.9, "roughness": 0.3})
+	Forme.mi(easel, Forme.rbox(0.58, 0.72, 0.035, 0.012), frame, Vector3(0, 1.32, 0.04), Vector3(-8, 0, 0))
 	var photo := Forme.mat("foto_zio", "zio_gino", {"roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.8})
-	Forme.mi(easel, Forme.quad(0.48, 0.62), photo, Vector3(0, 1.32, 0.058), Vector3(-8, 0, 0), Vector3.ONE, false)
-	var ribbon := Forme.mat("nastro_lutto", "", {"albedo_color": Color(0.02, 0.02, 0.02)})
-	Forme.mi(easel, Forme.box(0.06, 0.3, 0.005), ribbon, Vector3(0.22, 1.56, 0.062), Vector3(-8, 0, 45))
+	Forme.mi(easel, Forme.quad(0.48, 0.62), photo, Vector3(0, 1.32, 0.061), Vector3(-8, 0, 0), Vector3.ONE, false)
+	var ribbon := Forme.mat("nastro_lutto", "raso", {"albedo_color": Color(0.03, 0.03, 0.03)})
+	Forme.mi(easel, Forme.box(0.06, 0.3, 0.005), ribbon, Vector3(0.22, 1.56, 0.064), Vector3(-8, 0, 45))
 
 
-# un parente seduto, visto da dietro: busto, spalle, testa, capelli (o pelata, o cappello)
-func _relative(p: Vector3, coat: Color, hair: Color, style: String, tall: float = 1.0) -> Node3D:
+# un parente seduto, visto da dietro: un personaggio vero (ragazza.gd) che si gira a guardarti
+func _relative(p: Vector3, look: Dictionary, women: bool, tall: float = 1.0) -> Node3D:
 	var n := Node3D.new()
-	n.position = p
+	n.position = p + Vector3(0, -0.06, 0.06)
+	n.rotation_degrees = Vector3(0, 180, 0)
+	n.scale = Vector3.ONE * tall
 	add_child(n)
-	var cm := Forme.mat("cappotto_%s" % coat.to_html(), "velluto", {"albedo_color": coat, "uv1_scale": Vector3(3, 3, 3)})
-	var skin := Forme.mat("pelle_persona", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.4})
-	var hm := Forme.mat("capelli_%s" % hair.to_html(), "capelli", {"albedo_color": hair, "uv1_scale": Vector3(2, 2, 2)})
-	Forme.mi(n, Forme.capsule(0.21 * tall, 0.7 * tall), cm, Vector3(0, 0.82 * tall, 0), Vector3.ZERO, Vector3(1.15, 1, 0.8))
-	Forme.mi(n, Forme.sphere(1.0, 16), cm, Vector3(0, 1.08 * tall, 0), Vector3.ZERO, Vector3(0.26, 0.1, 0.17))
-	Forme.mi(n, Forme.cyl(0.05, 0.055, 0.12), skin, Vector3(0, 1.2 * tall, 0))
-	var head := Node3D.new()
-	head.position = Vector3(0, 1.34 * tall, 0)
-	n.add_child(head)
-	Forme.mi(head, Forme.sphere(1.0, 20), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.095, 0.115, 0.105))
-	for sx in [-1.0, 1.0]:
-		Forme.mi(head, Forme.sphere(1.0, 10), skin, Vector3(sx * 0.095, 0, -0.005), Vector3.ZERO, Vector3(0.018, 0.03, 0.02))
-	match style:
-		"pelato":
-			Forme.mi(head, Forme.sphere(1.0, 16), hm, Vector3(0, -0.03, 0.02), Vector3.ZERO, Vector3(0.1, 0.07, 0.1))
-		"chignon":
-			Forme.mi(head, Forme.sphere(1.0, 18), hm, Vector3(0, 0.02, 0.012), Vector3.ZERO, Vector3(0.104, 0.12, 0.112))
-			Forme.mi(head, Forme.sphere(0.06, 14), hm, Vector3(0, 0.07, 0.1))
-		"velo":
-			var veil := Forme.mat("velo_nero", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.6})
-			Forme.mi(head, Forme.sphere(1.0, 18), veil, Vector3(0, 0.01, 0.01), Vector3.ZERO, Vector3(0.112, 0.13, 0.118))
-			Forme.mi(head, Forme.cyl(0.11, 0.18, 0.3, 18), veil, Vector3(0, -0.13, 0.02))
-		"cappello":
-			var hat := Forme.mat("cappello", "velluto", {"albedo_color": Color(0.08, 0.08, 0.09)})
-			Forme.mi(head, Forme.cyl(0.15, 0.15, 0.015, 24), hat, Vector3(0, 0.07, 0))
-			Forme.mi(head, Forme.cyl(0.09, 0.1, 0.1, 24), hat, Vector3(0, 0.12, 0))
-		_:
-			Forme.mi(head, Forme.sphere(1.0, 18), hm, Vector3(0, 0.025, 0.012), Vector3.ZERO, Vector3(0.102, 0.11, 0.11))
-	relatives.append([head, head.rotation.y, n])
-	return head
+	var rag := Ragazza.new()
+	rag.variant = "zia" if women else "figlio"
+	var lk := look.duplicate()
+	lk["sudore"] = false
+	rag.look = lk
+	n.add_child(rag)
+	rag.set_mode("grembo")
+	relatives.append([rag, 0.0, n])
+	return rag
 
 
 func _build_people() -> void:
+	var black := Color(0.06, 0.06, 0.07)
 	# fila davanti (si girano a guardarti quando ridi)
-	_relative(Vector3(-3.0, 0, -1.25), Color(0.08, 0.08, 0.1), Color(0.75, 0.75, 0.78), "pelato")
-	_relative(Vector3(-2.1, 0, -1.3), Color(0.1, 0.07, 0.08), Color(0.25, 0.15, 0.1), "chignon", 0.95)
-	_relative(Vector3(-0.35, 0, -1.25), Color(0.06, 0.06, 0.07), Color(0.12, 0.08, 0.05), "", 1.05)
-	_relative(Vector3(1.4, 0, -1.25), Color(0.05, 0.05, 0.06), Color(0.1, 0.1, 0.1), "cappello", 1.05)
-	_relative(Vector3(2.4, 0, -1.3), Color(0.12, 0.1, 0.12), Color(0.9, 0.9, 0.92), "velo", 0.9)
+	_relative(Vector3(-3.0, 0, -1.25), {"capelli": Color(0.75, 0.75, 0.78), "maglia": black, "calvo": true, "baffi": true, "cravatta": Color(0.05, 0.05, 0.05)}, false)
+	_relative(Vector3(-2.1, 0, -1.3), {"capelli": Color(0.25, 0.15, 0.1), "maglia": Color(0.1, 0.07, 0.08)}, true, 0.97)
+	_relative(Vector3(-0.35, 0, -1.25), {"capelli": Color(0.12, 0.08, 0.05), "maglia": black, "cravatta": Color(0.05, 0.05, 0.05)}, false, 1.03)
+	_relative(Vector3(1.4, 0, -1.25), {"capelli": Color(0.1, 0.1, 0.1), "maglia": Color(0.05, 0.05, 0.06), "cappello": true, "cravatta": Color(0.05, 0.05, 0.05), "baffi": true}, false, 1.03)
+	_relative(Vector3(2.4, 0, -1.3), {"capelli": Color(0.9, 0.9, 0.92), "maglia": Color(0.12, 0.1, 0.12), "velo": true}, true, 0.95)
 	# la tua fila: la zia che piange (alla tua sinistra)
-	aunt_head = _relative(Vector3(-2.45, 0, 0.05), Color(0.1, 0.06, 0.1), Color(0.55, 0.3, 0.25), "chignon", 0.95)
+	aunt_head = _relative(Vector3(-2.45, 0, 0.05), {"capelli": Color(0.55, 0.3, 0.25), "maglia": Color(0.1, 0.06, 0.1), "velo": true}, true, 0.97)
+	(aunt_head as Node).set("mode", "piange")
 	# file piu' avanti
-	_relative(Vector3(-2.6, 0, -2.45), Color(0.07, 0.07, 0.08), Color(0.3, 0.2, 0.12), "")
-	_relative(Vector3(-1.5, 0, -2.5), Color(0.09, 0.08, 0.08), Color(0.8, 0.8, 0.8), "velo", 0.9)
-	_relative(Vector3(2.0, 0, -2.45), Color(0.06, 0.06, 0.07), Color(0.15, 0.1, 0.06), "pelato")
-	_relative(Vector3(2.9, 0, -2.5), Color(0.1, 0.08, 0.09), Color(0.2, 0.12, 0.08), "chignon")
-	_relative(Vector3(-2.2, 0, -3.65), Color(0.07, 0.07, 0.08), Color(0.12, 0.1, 0.08), "cappello")
-	_relative(Vector3(1.5, 0, -3.7), Color(0.08, 0.06, 0.08), Color(0.4, 0.25, 0.18), "", 0.95)
-	# il prete, dietro l'altare
+	_relative(Vector3(-2.6, 0, -2.45), {"capelli": Color(0.3, 0.2, 0.12), "maglia": Color(0.07, 0.07, 0.08), "cravatta": Color(0.05, 0.05, 0.05)}, false)
+	_relative(Vector3(-1.5, 0, -2.5), {"capelli": Color(0.8, 0.8, 0.8), "maglia": Color(0.09, 0.08, 0.08), "velo": true}, true, 0.95)
+	_relative(Vector3(2.0, 0, -2.45), {"capelli": Color(0.15, 0.1, 0.06), "maglia": Color(0.06, 0.06, 0.07), "calvo": true, "occhiali": Color(0.1, 0.1, 0.1), "cravatta": Color(0.05, 0.05, 0.05)}, false)
+	_relative(Vector3(2.9, 0, -2.5), {"capelli": Color(0.2, 0.12, 0.08), "maglia": Color(0.1, 0.08, 0.09)}, true)
+	_relative(Vector3(-2.2, 0, -3.65), {"capelli": Color(0.12, 0.1, 0.08), "maglia": Color(0.07, 0.07, 0.08), "cappello": true, "cravatta": Color(0.05, 0.05, 0.05)}, false)
+	_relative(Vector3(1.5, 0, -3.7), {"capelli": Color(0.4, 0.25, 0.18), "maglia": Color(0.08, 0.06, 0.08), "velo": true}, true, 0.97)
+	# il prete, dietro l'altare: personaggio vero col camice bianco e la stola viola
 	priest = Node3D.new()
-	priest.position = Vector3(0, 0.3, -11.7)
+	priest.position = Vector3(0, 0.75, -12.05)
 	add_child(priest)
-	var robe := Forme.mat("tonaca", "lino", {"albedo_color": Color(0.35, 0.12, 0.45)})
-	var robe_w := Forme.mat("camice", "lino", {"albedo_color": Color(0.96, 0.95, 0.92)})
-	var skin := Forme.mat("pelle_persona", "pelle_umana", {})
-	Forme.mi(priest, Forme.cyl(0.24, 0.4, 1.45, 20), robe_w, Vector3(0, 0.72, 0))
-	Forme.mi(priest, Forme.box(0.5, 1.0, 0.06), robe, Vector3(0, 1.0, 0.25))
-	Forme.mi(priest, Forme.sphere(1.0, 16), robe_w, Vector3(0, 1.45, 0), Vector3.ZERO, Vector3(0.3, 0.13, 0.2))
-	Forme.mi(priest, Forme.sphere(1.0, 18), skin, Vector3(0, 1.68, 0), Vector3.ZERO, Vector3(0.1, 0.12, 0.11))
-	var grey := Forme.mat("capelli_grigi", "capelli", {"albedo_color": Color(0.7, 0.7, 0.72)})
-	Forme.mi(priest, Forme.sphere(1.0, 16), grey, Vector3(0, 1.67, -0.02), Vector3.ZERO, Vector3(0.105, 0.09, 0.105))
-	var glasses := Forme.mat("occhiali", "", {"albedo_color": Color(0.05, 0.05, 0.05), "metallic": 0.5})
+	priest_rag = Ragazza.new()
+	priest_rag.variant = "figlio"
+	priest_rag.look = {"capelli": Color(0.72, 0.72, 0.74), "maglia": Color(0.95, 0.94, 0.9), "calvo": true, "occhiali": Color(0.1, 0.1, 0.1), "sudore": false}
+	priest.add_child(priest_rag)
+	priest_rag.set_mode("parla")
+	priest_rag.talking = true
+	var stole := Forme.mat("stola_viola", "raso", {"albedo_color": Color(0.38, 0.1, 0.5)})
 	for sx in [-1.0, 1.0]:
-		var tor := TorusMesh.new()
-		tor.inner_radius = 0.022
-		tor.outer_radius = 0.03
-		Forme.mi(priest, tor, glasses, Vector3(sx * 0.04, 1.7, 0.1), Vector3(90, 0, 0))
+		Forme.mi(priest, Forme.rbox(0.09, 0.62, 0.015, 0.006), stole, Vector3(sx * 0.07, 0.62, 0.17), Vector3(-8, 0, sx * -4.0))
+	var gold_c := Forme.mat("oro_chiesa", "", {})
+	Forme.mi(priest, Forme.rbox(0.03, 0.08, 0.005, 0.002), gold_c, Vector3(0.07, 0.44, 0.185), Vector3(-8, 0, 0))
 	priest_arm = Node3D.new()
-	priest_arm.position = Vector3(0.28, 1.4, 0)
 	priest.add_child(priest_arm)
-	Forme.mi(priest_arm, Forme.capsule(0.06, 0.6), robe_w, Vector3(0, -0.25, 0.05))
-	Forme.mi(priest_arm, Forme.sphere(0.05, 10), skin, Vector3(0, -0.55, 0.08))
+	# libro aperto sul leggio
+	var lect := Forme.mat("leggio", "legno", {"albedo_color": Color(0.6, 0.45, 0.3)})
+	Forme.mi(self, Forme.rbox(0.5, 0.04, 0.36, 0.01), lect, Vector3(0.65, 1.52, -11.2), Vector3(-25, 0, 0))
+	var book := Forme.mat("libro_messa", "menu", {})
+	Forme.mi(self, Forme.rbox(0.42, 0.03, 0.3, 0.008), book, Vector3(0.65, 1.56, -11.2), Vector3(-25, 0, 0))
 	# il piccione e il gatto (compaiono con gli eventi)
 	var grey_b := Forme.mat("piccione", "pile", {"albedo_color": Color(0.5, 0.52, 0.58)})
 	pigeon = Node3D.new()
@@ -517,7 +588,7 @@ func _effect(id: String) -> void:
 		"palloncini":
 			_balloons()
 		"zia":
-			aunt_head.rotation.x = 0.5
+			aunt_sob = 3.0
 		"piccione":
 			pigeon.visible = true
 			pigeon.position = Vector3(3.5, 3.5, -4.0)
@@ -633,18 +704,21 @@ func _animate(delta: float) -> void:
 	# parenti che si girano a guardarti male
 	var tt := smoothstep(0.0, 0.4, turn)
 	for r in relatives:
-		var head: Node3D = r[0]
+		var rag = r[0]
 		var body: Node3D = r[2]
-		var to_me := atan2(EYE.x - body.position.x, EYE.z - body.position.z)
-		head.rotation.y = lerpf(float(r[1]), clampf(to_me, -2.2, 2.2), tt * 0.85)
-		head.rotation.z = sin(t * 0.7 + body.position.x) * 0.03
-	# la zia: singhiozzi
-	if aunt_head.rotation.x > 0.0:
-		aunt_head.rotation.x = maxf(0.0, aunt_head.rotation.x - delta * 0.2)
-	aunt_head.position.y = 1.34 * 0.95 + absf(sin(t * 9.0)) * 0.008
-	# prete che gesticola
+		# guardano l'altare; quando ridi si girano verso di te (con la faccia di chi giudica)
+		var altar := Vector3(body.position.x * 0.6, 1.6, -11.0)
+		rag.look_target = altar.lerp(cam.global_position if cam != null else EYE, tt)
+		if rag != aunt_head:
+			rag.set_mode("offesa" if tt > 0.5 else "grembo")
+	# la zia: singhiozza col fazzoletto (forte, quando succede qualcosa)
+	aunt_sob = maxf(0.0, aunt_sob - delta)
+	aunt_head.set_mode("ride" if aunt_sob > 0.0 else "piange")      # il pianto disperato sembra una risata (peggio ancora)
+	# prete che predica
+	priest_rag.look_target = Vector3(sin(t * 0.3) * 3.0, 1.3, 0.0)
+	priest_rag.set_mode("parla" if priest_arm.rotation.z < 0.9 else "ride")
 	priest_arm.rotation.z = lerpf(priest_arm.rotation.z, 0.35 + sin(t * 1.7) * 0.25, minf(1.0, delta * 1.5))
-	priest.rotation.y = sin(t * 0.4) * 0.15
+	priest.rotation.y = sin(t * 0.4) * 0.12
 	# bara che trema
 	coffin_shake = maxf(0.0, coffin_shake - delta * 0.8)
 	coffin.rotation.z = sin(t * 40.0) * 0.02 * coffin_shake
