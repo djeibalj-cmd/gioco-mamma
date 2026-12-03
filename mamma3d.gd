@@ -274,7 +274,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58.0, -28.0, 0.0)
 	Forme.put(sun, {"light_color": Color(1.0, 0.93, 0.82), "light_energy": 0.85, "shadow_enabled": QUALITY >= 1,
-		"shadow_blur": 1.5, "directional_shadow_max_distance": 22.0, "light_angular_distance": 1.0})
+		"shadow_blur": 1.0, "directional_shadow_max_distance": 22.0, "light_angular_distance": 0.0})
 	add_child(sun)
 
 

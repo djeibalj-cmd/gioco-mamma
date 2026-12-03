@@ -907,8 +907,11 @@ func _apply_variant(skin: Material) -> void:
 		# in piedi (livello 5) si vede tutto il busto: vita stretta, petto, spalle che scendono
 		var k := r / 0.173
 		prof = Forme.pts([[0.0, yb], [0.15 * k, yb], [0.15 * k, yb + 0.07], [0.136 * k, yb + 0.17], [0.143 * k, yb + 0.26], [0.162 * k, yb + 0.35],
-			[0.166 * k, yb + 0.41], [0.152 * k, yb + 0.465], [0.115 * k, yb + 0.505], [0.065 * k, yt - 0.006], [0.0, yt]])
-		depth = (bb.size.z / bb.size.x) * 0.98
+			[0.168 * k, yb + 0.42], [0.166 * k, yb + 0.47], [0.142 * k, yb + 0.505], [0.08 * k, yt - 0.004], [0.0, yt]])
+		depth = (bb.size.z / bb.size.x) * 1.05
+		# il busto di Giulia sotto la maglia sporgerebbe: al suo posto solo il collo
+		bust_mi.visible = false
+		Forme.mi(torso, Forme.cyl(0.046, 0.05, 0.13, 20), my_skin, Vector3(0.0, yt + 0.03, D.COLLO.z), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
 	var top := Forme.mi(torso, Forme.lathe("maglia_busto_" + variant + ("_piedi" if standing else ""), prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, depth))
 	top.name = "Maglia"
 	for side in arm_parts:
@@ -932,7 +935,7 @@ func _apply_variant(skin: Material) -> void:
 		Forme.mi(torso, hood, knit, Vector3(0, yt - 0.01, -0.03), Vector3(-12, 0, 0), Vector3(1.15, 0.8, 1.0))
 		# gocce di sudore sulla fronte
 		var drop := Forme.mat("sudore", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.35), "roughness": 0.02, "metallic_specular": 1.0})
-		for i in 4:
+		for i in (0 if standing else 4):
 			var x := (-0.03 + float(i) * 0.022) * hb.size.x * 6.0
 			Forme.mi(head, Forme.sphere(0.0045, 8), drop, hc + Vector3(x * 0.1, hb.size.y * 0.2 - float(i % 2) * 0.012, hb.size.z * 0.47), Vector3.ZERO, Vector3(1.0, 1.4, 0.7), false)
 	else:
