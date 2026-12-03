@@ -149,6 +149,6 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `tools/texture_ufficio.py`: texture dell'ufficio (moquette, controsoffitto, citta' di giorno, curriculum, cartellina, raccoglitori, attestato, lamelle)
 - `mamma3d.gd`: il livello 5 (inseguimento, percorsi della mamma, ciabatte, stanchezza, nascondigli, telefono, finali)
 - `casa3d.gd`: la casa del livello 5 (stanze, muri che si abbassano, mobili, nascondigli, pianta per le collisioni)
-- `corpo.gd`: figlio e mamma in piedi interi (gambe che corrono senza scivolare, gonna e grembiule, ciabatte)
+- `corpo.gd`: figlio e mamma in piedi interi (gambe che corrono senza scivolare; la mamma in maglioncino lilla con scollo a V, pantaloni comodi, capelli lunghi, occhiali e ciabatte di pile)
 - `tools/texture_casa.py`: texture della casa (rovere, gres, piastrelle, tessuto del divano, jeans, tappeto, copriletto, carta da parati, schermo della TV, pile delle ciabatte, panni, quadretti)
 - `main.gd`: vecchia versione 2D dei livelli (non piu' usata per giocare), con le domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`) usate da tutti i livelli

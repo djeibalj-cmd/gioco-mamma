@@ -869,6 +869,9 @@ func _apply_variant(skin: Material) -> void:
 		hair_col = Color(0.06, 0.04, 0.035)
 		top_col = Color(0.42, 0.1, 0.17)         # golfino bordeaux della mamma
 		tint = Color(1.0, 0.9, 0.86)
+		if standing:
+			hair_col = Color(0.2, 0.115, 0.065)  # castano caldo, capelli lunghi e curati
+			top_col = Color(0.56, 0.38, 0.55)    # maglioncino lilla con lo scollo a V
 	elif variant == "selezionatrice":
 		hair_col = Color(0.2, 0.13, 0.08)        # castano chiaro, raccolto
 		top_col = Color(0.95, 0.94, 0.92)        # camicetta di seta bianca (sotto il blazer)
@@ -880,7 +883,7 @@ func _apply_variant(skin: Material) -> void:
 		my_skin.vertex_color_use_as_albedo = false
 		my_skin.albedo_color = Color(0.86, 0.71, 0.63)
 	var hair := Forme.mat("capelli_" + variant, "capelli", {"albedo_color": hair_col * 4.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.9, "metallic_specular": 0.25, "rim_enabled": true, "rim": 0.3})
-	var knit := Forme.mat("maglia_" + variant, "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
+	var knit := Forme.mat("maglia_" + variant + ("_piedi" if standing else ""), "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
 	var blazer: StandardMaterial3D = null
 	if variant == "selezionatrice":
 		knit = Forme.mat("camicetta_sel", "camicia", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 0.3, "rim_enabled": true, "rim": 0.2, "metallic_specular": 0.45, "roughness": 0.55})
@@ -909,10 +912,20 @@ func _apply_variant(skin: Material) -> void:
 		prof = Forme.pts([[0.0, yb], [0.15 * k, yb], [0.15 * k, yb + 0.07], [0.136 * k, yb + 0.17], [0.143 * k, yb + 0.26], [0.162 * k, yb + 0.35],
 			[0.168 * k, yb + 0.42], [0.166 * k, yb + 0.47], [0.142 * k, yb + 0.505], [0.08 * k, yt - 0.004], [0.0, yt]])
 		depth = (bb.size.z / bb.size.x) * 1.05
-		# il busto di Giulia sotto la maglia sporgerebbe: al suo posto solo il collo
-		bust_mi.visible = false
-		Forme.mi(torso, Forme.cyl(0.046, 0.05, 0.13, 20), my_skin, Vector3(0.0, yt + 0.03, D.COLLO.z), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
-	var top := Forme.mi(torso, Forme.lathe("maglia_busto_" + variant + ("_piedi" if standing else ""), prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, depth))
+		if variant != "mamma":
+			# il busto di Giulia sotto la maglia sporgerebbe: al suo posto solo il collo
+			bust_mi.visible = false
+			Forme.mi(torso, Forme.cyl(0.046, 0.05, 0.13, 20), my_skin, Vector3(0.0, yt + 0.03, D.COLLO.z), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
+	var top: MeshInstance3D
+	if standing and variant == "mamma":
+		# la mamma in piedi: il maglioncino segue la forma vera del busto (seno, vita, fianchi),
+		# appena staccato dalla pelle, con lo scollo a V che lascia vedere il decollete'
+		bust_mi.mesh = _bosom(bust_mi.mesh, 0.034)
+		top = _mi(torso, _shell(bust_mi.mesh, yt - 0.012, 0.0075, 0.13, 0.55), knit)
+		var rib := _shell(bust_mi.mesh, yb + 0.045, 0.011, 0.0, 0.0)
+		_mi(torso, rib, knit)
+	else:
+		top = Forme.mi(torso, Forme.lathe("maglia_busto_" + variant + ("_piedi" if standing else ""), prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, depth))
 	top.name = "Maglia"
 	for side in arm_parts:
 		for part in side:
@@ -938,6 +951,12 @@ func _apply_variant(skin: Material) -> void:
 		for i in (0 if standing else 4):
 			var x := (-0.03 + float(i) * 0.022) * hb.size.x * 6.0
 			Forme.mi(head, Forme.sphere(0.0045, 8), drop, hc + Vector3(x * 0.1, hb.size.y * 0.2 - float(i % 2) * 0.012, hb.size.z * 0.47), Vector3.ZERO, Vector3(1.0, 1.4, 0.7), false)
+	elif standing:
+		# in piedi (livello 5): capelli lunghi sciolti, castani, con la riga di lato
+		hair_mi.visible = true
+		hair_mi.material_override = Forme.mat("capelli_mamma_lunghi", "capelli", {"albedo_color": hair_col * 4.0, "normal_enabled": false,
+			"cull_mode": BaseMaterial3D.CULL_DISABLED, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.6, "metallic_specular": 0.32, "roughness": 0.75})
+		_mom_glasses(head, hb)
 	else:
 		# capelli ricci scuri con lo chignon, e i bigodini colorati in cima (come nella sua foto)
 		for i in 16:
@@ -954,30 +973,102 @@ func _apply_variant(skin: Material) -> void:
 		for i in 3:
 			var cm := Forme.mat("bigodino%d" % i, "", {"albedo_color": cols[i], "roughness": 0.45})
 			Forme.mi(head, Forme.cyl(0.018, 0.018, hb.size.x * 0.32, 16), cm, hc + Vector3((-0.33 + float(i) * 0.33) * hb.size.x * 0.5, hb.size.y * 0.53, hb.size.z * (0.12 - float(i % 2) * 0.12)), Vector3(0, 0, 90))
-		# occhiali rossi con la catenella
-		var frame := Forme.mat("occhiali_mamma", "", {"albedo_color": Color(0.6, 0.05, 0.08), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
-		var lens := Forme.mat("lenti_mamma", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.08), "roughness": 0.02, "metallic_specular": 1.0})
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.0175
-		ring.outer_radius = 0.021
-		ring.rings = 32
-		ring.ring_segments = 8
-		var eyes_p := [D.OCCHIO_SX, D.OCCHIO_DX]
-		for ep in eyes_p:
-			var e: Vector3 = ep
-			var c := e + Vector3(0, 0.0, 0.019)
-			Forme.mi(head, ring, frame, c, Vector3(90, 0, 0))
-			Forme.mi(head, Forme.cyl(0.018, 0.018, 0.001, 24), lens, c, Vector3(90, 0, 0), Vector3.ONE, false)
-			var side := signf(e.x)
-			Forme.mi(head, Forme.box(0.003, 0.003, hb.size.z * 0.5), frame, Vector3(e.x + side * 0.02, e.y + 0.004, c.z - hb.size.z * 0.25), Vector3.ZERO, Vector3.ONE, false)
-		var e0: Vector3 = eyes_p[0]
-		var e1: Vector3 = eyes_p[1]
-		Forme.mi(head, Forme.cyl(0.0025, 0.0025, absf(e0.x - e1.x) - 0.04, 8), frame, (e0 + e1) * 0.5 + Vector3(0, 0.006, 0.021), Vector3(0, 0, 90), Vector3.ONE, false)
+		_mom_glasses(head, hb)
 		# collana di perle sopra il golfino
 		var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
 		for i in 15:
 			var a := PI * (0.15 + 0.7 * float(i) / 14.0)
 			Forme.mi(torso, Forme.sphere(0.008, 8), pearl, Vector3(cos(a) * r * 0.5, yt - 0.03 - sin(a) * 0.05, bb.get_center().z + sin(a) * r * 0.5 * (bb.size.z / bb.size.x) * 1.1 + 0.01), Vector3.ZERO, Vector3.ONE, false)
+
+
+# occhiali rossi della mamma (montatura tonda, stanghette, ponte)
+func _mom_glasses(head: Node3D, hb: AABB) -> void:
+	# occhiali rossi con la catenella
+	var frame := Forme.mat("occhiali_mamma", "", {"albedo_color": Color(0.6, 0.05, 0.08), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.8})
+	var lens := Forme.mat("lenti_mamma", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.08), "roughness": 0.02, "metallic_specular": 1.0})
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.0175
+	ring.outer_radius = 0.021
+	ring.rings = 32
+	ring.ring_segments = 8
+	var eyes_p := [D.OCCHIO_SX, D.OCCHIO_DX]
+	for ep in eyes_p:
+		var e: Vector3 = ep
+		var c := e + Vector3(0, 0.0, 0.019)
+		Forme.mi(head, ring, frame, c, Vector3(90, 0, 0))
+		Forme.mi(head, Forme.cyl(0.018, 0.018, 0.001, 24), lens, c, Vector3(90, 0, 0), Vector3.ONE, false)
+		var side := signf(e.x)
+		Forme.mi(head, Forme.box(0.003, 0.003, hb.size.z * 0.5), frame, Vector3(e.x + side * 0.02, e.y + 0.004, c.z - hb.size.z * 0.25), Vector3.ZERO, Vector3.ONE, false)
+	var e0: Vector3 = eyes_p[0]
+	var e1: Vector3 = eyes_p[1]
+	Forme.mi(head, Forme.cyl(0.0025, 0.0025, absf(e0.x - e1.x) - 0.04, 8), frame, (e0 + e1) * 0.5 + Vector3(0, 0.006, 0.021), Vector3(0, 0, 90), Vector3.ONE, false)
+
+
+# Busto piu' formoso: due rigonfiamenti morbidi sul petto (centrati sul punto piu' avanzato del seno
+# della mesh, a specchio), che spingono in avanti e un po' in fuori; la valle in mezzo resta.
+static func _bosom(src: Mesh, amt: float) -> ArrayMesh:
+	var arr := src.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var tip := Vector3(0.06, 0.38, -10.0)
+	for p in v:
+		if p.y > 0.3 and p.y < 0.48 and absf(p.x) > 0.035 and p.z > tip.z:
+			tip = Vector3(absf(p.x), p.y, p.z)
+	var nv := PackedVector3Array()
+	nv.resize(v.size())
+	for i in v.size():
+		var p := v[i]
+		var w := 0.0
+		if n[i].z > -0.2:
+			var d := Vector2(absf(p.x) - tip.x, (p.y - tip.y) * 0.9)
+			w = exp(-d.length_squared() / (2.0 * 0.052 * 0.052)) * clampf(n[i].z + 0.4, 0.0, 1.0)
+		var dir := Vector3(signf(p.x) * 0.25, -0.15, 1.0).normalized()
+		nv[i] = p + dir * amt * w
+	arr[Mesh.ARRAY_VERTEX] = nv
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if src.get_surface_count() > 0 and src.surface_get_material(0) != null:
+		mesh.surface_set_material(0, src.surface_get_material(0))
+	return mesh
+
+
+# Guscio di stoffa ricavato da una mesh (il busto): tiene i triangoli sotto y_max, li gonfia lungo
+# la normale di "inflate" e toglie lo scollo a V davanti (profondo v_depth, largo v_width per metro).
+static func _shell(src: Mesh, y_max: float, inflate: float, v_depth: float, v_width: float) -> ArrayMesh:
+	var arr := src.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var zc := 0.0
+	for p in v:
+		zc += p.z
+	zc /= float(maxi(1, v.size()))
+	var out := PackedInt32Array()
+	for k in idx.size() / 3:
+		var a := v[idx[k * 3]]
+		var b := v[idx[k * 3 + 1]]
+		var c := v[idx[k * 3 + 2]]
+		if a.y > y_max or b.y > y_max or c.y > y_max:
+			continue
+		var m := (a + b + c) / 3.0
+		if v_depth > 0.0 and m.z > zc and m.y > y_max - v_depth and absf(m.x) < (m.y - (y_max - v_depth)) * v_width + 0.004:
+			continue
+		out.append(idx[k * 3])
+		out.append(idx[k * 3 + 1])
+		out.append(idx[k * 3 + 2])
+	var nv := PackedVector3Array()
+	nv.resize(v.size())
+	for i in v.size():
+		nv[i] = v[i] + n[i] * inflate
+	var na := []
+	na.resize(Mesh.ARRAY_MAX)
+	na[Mesh.ARRAY_VERTEX] = nv
+	na[Mesh.ARRAY_NORMAL] = n
+	na[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
+	na[Mesh.ARRAY_INDEX] = out
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, na)
+	return mesh
 
 
 func _all_meshes(n: Node) -> Array:
