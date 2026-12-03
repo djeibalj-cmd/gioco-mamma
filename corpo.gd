@@ -48,7 +48,7 @@ func _ready() -> void:
 	var shoe_m: Material
 	var sole_m := Forme.mat("suola", "", {"albedo_color": Color(0.85, 0.84, 0.8), "roughness": 0.7})
 	if mamma:
-		legs_m = Forme.mat("calze_mamma5", "pelle_umana", {"albedo_color": Color(0.88, 0.7, 0.62), "roughness": 0.45, "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
+		legs_m = Forme.mat("calze_mamma5", "", {"albedo_color": Color(0.8, 0.63, 0.55), "roughness": 0.5, "rim_enabled": true, "rim": 0.25})
 		shoe_m = Forme.mat("ciabatta_pile", "pile", {"uv1_triplanar": true, "uv1_scale": Vector3(8, 8, 8)})
 		sole_m = Forme.mat("suola_ciabatta", "", {"albedo_color": Color(0.35, 0.22, 0.25), "roughness": 0.8})
 		# gonna svasata grigio scuro e grembiule a quadretti con la tasca piena di ciabatte
@@ -84,6 +84,8 @@ func _ready() -> void:
 			Forme.mi(foot, Forme.sphere(1.0, 16), shoe_m, Vector3(0, -ANKLE + 0.055, 0.07), Vector3.ZERO, Vector3(0.052, 0.05, 0.135))
 			Forme.mi(foot, Forme.cyl(0.048, 0.05, 0.07, 14), shoe_m, Vector3(0, -ANKLE + 0.07, -0.02))
 			Forme.mi(foot, Forme.box(0.06, 0.012, 0.1), Forme.mat("lacci", "", {"albedo_color": Color(0.15, 0.2, 0.5)}), Vector3(0, -ANKLE + 0.1, 0.08), Vector3(-18, 0, 0))
+		# la mamma: la coscia resta sotto la gonna (correndo spunterebbe davanti al grembiule)
+		thigh.visible = not mamma
 		legs.append([thigh, knee, shin, foot])
 	_update(0.0)
 
