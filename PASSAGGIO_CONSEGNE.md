@@ -88,6 +88,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - OGNI NUOVO LIVELLO deve: chiamare `Pausa.start()` quando passa a PLAY, `Pausa.stop()` in `_finish` e in `_exit_tree()`. Timer: usare `get_tree().create_timer(t, false)` (con `false`, altrimenti scattano anche in pausa). Pulsante pausa: di default a (864, 35), a sinistra della barra dell'ansia dell'HUD 3D; nei livelli 2D `main.gd` lo mette a (1196, 2) piu' piccolo.
 
 ## Cose da sapere
+- RISOLUZIONE: `project.godot` ha viewport di base 1280x720 (tutte le coordinate dell'interfaccia sono pensate su questa base) e `window_width_override=1920` / `window_height_override=1080` con stretch `canvas_items`: la finestra parte a 1920x1080 e tutto viene disegnato alla risoluzione reale. NON cambiare viewport_width/height (sposterebbe tutta l'interfaccia).
 - **Interruttore per sbloccare tutto** (ora SPENTO, `false`): `const SBLOCCA_TUTTO` in `home3d.gd` e `main.gd` (forza `unlocked` al massimo dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
 - Godot importa gli asset al primo avvio: finche' non finisce, l'audio e' muto.
 - Costanti da ritoccare se serve: `QUALITY` (0/1/2) in `cameriere3d.gd`, `appuntamento3d.gd`, `fuga3d.gd`, `colloquio3d.gd` e `mamma3d.gd`.
