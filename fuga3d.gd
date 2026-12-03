@@ -116,7 +116,7 @@ func _ready() -> void:
 	siren.play()
 	breath.play()
 	_place_chaser(0.0)
-	hud.show_overlay("LA FUGA", "Hai fatto una cosa. Non importa cosa.\nOra i carabinieri ti inseguono per i vicoli del centro.\nE proprio adesso... ti chiama la mamma.\n\nA / D  oppure  ← →    cambi corsia\nSPAZIO    salti cassette e transenne\nI / O / P    rispondi alla mamma\n\nNon farti prendere. Non far preoccupare la mamma.\nResisti 50 secondi.\n\nINVIO per iniziare   ·   ESC menu")
+	hud.show_overlay("LA FUGA", "Hai fatto una cosa. Non importa cosa.\nOra i carabinieri ti inseguono per i vicoli del centro.\nE proprio adesso... ti chiama la mamma.\n\nA / D  oppure  ← →    cambi corsia\nSPAZIO    salti cassette e transenne\nI / O / P    rispondi alla mamma\n\nNon farti prendere. Non far preoccupare la mamma.\nResisti 50 secondi.", [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ notte dopo la pioggia
@@ -432,9 +432,9 @@ func _finish(win: bool, msg: String) -> void:
 	if win:
 		_save_progress(4, -1)
 		siren.stop()
-		hud.show_overlay("LIVELLO COMPLETATO!", msg + "\n\nINVIO  livello successivo\nESC  menu")
+		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 	else:
-		hud.show_overlay("GAME OVER", msg + "\n\nINVIO  riprova\nESC  menu")
+		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ telefonata (domande del gioco + quelle della fuga)

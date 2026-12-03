@@ -102,7 +102,7 @@ In `mamma3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' 
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
 - **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
-- Prima e dopo la partita (schermata iniziale del livello, vittoria, game over) **ESC** torna al menu come prima.
+- Prima e dopo la partita (schermata iniziale del livello, vittoria, game over) c'e' un riquadro "di stoffa" (trama calda, bordo dorato, striscia a quadretti come la tovaglia di casa) con il titolo, la descrizione e due bottoni (**INIZIA / RIPROVA / LIVELLO SUCCESSIVO** e **MENU**) che si premono col mouse oppure col tasto disegnato sul bottone (**INVIO**, **ESC**; nel livello 5 vinto **R** per rigiocare). Il riquadro e' in `hud3d.gd` (`show_overlay(titolo, testo, bottoni)`): ogni bottone "preme" il suo tasto, quindi i livelli non cambiano.
 - File: `impostazioni.gd` e `pausa.gd`, caricati automaticamente (autoload `Impostazioni` e `Pausa` in `project.godot`).
 
 ## Audio

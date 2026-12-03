@@ -8,6 +8,46 @@ extends CanvasLayer
 
 const W := 1280.0
 const H := 720.0
+
+# stoffa del riquadro intro/fine: trama di lino calda, bordo dorato doppio,
+# striscia a quadretti rossi in alto (la tovaglia di casa), angoli arrotondati
+const OVERLAY_SHADER := """
+shader_type canvas_item;
+uniform vec2 size = vec2(720.0, 560.0);
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float n(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y);
+}
+float rbox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+void fragment() {
+	vec2 px = UV * size;
+	float d = rbox(px - size * 0.5, size * 0.5, 28.0);
+	float a = 1.0 - smoothstep(-1.0, 0.0, d);
+	float grain = n(px * 0.035) * 0.55 + n(px * 0.17) * 0.3 + h(floor(px)) * 0.15;
+	float weave = 0.5 + 0.5 * sin(px.x * 1.9) * sin(px.y * 1.9 + sin(px.x * 0.3));
+	vec3 base = mix(vec3(0.075, 0.048, 0.04), vec3(0.15, 0.095, 0.068), grain);
+	base *= 0.9 + 0.1 * weave;
+	vec2 c = UV - vec2(0.5, 0.45);
+	base *= 1.05 - dot(c, c) * 1.1;
+	base += vec3(0.09, 0.045, 0.01) * smoothstep(0.55, 0.05, UV.y);
+	float band = 1.0 - step(18.0, px.y);
+	float vx = step(0.5, fract(px.x / 18.0));
+	float vy = step(0.5, fract(px.y / 18.0 + 0.25));
+	vec3 vich = mix(vec3(0.97, 0.92, 0.84), vec3(0.74, 0.1, 0.11), (vx + vy) * 0.5);
+	vich *= 0.92 + 0.08 * weave;
+	base = mix(base, vich, band);
+	base *= 1.0 - 0.4 * smoothstep(30.0, 18.0, px.y) * (1.0 - band);
+	band = 1.0 - step(10.0, size.y - px.y);
+	base = mix(base, vich * 0.9, band);
+	vec3 gold = vec3(1.0, 0.62, 0.27);
+	float edge = smoothstep(-4.5, -3.5, d);
+	base = mix(base, gold * (0.85 + 0.15 * grain), edge);
+	float inner = 1.0 - smoothstep(0.4, 1.4, abs(d + 11.0));
+	base = mix(base, gold, inner * 0.45 * (1.0 - band) * step(30.0, px.y));
+	COLOR = vec4(base, a * 0.97);
+}
+"""
 const MOOD_COLORS := {
 	"normale": Color(0.36, 0.55, 0.95),
 	"felice": Color(0.3, 0.82, 0.45),
@@ -76,6 +116,9 @@ var splash_rect: ColorRect
 var overlay: ColorRect
 var overlay_title: Label
 var overlay_body: Label
+var overlay_buttons: HBoxContainer
+var font_bold: Font = load("res://assets/font/Poppins-Bold.ttf")
+var font_med: Font = load("res://assets/font/Poppins-Medium.ttf")
 var photos := {}
 
 
@@ -332,17 +375,71 @@ void fragment() {
 	notice_label = _label(self, "", Vector2(200, notice_y), Vector2(660, 60), 36, Color(1, 0.85, 0.6), true)
 	notice_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	# schermata intro / fine
+	# schermata intro / fine: riquadro "di stoffa" (trama calda, bordo dorato, striscia a quadretti
+	# come la tovaglia di casa), titolo con contorno deciso e due bottoni (tastiera o mouse)
 	overlay = ColorRect.new()
 	overlay.size = Vector2(W, H)
-	overlay.color = Color(0.02, 0.02, 0.03, 0.72)
+	overlay.color = Color(0.02, 0.015, 0.01, 0.66)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(overlay)
-	var box := _panel(overlay, Vector2(W * 0.5 - 330, 120), Vector2(660, 480), _style(Color(0.06, 0.07, 0.09, 0.92), 28, Color(1, 1, 1, 0.1), 1))
-	overlay_title = _label(box, "", Vector2(30, 34), Vector2(600, 60), 40, Color(1, 0.82, 0.45))
+	var bw := 720.0
+	var bh := 560.0
+	var box := Control.new()
+	box.position = Vector2(W * 0.5 - bw * 0.5, H * 0.5 - bh * 0.5)
+	box.size = Vector2(bw, bh)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(box)
+	# ombra morbida sotto il riquadro
+	var drop := _panel(box, Vector2(-6, 10), Vector2(bw + 12, bh + 12), _style(Color(0, 0, 0, 0.0), 34))
+	(drop.get_theme_stylebox("panel") as StyleBoxFlat).shadow_color = Color(0, 0, 0, 0.55)
+	(drop.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 26
+	var cloth := ColorRect.new()
+	cloth.size = Vector2(bw, bh)
+	cloth.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var csh := Shader.new()
+	csh.code = OVERLAY_SHADER
+	var cmat := ShaderMaterial.new()
+	cmat.shader = csh
+	cmat.set_shader_parameter("size", Vector2(bw, bh))
+	cloth.material = cmat
+	box.add_child(cloth)
+	overlay_title = _label(box, "", Vector2(20, 34), Vector2(bw - 40, 70), 46, Color(1, 0.82, 0.45))
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overlay_body = _label(box, "", Vector2(40, 110), Vector2(580, 350), 21, Color(1, 1, 1, 0.9))
+	overlay_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay_title.add_theme_font_override("font", font_bold)
+	overlay_title.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.02, 1.0))
+	overlay_title.add_theme_constant_override("outline_size", 16)
+	overlay_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	overlay_title.add_theme_constant_override("shadow_offset_x", 0)
+	overlay_title.add_theme_constant_override("shadow_offset_y", 5)
+	overlay_title.add_theme_constant_override("shadow_outline_size", 16)
+	# filetto sotto il titolo con il rombo al centro
+	for side in [-1, 1]:
+		var line := ColorRect.new()
+		line.color = Color(1.0, 0.6, 0.26, 0.75)
+		line.size = Vector2(150, 2)
+		line.position = Vector2(bw * 0.5 + (16 if side > 0 else -166), 114)
+		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(line)
+	var gem := ColorRect.new()
+	gem.color = Color(1.0, 0.6, 0.26)
+	gem.size = Vector2(10, 10)
+	gem.pivot_offset = Vector2(5, 5)
+	gem.rotation = PI * 0.25
+	gem.position = Vector2(bw * 0.5 - 5, 110)
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(gem)
+	overlay_body = _label(box, "", Vector2(36, 128), Vector2(bw - 72, 318), 20, Color(1, 0.96, 0.9, 0.93))
 	overlay_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	overlay_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	overlay_body.add_theme_font_override("font", font_med)
+	overlay_body.add_theme_constant_override("line_spacing", 2)
+	overlay_buttons = HBoxContainer.new()
+	overlay_buttons.position = Vector2(30, bh - 96)
+	overlay_buttons.size = Vector2(bw - 60, 62)
+	overlay_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	overlay_buttons.add_theme_constant_override("separation", 26)
+	box.add_child(overlay_buttons)
 	clear_question()
 	set_mood("normale")
 
@@ -506,14 +603,95 @@ func notice(txt: String) -> void:
 	notice_t = 1.1
 
 
-func show_overlay(title: String, body: String) -> void:
+# buttons: [[testo, tasto, principale], ...]. Il bottone "preme" il tasto (INVIO, ESC, R...):
+# il livello lo riceve come se l'avessi premuto sulla tastiera.
+func show_overlay(title: String, body: String, buttons: Array = []) -> void:
 	overlay_title.text = title
 	overlay_body.text = body
+	for c in overlay_buttons.get_children():
+		c.queue_free()
+	for b in buttons:
+		overlay_buttons.add_child(_overlay_button(str(b[0]), int(b[1]), bool(b[2]) if b.size() > 2 else false))
 	overlay.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _overlay_button(txt: String, key: int, primary: bool) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.custom_minimum_size = Vector2(270, 60)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", font_bold)
+	b.add_theme_font_size_override("font_size", 22)
+	var cap_w := 74.0 if key == KEY_ENTER or key == KEY_ESCAPE else 40.0
+	var mk := func(bg: Color, border: Color, bwid: int, sh: float) -> StyleBoxFlat:
+		var st := _style(bg, 18, border, bwid)
+		st.content_margin_left = 18
+		st.content_margin_right = cap_w + 22
+		st.shadow_color = Color(0, 0, 0, 0.45)
+		st.shadow_size = int(sh)
+		st.shadow_offset = Vector2(0, 4)
+		return st
+	if primary:
+		b.add_theme_stylebox_override("normal", mk.call(Color(0.93, 0.45, 0.14), Color(1, 0.82, 0.55), 2, 8))
+		b.add_theme_stylebox_override("hover", mk.call(Color(1.0, 0.56, 0.22), Color(1, 0.93, 0.75), 3, 12))
+		b.add_theme_stylebox_override("pressed", mk.call(Color(0.78, 0.34, 0.08), Color(1, 0.82, 0.55), 2, 3))
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		b.add_theme_color_override("font_pressed_color", Color(1, 0.95, 0.9))
+	else:
+		b.add_theme_stylebox_override("normal", mk.call(Color(0.16, 0.1, 0.07, 0.95), Color(1.0, 0.6, 0.26, 0.55), 2, 6))
+		b.add_theme_stylebox_override("hover", mk.call(Color(0.26, 0.15, 0.09, 1.0), Color(1.0, 0.7, 0.35), 3, 10))
+		b.add_theme_stylebox_override("pressed", mk.call(Color(0.1, 0.06, 0.04, 1.0), Color(1.0, 0.6, 0.26), 2, 2))
+		b.add_theme_color_override("font_color", Color(1, 0.93, 0.85))
+		b.add_theme_color_override("font_hover_color", Color(1, 0.98, 0.94))
+	b.add_theme_color_override("font_outline_color", Color(0.25, 0.08, 0.02, 0.6))
+	b.add_theme_constant_override("outline_size", 4 if primary else 0)
+	# il tasto disegnato come un tastino della tastiera
+	var cap := Panel.new()
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cs := _style(Color(1, 1, 1, 0.92) if primary else Color(1, 0.93, 0.85, 0.12), 8, Color(0.55, 0.25, 0.08, 0.7) if primary else Color(1, 0.8, 0.6, 0.45), 1)
+	cs.shadow_color = Color(0.3, 0.1, 0.0, 0.5) if primary else Color(0, 0, 0, 0.4)
+	cs.shadow_size = 0
+	cs.shadow_offset = Vector2(0, 3)
+	cs.border_width_bottom = 3
+	cap.add_theme_stylebox_override("panel", cs)
+	cap.size = Vector2(cap_w, 34)
+	cap.anchor_left = 1.0
+	cap.anchor_right = 1.0
+	cap.anchor_top = 0.5
+	cap.anchor_bottom = 0.5
+	cap.offset_left = -cap_w - 14
+	cap.offset_right = -14
+	cap.offset_top = -18
+	cap.offset_bottom = 16
+	b.add_child(cap)
+	var kl := _label(cap, OS.get_keycode_string(key).to_upper().replace("ENTER", "INVIO").replace("ESCAPE", "ESC"), Vector2.ZERO, Vector2(cap_w, 31), 15,
+		Color(0.45, 0.18, 0.05) if primary else Color(1, 0.9, 0.8))
+	kl.autowrap_mode = TextServer.AUTOWRAP_OFF
+	kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	kl.add_theme_font_override("font", font_bold)
+	kl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	kl.offset_bottom = -3
+	b.pressed.connect(_press_key.bind(key))
+	return b
+
+
+func _press_key(key: int) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = key
+		ev.physical_keycode = key
+		ev.pressed = down
+		Input.parse_input_event(ev)
 
 
 func hide_overlay() -> void:
 	overlay.visible = false
+	# si torna a giocare: il puntatore sparisce come prima (lo rimette la pausa se serve)
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 
 func _process(delta: float) -> void:

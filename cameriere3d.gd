@@ -86,7 +86,7 @@ func _ready() -> void:
 	ambience.play()
 	hud.set_ansia(0.0)
 	hud.set_time(LEVEL_TIME, LEVEL_TIME)
-	hud.show_overlay("IL CAMERIERE", "Il pub e' pieno e tu porti il panino al tavolo 12.\nProprio adesso... squilla il telefono. E' la mamma.\n\nA / D  oppure  ← →    inclini il vassoio\nI / O / P    rispondi alla mamma\n\nNon far cadere il panino.\nNon far preoccupare la mamma.\nResisti 60 secondi.\n\nINVIO per iniziare   ·   ESC menu")
+	hud.show_overlay("IL CAMERIERE", "Il pub e' pieno e tu porti il panino al tavolo 12.\nProprio adesso... squilla il telefono. E' la mamma.\n\nA / D  oppure  ← →    inclini il vassoio\nI / O / P    rispondi alla mamma\n\nNon far cadere il panino.\nNon far preoccupare la mamma.\nResisti 60 secondi.", [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ ambiente e luci
@@ -363,9 +363,9 @@ func _finish(win: bool, msg: String) -> void:
 	Forme.sfx(self, "vittoria.wav" if win else "trombone_triste.wav", -2.0)
 	if win:
 		_save_progress(2, -1)
-		hud.show_overlay("LIVELLO COMPLETATO!", msg + "\n\nINVIO  livello successivo\nESC  menu")
+		hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 	else:
-		hud.show_overlay("GAME OVER", msg + "\n\nINVIO  riprova\nESC  menu")
+		hud.show_overlay("GAME OVER", msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 func _save_progress(unlock: int, open_level: int) -> void:

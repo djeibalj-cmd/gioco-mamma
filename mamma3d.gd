@@ -231,7 +231,7 @@ func _ready() -> void:
 	music.play()
 	music.volume_db = -16.0
 	_refresh_bars()
-	hud.show_overlay("LA MAMMA IN PERSONA", "Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n" + _endings_text() + "   ·   INVIO per iniziare   ·   ESC menu")
+	hud.show_overlay("LA MAMMA IN PERSONA", "Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n" + _endings_text(), [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ ambiente e camera
@@ -1212,7 +1212,7 @@ func _animate_house(_delta: float) -> void:
 
 func _build_ui() -> void:
 	ui = CanvasLayer.new()
-	ui.layer = 5
+	ui.layer = 4
 	add_child(ui)
 	# cuori
 	var hp := Panel.new()
@@ -1428,9 +1428,9 @@ func _finish(win: bool, title: String, msg: String) -> void:
 		if end_kind == "stanca":
 			_save_ending("stanca")
 		_save_progress(5, -1)
-		hud.show_overlay(title, msg + "\n\n" + _endings_text() + "\n\nINVIO  menu   ·   R  rigioca")
+		hud.show_overlay(title, msg + "\n\n" + _endings_text(), [["MENU", KEY_ENTER, true], ["RIGIOCA", KEY_R]])
 	else:
-		hud.show_overlay(title, msg + "\n\nINVIO  riprova   ·   ESC  menu")
+		hud.show_overlay(title, msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 func _endings_text() -> String:
