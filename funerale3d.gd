@@ -5,7 +5,7 @@ extends "res://livello_base.gd"
 # Sbagli o sei lento: la risata sale. Barra della risata piena = scoppi a ridere, game over.
 # Intanto la mamma chiama (I / O / P), ovviamente.
 
-const EYE := Vector3(-1.45, 1.17, 0.0)
+const EYE := Vector3(-1.45, 1.24, 0.0)
 const KEYS_QTE := [KEY_W, KEY_A, KEY_S, KEY_D]
 const KEY_NAMES := ["W", "A", "S", "D"]
 const TRICKS := ["PENSA ALLE TASSE", "MORDITI LA LINGUA", "PIZZICATI LA GAMBA", "TRATTIENI IL FIATO",
@@ -146,7 +146,7 @@ func _init() -> void:
 
 func _build_level() -> void:
 	var env := make_env({
-		"ambient_light_energy": 0.35, "tonemap_exposure": 1.05,
+		"ambient_light_energy": 0.75, "tonemap_exposure": 1.3,
 		"fog_enabled": true, "fog_light_color": Color(0.14, 0.1, 0.08), "fog_density": 0.02,
 		"adjustment_saturation": 0.95,
 	}, {
@@ -161,7 +161,7 @@ func _build_level() -> void:
 	_build_people()
 	cam = make_camera(62.0, 60.0)
 	cam.position = EYE
-	cam.rotation_degrees = Vector3(-6.0, -8.0, 0.0)
+	cam.rotation_degrees = Vector3(-2.0, -8.0, 0.0)
 	add_child(cam)
 	if QUALITY >= 1:
 		var attr := CameraAttributesPractical.new()
@@ -171,6 +171,15 @@ func _build_level() -> void:
 	Forme.put(flash, {"light_color": Color(0.9, 0.95, 1.0), "light_energy": 0.0, "omni_range": 7.0, "shadow_enabled": false})
 	flash.position = Vector3(1.6, 1.6, -2.4)
 	add_child(flash)
+	# luce calda di riempimento alle spalle (finestre del portone): i parenti non devono essere sagome nere
+	var fill := OmniLight3D.new()
+	Forme.put(fill, {"light_color": Color(1.0, 0.8, 0.58), "light_energy": 1.6, "omni_range": 9.0, "omni_attenuation": 0.8, "shadow_enabled": false})
+	fill.position = Vector3(-1.0, 3.2, 2.2)
+	add_child(fill)
+	var fill2 := OmniLight3D.new()
+	Forme.put(fill2, {"light_color": Color(1.0, 0.75, 0.5), "light_energy": 0.9, "omni_range": 8.0, "shadow_enabled": false})
+	fill2.position = Vector3(0.5, 2.6, -1.8)
+	add_child(fill2)
 
 
 func _build_church() -> void:
@@ -394,7 +403,7 @@ func _build_people() -> void:
 	# fila davanti (si girano a guardarti quando ridi)
 	_relative(Vector3(-3.0, 0, -1.25), Color(0.08, 0.08, 0.1), Color(0.75, 0.75, 0.78), "pelato")
 	_relative(Vector3(-2.1, 0, -1.3), Color(0.1, 0.07, 0.08), Color(0.25, 0.15, 0.1), "chignon", 0.95)
-	_relative(Vector3(-1.2, 0, -1.25), Color(0.06, 0.06, 0.07), Color(0.12, 0.08, 0.05), "", 1.05)
+	_relative(Vector3(-0.35, 0, -1.25), Color(0.06, 0.06, 0.07), Color(0.12, 0.08, 0.05), "", 1.05)
 	_relative(Vector3(1.4, 0, -1.25), Color(0.05, 0.05, 0.06), Color(0.1, 0.1, 0.1), "cappello", 1.05)
 	_relative(Vector3(2.4, 0, -1.3), Color(0.12, 0.1, 0.12), Color(0.9, 0.9, 0.92), "velo", 0.9)
 	# la tua fila: la zia che piange (alla tua sinistra)
@@ -663,4 +672,4 @@ func _animate(delta: float) -> void:
 	var lf := clampf((laugh - 40.0) / 60.0, 0.0, 1.0)
 	var jig := sin(t * 38.0) * (0.004 * lf + 0.02 * snort) + rng.randf_range(-1, 1) * shake * 0.01
 	cam.position = EYE + Vector3(0, sin(t * 1.4) * 0.006 + jig, 0)
-	cam.rotation = Vector3(deg_to_rad(-6.0) + jig * 1.5, deg_to_rad(-8.0) + sin(t * 0.3) * 0.02, jig)
+	cam.rotation = Vector3(deg_to_rad(-2.0) + jig * 1.5, deg_to_rad(-8.0) + sin(t * 0.3) * 0.02, jig)
