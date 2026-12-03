@@ -424,6 +424,10 @@ func open_intro(i: int) -> void:
 		# e il livello 4 (il colloquio)
 		get_tree().change_scene_to_file("res://colloquio3d.tscn")
 		return
+	if i == 4:
+		# e il livello 5 (la mamma in persona, boss finale)
+		get_tree().change_scene_to_file("res://mamma3d.tscn")
+		return
 	level = i
 	state = State.INTRO
 	var data: Dictionary = LEVELS[level]

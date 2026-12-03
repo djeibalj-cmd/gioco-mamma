@@ -805,7 +805,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif state == S.OVER and enter and over_t > 0.6:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		if won:
-			# vinto il livello 4: si passa al livello 5 (ancora in 2D, nel gioco principale)
-			_go_menu(4)
+			# vinto il livello 4: si passa al livello 5 (la mamma in persona)
+			_save_progress(5, -1)
+			Pausa.stop()
+			get_tree().change_scene_to_file("res://mamma3d.tscn")
 		else:
 			get_tree().reload_current_scene()

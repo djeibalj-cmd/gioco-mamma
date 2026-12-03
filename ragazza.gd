@@ -41,6 +41,10 @@ var dress_mi: MeshInstance3D
 var necklace_mi: MeshInstance3D
 var head_mi: MeshInstance3D
 var hair_mi: MeshInstance3D
+var run_phase := 0.0          # livello 5 (in piedi, corpo.gd): fase della corsa e quanto corre (0..1)
+var run_amt := 0.0
+var standing := false          # livello 5: personaggio in piedi intero (busto modellato fino alla vita)
+var fast_arms := false         # braccia senza ritardo (la corsa e' piu' veloce dello smussamento)
 var mode := "ascolta"
 var mode_t := 0.0
 var talking := false
@@ -471,6 +475,128 @@ func _targets(m: String, mt: float) -> Dictionary:
 			if not l_override.is_empty():
 				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PINZA"]
 			p["r"] = [Vector3(-0.31, TABLE_Y + 0.018, bomb_local.z - 0.02) + tr * 0.6, Vector3(1.0, -0.06, 0.12), Vector3(0.0, -1.0, 0.0), "PIATTA"]
+		"corsa":
+			# in piedi (livello 5): corre, le braccia piegate oscillano in opposizione alle gambe.
+			# run_amt 0 = fermo in piedi, braccia lungo i fianchi
+			var a := run_amt
+			var sw := sin(run_phase)
+			p["look"] = 0.0
+			p["lean"] = 0.05 + 0.22 * a
+			p["twist"] = -0.12 * sw * a
+			p["hp"] = -0.1 * a
+			p["hr"] = 0.0
+			p["eye"] = Vector3(0.0, 1.0, 3.0)
+			p["smile"] = 0.1
+			p["open"] = 0.25 * a
+			var hang_r := Vector3(-0.22, 0.6, 0.04)
+			var hang_l := Vector3(0.22, 0.6, 0.04)
+			var run_r := Vector3(-0.2, 0.72 + 0.06 * maxf(sw, 0.0), 0.12 + 0.22 * sw)
+			var run_l := Vector3(0.2, 0.72 + 0.06 * maxf(-sw, 0.0), 0.12 - 0.22 * sw)
+			p["r"] = [hang_r.lerp(run_r, a), Vector3(0.1, -1.0, 0.15).lerp(Vector3(0.15, 0.35, 1.0), a), Vector3(1.0, 0.0, 0.0), "PRESA" if a > 0.3 else "RILASSATA"]
+			p["l"] = [hang_l.lerp(run_l, a), Vector3(-0.1, -1.0, 0.15).lerp(Vector3(-0.15, 0.35, 1.0), a), Vector3(-1.0, 0.0, 0.0), "PRESA" if a > 0.3 else "RILASSATA"]
+		"fiatone":
+			# non ce la fa piu': mani sui fianchi, piegata in avanti, bocca aperta che ansima
+			var pant := absf(sin(mt * 5.5))
+			p["look"] = 0.0
+			p["lean"] = 0.32 + 0.04 * pant
+			p["hp"] = 0.15
+			p["eye"] = Vector3(0.0, 0.2, 1.5)
+			p["open"] = 0.4 + 0.45 * pant
+			p["brow"] = 0.4
+			p["lid"] = 0.25
+			p["smile"] = 0.0
+			p["r"] = [Vector3(-0.21, 0.62, 0.0), Vector3(0.6, -0.6, 0.4), Vector3(1.0, 0.0, -0.2), "PIATTA"]
+			p["l"] = [Vector3(0.21, 0.62, 0.0), Vector3(-0.6, -0.6, 0.4), Vector3(-1.0, 0.0, -0.2), "PIATTA"]
+		"lancia":
+			# tira la ciabatta: carica dietro la testa, scatta in avanti, accompagna verso il basso
+			var wind := _ss(0.0, 0.3, mt)
+			var rel := _ss(0.42, 0.56, mt)
+			var fol := _ss(0.56, 0.85, mt)
+			p["look"] = 0.0
+			p["eye"] = Vector3(0.0, 1.0, 3.0)
+			p["brow"] = -1.0
+			p["open"] = 0.3 + 0.6 * rel
+			p["smile"] = 0.0
+			p["twist"] = 0.38 * wind - 0.7 * rel + 0.2 * fol
+			p["lean"] = 0.05 - 0.08 * wind + 0.3 * rel
+			var up := Vector3(-0.3, 1.32, -0.18)
+			var out := Vector3(-0.08, 1.05, 0.6)
+			var down := Vector3(0.02, 0.8, 0.45)
+			var rp := Vector3(-0.22, 0.75, 0.2).lerp(up, wind).lerp(out, rel).lerp(down, fol)
+			p["r"] = [rp, Vector3(0.0, 1.0, 0.2).lerp(Vector3(0.0, 0.3, 1.0), rel), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [Vector3(0.24, 0.85, 0.3).lerp(Vector3(0.28, 0.95, 0.45), wind), Vector3(-0.2, 0.4, 1.0), Vector3(-0.6, -0.6, 0.0), "PIATTA"]
+		"minaccia":
+			# la ciabatta alzata in aria, l'altra mano sul fianco: "VIENI QUA!"
+			var shake := sin(mt * 9.0)
+			p["look"] = 1.0
+			p["brow"] = -1.0
+			p["open"] = 0.35 + 0.4 * absf(sin(mt * 6.0))
+			p["smile"] = 0.0
+			p["lean"] = 0.1
+			p["r"] = [Vector3(-0.27 + 0.03 * shake, 1.34, 0.12), Vector3(0.1, 1.0, 0.2), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [Vector3(0.21, 0.62, 0.0), Vector3(-0.6, -0.6, 0.4), Vector3(-1.0, 0.0, -0.2), "PIATTA"]
+		"colpito":
+			# ciabattata in testa: si tocca la nuca, testa giu'
+			p["look"] = 0.0
+			p["lean"] = 0.2
+			p["hp"] = 0.35
+			p["eye"] = Vector3(0.0, 0.3, 1.5)
+			p["brow"] = 0.8
+			p["lid"] = 0.6
+			p["open"] = 0.5
+			p["smile"] = 0.0
+			p["r"] = [Vector3(-0.1, 1.12, -0.08), Vector3(0.6, 0.5, 0.3), Vector3(0.3, -0.6, -0.6), "PIATTA"]
+			p["l"] = [Vector3(0.22, 0.65, 0.12), Vector3(-0.2, -0.6, 0.6), Vector3(-1.0, 0.0, 0.0), "RILASSATA"]
+		"orecchio":
+			# telefono all'orecchio (la destra), l'altra mano tappa l'altro orecchio dalle urla
+			p["look"] = 0.0
+			p["eye"] = Vector3(0.0, 1.0, 2.0)
+			p["hp"] = 0.08
+			p["hr"] = 0.12
+			p["smile"] = 0.0
+			p["brow"] = 0.6
+			p["r"] = [Vector3(-0.13, 1.08, 0.05), Vector3(0.15, 1.0, 0.0), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [Vector3(0.12, 1.1, 0.02), Vector3(-0.1, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0), "PIATTA"]
+		"guarda_tel":
+			# il telefono in mano davanti a se', digita col pollice
+			p["look"] = 0.0
+			p["hp"] = 0.4
+			p["eye"] = Vector3(0.0, 0.85, 0.35)
+			p["lean"] = 0.12
+			p["smile"] = 0.0
+			p["brow"] = 0.5
+			var tap := 0.01 * sin(mt * 18.0)
+			p["r"] = [Vector3(-0.06, 0.86 + tap, 0.3), Vector3(0.1, 0.7, 0.7), Vector3(0.0, 0.7, -0.7), "PRESA"]
+			p["l"] = [Vector3(0.08, 0.84, 0.3), Vector3(-0.3, 0.7, 0.6), Vector3(-0.3, 0.6, -0.6), "RILASSATA"]
+		"sconvolta":
+			# mani sulle guance, bocca spalancata
+			p["look"] = 1.0
+			p["brow"] = 1.0
+			p["open"] = 0.9
+			p["smile"] = 0.0
+			p["lean"] = -0.05
+			p["r"] = [Vector3(-0.09, 1.12, 0.12), Vector3(0.2, 1.0, 0.0), Vector3(1.0, 0.0, -0.3), "PIATTA"]
+			p["l"] = [Vector3(0.09, 1.12, 0.12), Vector3(-0.2, 1.0, 0.0), Vector3(-1.0, 0.0, -0.3), "PIATTA"]
+		"seduta_terra":
+			# seduta per terra stremata: braccia appoggiate dietro, testa all'indietro
+			var pant := absf(sin(mt * 3.5))
+			p["look"] = 0.0
+			p["lean"] = -0.25
+			p["hp"] = -0.25
+			p["eye"] = Vector3(0.0, 2.0, 1.0)
+			p["open"] = 0.3 + 0.4 * pant
+			p["lid"] = 0.45
+			p["smile"] = 0.2
+			p["r"] = [Vector3(-0.28, 0.42, -0.25), Vector3(-0.2, -1.0, -0.3), Vector3(0.0, -1.0, 0.0), "PIATTA"]
+			p["l"] = [Vector3(0.28, 0.42, -0.25), Vector3(0.2, -1.0, -0.3), Vector3(0.0, -1.0, 0.0), "PIATTA"]
+		"abbraccia":
+			# braccia aperte: "vieni qua"
+			var w := 0.5 + 0.5 * sin(mt * 2.0)
+			p["look"] = 1.0
+			p["smile"] = 0.9
+			p["brow"] = 0.5
+			p["r"] = [Vector3(-0.42, 0.95 + 0.04 * w, 0.3), Vector3(-0.6, 0.6, 0.6), Vector3(0.6, 0.0, 0.6), "PIATTA"]
+			p["l"] = [Vector3(0.42, 0.95 + 0.04 * w, 0.3), Vector3(0.6, 0.6, 0.6), Vector3(-0.6, 0.0, 0.6), "PIATTA"]
 		"urla":
 			# gli urla nell'orecchio: bocca spalancata, sopracciglia aggrottate, mano a coppa, dito puntato
 			var cyc := fmod(mt, 2.3) / 2.3
@@ -636,7 +762,7 @@ func _apply(delta: float) -> void:
 
 
 func _arm(side: int, target: Array, delta: float) -> void:
-	var k := 1.0 - exp(-delta * 9.0) if delta > 0.0 else 1.0
+	var k := 1.0 - exp(-delta * (30.0 if fast_arms else 9.0)) if delta > 0.0 else 1.0
 	var pos: Vector3 = target[0]
 	hand_pos[side] = hand_pos[side].lerp(pos, k)
 	var fwd: Vector3 = (target[1] as Vector3).normalized()
@@ -776,7 +902,14 @@ func _apply_variant(skin: Material) -> void:
 	var yt := D.COLLO.y - 0.005
 	var h := yt - yb
 	var prof := Forme.pts([[0.0, yb], [r * 0.9, yb], [r * 0.93, yb + h * 0.35], [r * 1.0, yb + h * 0.72], [r * 0.93, yb + h * 0.88], [r * 0.55, yb + h * 0.97], [r * 0.3, yt], [0.0, yt]])
-	var top := Forme.mi(torso, Forme.lathe("maglia_busto_" + variant, prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, (bb.size.z / bb.size.x) * 1.08))
+	var depth := (bb.size.z / bb.size.x) * 1.08
+	if standing:
+		# in piedi (livello 5) si vede tutto il busto: vita stretta, petto, spalle che scendono
+		var k := r / 0.173
+		prof = Forme.pts([[0.0, yb], [0.15 * k, yb], [0.15 * k, yb + 0.07], [0.136 * k, yb + 0.17], [0.143 * k, yb + 0.26], [0.162 * k, yb + 0.35],
+			[0.166 * k, yb + 0.41], [0.152 * k, yb + 0.465], [0.115 * k, yb + 0.505], [0.065 * k, yt - 0.006], [0.0, yt]])
+		depth = (bb.size.z / bb.size.x) * 0.98
+	var top := Forme.mi(torso, Forme.lathe("maglia_busto_" + variant + ("_piedi" if standing else ""), prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, depth))
 	top.name = "Maglia"
 	for side in arm_parts:
 		for part in side:

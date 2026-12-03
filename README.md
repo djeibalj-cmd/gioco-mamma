@@ -1,6 +1,6 @@
 # Rispondi Alla Mamma
 
-Gioco meme fatto con Godot 4. I livelli 1 ("Il cameriere"), 2 ("L'appuntamento"), 3 ("La fuga") e 4 ("Il colloquio") sono in 3D con grafica realistica e visuale in prima persona. Il livello 5 e' ancora nella vecchia versione 2D e verra' convertito.
+Gioco meme fatto con Godot 4. Tutti e cinque i livelli sono in 3D con grafica realistica: 1 ("Il cameriere"), 2 ("L'appuntamento"), 3 ("La fuga") e 4 ("Il colloquio") in prima persona, 5 ("La mamma in persona", il boss finale) con la casa vista dall'alto.
 
 ## Come provarlo
 1. Scarica **Godot 4.3 o più recente**, versione *standard* (non .NET): https://godotengine.org/download
@@ -81,6 +81,23 @@ Due barre: **sudore** (sale sempre, sempre piu' in fretta, e di piu' se la mamma
 Si perde con l'impressione a 0 (ti boccia), con il sudore a 100 (ti sciogli) o con l'ansia della mamma a 100 (la mamma spalanca la porta dell'ufficio). Resisti **60 secondi** e lei sorride e ti stringe la mano: assunto. La difficolta' e' alta di proposito: provata con un giocatore automatico dai riflessi umani su 24 partite, uno bravo vince circa 4 volte su 5, uno buono circa 1 su 2, uno medio perde (in media dopo ~40 s).
 In `colloquio3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' in alto (commentate).
 
+## Livello 5: la mamma in persona (3D, boss finale, vista dall'alto)
+L'ultimo livello e' una boss fight dentro casa. Hai combinato un disastro (letto sfatto, Nutella finita, vaso della nonna...) e la mamma ti insegue per tutto l'appartamento con la ciabatta di pile rosa in mano. La casa si vede dall'alto, senza soffitto, e i muri davanti a te si abbassano da soli quando ti coprirebbero. Ci sono il soggiorno (divano, TV accesa sul quiz, tappeto, poltrona, credenza col servizio buono), la cucina (piano di lavoro, fornelli con la moka, frigo con le calamite, tavolo con la tovaglia a quadretti), la camera dei genitori, il bagno, la tua cameretta, il ripostiglio e il corridoio.
+- **WASD** o **frecce**: corri. **SHIFT**: scatto (consuma il fiato; a fiato finito devi aspettare che torni)
+- **E**: nasconditi / esci dal nascondiglio / prendi il telefono
+- **I / O / P**: rispondi a quello che la mamma ti urla dietro
+- **T**: (col telefono in mano) chiami, poi digiti il codice con i **tasti numerici**
+- **ESC**: pausa
+
+La mamma ti insegue trovando sempre la strada piu' corta e ti tira le ciabatte quando ti vede: si ferma, carica il braccio e lancia mirando dove stai andando (l'ombra a terra mostra dove cade la ciabatta). Se scarti di lato DOPO che ha preso la mira, la schivi. Se ti tocca ti prende per un orecchio. Tre colpi (ciabattate o orecchie) e hai perso. Le risposte giuste la commuovono un attimo (si ferma); quelle sbagliate o mancate la fanno arrabbiare (barra **RABBIA**): corre di piu' e tira piu' spesso.
+Tre finali:
+- **Finale normale**: scappa finche' la sua **STANCHEZZA** arriva al 100%. Da meta' in poi ogni tanto si ferma col fiatone. Alla fine si siede per terra: "Vieni qua, va'...". Una partita dura circa un minuto.
+- **Finale segreto 1: Telefono Azzurro.** Il telefono della mamma lampeggia sul suo comodino. Prendilo (E), poi premi T: devi stare fermo, digitare un codice di 4 cifre e aspettare gli squilli. Se ti muovi riattacchi, se ti arriva una ciabatta cade la linea, se ti prende ti riprende il telefono. Servono qualche secondo di tranquillita'.
+- **Finale segreto 2: il nascondiglio perfetto.** Ci sono sei nascondigli (dietro la tenda, sotto il tavolo, nell'armadio, nella doccia, sotto il tuo letto, e uno speciale). Se la mamma ti vede entrare ti tira fuori subito; altrimenti controlla i nascondigli uno alla volta e prima o poi ti trova... tranne che in uno, l'unico posto della casa che non guarda mai (si scopre giocando).
+I finali trovati restano salvati ("Finali trovati: x / 3").
+La difficolta' e' alta di proposito: provata con un giocatore automatico che scappa in modo intelligente, uno bravo vince circa 4 volte su 5, uno medio circa 2 su 5, uno scarso perde (in genere entro 30-40 secondi).
+In `mamma3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' in alto (commentate). Il nome chiamato nel finale segreto e' nella costante `CALL_NAME`.
+
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
 - **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
@@ -96,6 +113,7 @@ Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessu
 - effetti: risposta giusta/sbagliata, urto, panino che cade, vittoria, trombone triste, click dei pulsanti
 - livello 3: galoppo comico da inseguimento (clarinetto, mandolino, basso "zum-pa", rullante), sirena bitonale, passi sui sampietrini (anche nelle pozzanghere), fiatone, salto, atterraggio, "ahia!" quando urti, frenata dell'auto. Si rigenera con `python3 tools/genera_audio.py livello3`
 - livello 4: bossa nova d'attesa (piano elettrico, vibrafono, spazzole) con l'orologio, ronzio d'ufficio con aria condizionata e tastiere lontane, ticchettio dell'orologio, fazzoletto, porta che si spalanca. Si rigenera con `python3 tools/genera_audio.py livello4`
+- livello 5: tarantella in minore "da boss" (fisarmonica, timpani, archi in tremolo, ottoni nella ripresa), fruscio della ciabatta che vola, ciabattata, cassetto del comodino, tasti del telefono. Si rigenera con `python3 tools/genera_audio.py livello5`
 - livello 2: valzer romantico da ristorante (violino, arpa, contrabbasso) con un orologio che ticchetta, brusio elegante con posate e bicchieri, voce cartoon di Giulia (parla, ride, si offende), sedia che striscia, fruscio, battito del cuore
 
 Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2`. Le texture del ristorante si rigenerano con `python3 tools/texture_ristorante.py` (oppure una sola, es. `python3 tools/texture_ristorante.py capelli`).
@@ -129,4 +147,8 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `ufficio3d.gd`: l'ufficio del colloquio (stanza, vetrata con veneziane e citta', scrivania, libreria, orologio, porta)
 - `io_colloquio.gd`: il mio corpo seduto in giacca e cravatta e il braccio col fazzoletto
 - `tools/texture_ufficio.py`: texture dell'ufficio (moquette, controsoffitto, citta' di giorno, curriculum, cartellina, raccoglitori, attestato, lamelle)
-- `main.gd`: livello 5 (2D), con domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`)
+- `mamma3d.gd`: il livello 5 (inseguimento, percorsi della mamma, ciabatte, stanchezza, nascondigli, telefono, finali)
+- `casa3d.gd`: la casa del livello 5 (stanze, muri che si abbassano, mobili, nascondigli, pianta per le collisioni)
+- `corpo.gd`: figlio e mamma in piedi interi (gambe che corrono senza scivolare, gonna e grembiule, ciabatte)
+- `tools/texture_casa.py`: texture della casa (rovere, gres, piastrelle, tessuto del divano, jeans, tappeto, copriletto, carta da parati, schermo della TV, pile delle ciabatte, panni, quadretti)
+- `main.gd`: vecchia versione 2D dei livelli (non piu' usata per giocare), con le domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`) usate da tutti i livelli

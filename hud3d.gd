@@ -20,6 +20,8 @@ const KEYS := ["I", "O", "P"]   # tasti per rispondere
 
 var level_title := "LIVELLO 1  ·  IL CAMERIERE"   # da impostare prima di add_child
 var notice_y := 300.0                             # altezza degli avvisi al centro (prima di add_child)
+var ansia_title := "ANSIA DELLA MAMMA"            # livello 5: "RABBIA DELLA MAMMA" (prima di add_child)
+var status_text := ""                             # se non vuoto sostituisce "In chiamata · 00:00"
 var talking := false
 var voice := false              # true mentre si sente la voce della mamma (anima le onde)
 var peek := true                # false: le risposte non si leggono (livello 2: non stai guardando il telefono)
@@ -213,7 +215,7 @@ void fragment() {
 
 	# ansia (in alto a destra)
 	var ar := _panel(self, Vector2(W - 364, 22), Vector2(340, 74), _style(Color(0.04, 0.05, 0.07, 0.6), 16))
-	_label(ar, "ANSIA DELLA MAMMA", Vector2(18, 10), Vector2(300, 24), 15, Color(1, 0.75, 0.75, 0.9))
+	_label(ar, ansia_title, Vector2(18, 10), Vector2(300, 24), 15, Color(1, 0.75, 0.75, 0.9))
 	ansia_fill = _style(Color(0.3, 0.8, 0.4), 4)
 	ansia_bar = _bar(ar, Vector2(18, 46), Vector2(304, 8), ansia_fill)
 
@@ -520,7 +522,7 @@ func _process(delta: float) -> void:
 	var vm := vignette.material as ShaderMaterial
 	vm.set_shader_parameter("time", shader_t)
 	vm.set_shader_parameter("sweat", sweat_v)
-	status_label.text = "In chiamata · %02d:%02d" % [int(call_time) / 60, int(call_time) % 60]
+	status_label.text = status_text if status_text != "" else "In chiamata · %02d:%02d" % [int(call_time) / 60, int(call_time) % 60]
 	for i in wave.size():
 		var target := 4.0
 		if voice:

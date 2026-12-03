@@ -939,6 +939,110 @@ def livello4():
     print("ok effetti livello 4")
 
 
+# ---------------------------------------------------------------- livello 5: la mamma in persona
+
+def boss_musica():
+    """Boss finale comico: tarantella in mi minore 'da cattivo', fisarmonica che incalza, timpani,
+    archi in tremolo e ottoni (additive) sulle note lunghe. Melodia originale."""
+    e = 0.118
+    EM = [64, 67, 71]; AM = [69, 72, 76]; B7 = [71, 75, 78, 81]; CM = [72, 76, 79]; DM = [74, 78, 81]
+    roots = {id(EM): 40, id(AM): 45, id(B7): 47, id(CM): 48, id(DM): 50}
+    mel = [
+        [76, 0, 76, 75], [76, 79, 78, 76], [75, 0, 71, 0], [71, 72, 74, 75],
+        [76, 0, 76, 75], [76, 79, 81, 79], [78, 76, 75, 78], [76, 0, 0, 0],
+        [81, 0, 81, 79], [77, 76, 77, 79], [83, 81, 79, 78], [79, 0, 76, 0],
+        [84, 83, 81, 79], [81, 79, 78, 76], [75, 76, 78, 75], [76, 0, 64, 0],
+    ]
+    chords = [EM, EM, B7, B7, EM, EM, B7, EM, AM, AM, DM, EM, CM, AM, B7, EM] * 2
+    # la ripresa: melodia un'ottava sopra (piu' isterica), ottoni sempre
+    mel = mel + [[x + 12 if x and x < 80 else x for x in bar] for bar in mel]
+    bars = len(mel)
+    total = bars * 6 * e
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = chords[b]
+            root = roots[id(ch)]
+            for i in range(6):                       # 6/8: "tum ta ta, tum ta ta"
+                tt = t0 + (b * 6 + i) * e
+                if i % 3 == 0:
+                    add(buf, pan(pluck(hz(root - 12 if i == 0 else root - 5), e * 2.2, 0.3, 0.99, 1.0), 0.0), tt)
+                    add(buf, pan(kick(0.75 if i == 0 else 0.5), 0.0), tt)
+                else:
+                    add(buf, pan(accordion([n - 12 for n in ch[:3]], e * 0.6, 0.18), -0.3), tt)
+                    add(buf, pan(tamb(0.08), 0.5), tt)
+                m = mel[b][i % 4] if i < 4 else 0
+                if i >= 4 and mel[b][3] and b % 2 == 1:
+                    m = mel[b][3] + (2 if i == 4 else 0)
+                if m:
+                    n = int(e * 0.85 * SR)
+                    acc = accordion([m], e * 0.85, 0.3) + additive(hz(m - 12), e * 0.85, harm=9, tilt=1.0, vib=0.003) * env_ar(n, 0.01, 0.04) * 0.14
+                    add(buf, pan(lp(acc, 5000), 0.15), tt)
+            # archi in tremolo e "ottoni" in crescendo nella seconda meta'
+            add(buf, pan(strings_trem([n - 12 for n in ch[:3]], 6 * e, 0.07 if b < 8 else 0.11), -0.45), t0 + b * 6 * e)
+            if b >= 8 and not (16 <= b < 20):
+                for j, cm in enumerate(ch[:3]):
+                    nn = int(e * 1.8 * SR)
+                    brass = additive(hz(cm - 12), e * 1.8, harm=14, tilt=0.8, vib=0.004) * env_ar(nn, 0.05, 0.2) * 0.07
+                    add(buf, pan(lp(brass, 2500), 0.4 - j * 0.2), t0 + b * 6 * e)
+            if b % 4 == 3:                           # rullata di timpani a fine frase
+                for k in range(6):
+                    add(buf, pan(kick(0.25 + 0.06 * k), 0.0), t0 + (b * 6 + 3) * e + k * e * 0.5)
+    buf = reverb(buf, 1.0, 0.14)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+def lancio():
+    """La ciabatta che vola: fruscio che sale e scende (whoosh)."""
+    n = int(0.42 * SR)
+    t = np.arange(n) / SR
+    x = rng.uniform(-1, 1, n)
+    out = np.zeros(n)
+    # banco di filtri che segue la curva del whoosh
+    for k, fc in enumerate(np.linspace(500, 2600, 9)):
+        g = np.exp(-((t - 0.12 - 0.12 * k / 8) / 0.07) ** 2)
+        out += bp(x, fc * 0.8, fc * 1.25) * g
+    return out * np.sin(np.linspace(0, np.pi, n)) * 0.9
+
+
+def ciabattata():
+    """CIAFF! La ciabatta di pile che arriva in pieno: schiocco secco piu' un tonfo sordo."""
+    n = int(0.35 * SR)
+    t = np.arange(n) / SR
+    crack = bp(rng.uniform(-1, 1, n), 1200, 7000) * np.exp(-t * 70) * 1.0
+    smack = bp(rng.uniform(-1, 1, n), 400, 1800) * np.exp(-t * 30) * 0.7
+    thud = np.sin(2 * np.pi * np.cumsum(160 * np.exp(-t * 18) + 70) / SR) * np.exp(-t * 16) * 0.8
+    return reverb(crack + smack + thud, 0.3, 0.12)
+
+
+def cassetto():
+    """Il cassetto del comodino che si apre: legno che scorre e un piccolo colpo a fine corsa."""
+    n = int(0.55 * SR)
+    t = np.arange(n) / SR
+    slide = bp(rng.uniform(-1, 1, n), 300, 2500) * (0.5 + 0.5 * np.abs(np.sin(2 * np.pi * 23 * t))) * np.clip(1 - t / 0.4, 0, 1) * 0.5
+    k = np.arange(int(0.15 * SR)) / SR
+    knock = (np.sin(2 * np.pi * 220 * k) * np.exp(-k * 40) + bp(rng.uniform(-1, 1, len(k)), 500, 3000) * np.exp(-k * 60)) * 0.6
+    add(slide, knock, 0.4)
+    return reverb(slide, 0.3, 0.15)
+
+
+def tasto():
+    """Bip del tastierino del telefono (due toni)."""
+    n = int(0.11 * SR)
+    t = np.arange(n) / SR
+    y = (np.sin(2 * np.pi * 770 * t) + np.sin(2 * np.pi * 1336 * t)) * 0.35
+    return y * env_ar(n, 0.004, 0.03)
+
+
+def livello5():
+    save_ogg("musica_mamma", boss_musica()); print("ok musica_mamma")
+    for name, fn in (("lancio", lancio), ("ciabattata", ciabattata), ("cassetto", cassetto), ("tasto", tasto)):
+        save_wav(name, fn())
+    print("ok effetti livello 5")
+
+
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "livello2":
@@ -949,6 +1053,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "livello4":
         livello4()
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "livello5":
+        livello5()
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "mamma":
         voci_mamma()
@@ -965,3 +1072,4 @@ if __name__ == "__main__":
     livello2()
     livello3()
     livello4()
+    livello5()
