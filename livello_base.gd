@@ -70,7 +70,7 @@ func _ready() -> void:
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_build_level()
 	hud = Hud.new()
-	hud.level_title = "LIVELLO %d  ·  %s" % [level_num, level_name]
+	hud.level_title = tr("LIVELLO %d  ·  %s") % [level_num, tr(level_name)]
 	_before_hud(hud)
 	add_child(hud)
 	voice = Forme.player(self, "", 0.0)

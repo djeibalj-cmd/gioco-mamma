@@ -511,7 +511,7 @@ func _launch_eagle() -> void:
 	eagle.position = base
 	eagle.visible = true
 	Forme.sfx(self, "aquila.wav", -3.0)
-	hud.notice("UN'AQUILA!   " + (">>>" if eagle_dir > 0.0 else "<<<"))
+	hud.notice(tr("UN'AQUILA!   ") + (">>>" if eagle_dir > 0.0 else "<<<"))
 
 
 func _update_eagle(delta: float) -> void:
@@ -600,7 +600,7 @@ func _update_level(delta: float, diff: float) -> void:
 		gust_dir = 1.0 if rng.randf() < 0.5 else -1.0
 		gust_pow = rng.randf_range(0.9, 1.25) * (1.0 + diff * 0.45)
 		gust_warn = 0.9
-		hud.notice("RAFFICA DI VENTO  " + (">>>" if gust_dir > 0.0 else "<<<"))
+		hud.notice(tr("RAFFICA DI VENTO  ") + (">>>" if gust_dir > 0.0 else "<<<"))
 	if gust_warn > 0.0:
 		gust_warn -= delta
 		if gust_warn <= 0.0:

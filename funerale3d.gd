@@ -77,7 +77,7 @@ class Qte extends Control:
 		var fs := int(54 * pop)
 		var ts := font_b.get_string_size(key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 		draw_string(font_b, c + Vector2(-ts.x / 2.0, fs * 0.36), key_name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.1, 0.08, 0.1))
-		var tx := trick + "!" if result == 0 else ("TRATTENUTA!" if result == 1 else "PFFFFF...")
+		var tx := tr(trick) + "!" if result == 0 else (tr("TRATTENUTA!") if result == 1 else tr("PFFFFF..."))
 		var fs2 := 30
 		var ts2 := font_b.get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2)
 		draw_string_outline(font_b, c + Vector2(-ts2.x / 2.0, r + 58.0), tx, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 10, Color(0, 0, 0, 0.85))

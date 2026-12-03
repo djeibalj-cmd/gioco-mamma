@@ -231,7 +231,7 @@ func _ready() -> void:
 	music.play()
 	music.volume_db = -16.0
 	_refresh_bars()
-	hud.show_overlay("LA MAMMA IN PERSONA", "Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n" + _endings_text(), [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+	hud.show_overlay("LA MAMMA IN PERSONA", tr("Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n") + _endings_text(), [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ ambiente e camera
@@ -940,7 +940,7 @@ func _enter_hide(h: Dictionary) -> void:
 		_hang_up("")
 	# ti ha visto entrare?
 	knows_spot = hidden if seen_t < SEEN_GRACE and me_p.distance_to(mom_p) < SEEN_DIST and mom_state != "start" else ""
-	hud.notice("NASCOSTO " + str(h["label"]).to_upper())
+	hud.notice(tr("NASCOSTO ") + tr(str(h["label"])).to_upper())
 
 
 func _exit_hide() -> void:
@@ -1004,12 +1004,12 @@ func _update_phone(delta: float) -> void:
 	light.light_energy = 0.9 if blink else 0.0
 	if phone_state == "ring":
 		ring_t += delta
-		pin_digits.text = "Squilla" + ".".repeat(1 + int(ring_t * 2.0) % 3)
+		pin_digits.text = tr("Squilla") + ".".repeat(1 + int(ring_t * 2.0) % 3)
 		if ring_t >= RING_TIME:
 			ring.stop()
 			_start_ending("azzurro")
 	if phone_state == "have" or phone_state == "dial":
-		phone_label.text = "TELEFONO DELLA MAMMA\nT  chiama " + CALL_NAME if phone_state == "have" else "TELEFONO DELLA MAMMA\nmuoviti per riattaccare"
+		phone_label.text = tr("TELEFONO DELLA MAMMA\nT  chiama ") + tr(CALL_NAME) if phone_state == "have" else tr("TELEFONO DELLA MAMMA\nmuoviti per riattaccare")
 	phone_box.visible = phone_state != "none"
 
 
@@ -1045,7 +1045,7 @@ func _digit(d: int) -> void:
 		if typed.length() >= pin.length():
 			phone_state = "ring"
 			ring_t = 0.0
-			pin_title.text = "CHIAMATA A " + CALL_NAME.to_upper()
+			pin_title.text = tr("CHIAMATA A ") + tr(CALL_NAME).to_upper()
 			pin_hint.text = "Resisti! Non muoverti..."
 			ring.play()
 			return
@@ -1060,7 +1060,7 @@ func _digit(d: int) -> void:
 
 
 func _refresh_pin() -> void:
-	pin_title.text = "CHIAMA " + CALL_NAME.to_upper()
+	pin_title.text = tr("CHIAMA ") + tr(CALL_NAME).to_upper()
 	var s := ""
 	for i in pin.length():
 		s += ("[" + pin[i] + "]" if i >= typed.length() else " " + pin[i] + " ") + " "
@@ -1311,7 +1311,7 @@ func _update_prompt() -> void:
 	else:
 		var h := _near_spot()
 		if not h.is_empty():
-			txt = "E   nasconditi " + str(h["label"])
+			txt = tr("E   nasconditi ") + tr(str(h["label"]))
 	prompt.text = txt
 
 
@@ -1395,7 +1395,7 @@ func _update_ending(delta: float) -> void:
 				end_step = 1
 				music.stop()
 				me.rag.set_mode("orecchio")
-				hud.say("TELEFONO", "Pronto, " + CALL_NAME + "... dimmi pure, ti ascoltiamo.", Color(0.7, 0.85, 1.0))
+				hud.say("TELEFONO", tr("Pronto, ") + tr(CALL_NAME) + tr("... dimmi pure, ti ascoltiamo."), Color(0.7, 0.85, 1.0))
 			if end_step == 1 and end_t > 2.4:
 				end_step = 2
 				mom.rag.set_mode("sconvolta")
@@ -1405,7 +1405,7 @@ func _update_ending(delta: float) -> void:
 			if end_step == 2 and end_t > 5.4:
 				end_step = 3
 				_save_ending("azzurro")
-				_finish(true, "FINALE SEGRETO: " + CALL_NAME.to_upper(), "Hai chiamato " + CALL_NAME + ".\nLa mamma ha posato la ciabatta e ti ha fatto la pasta al forno.\n(Mai vista cosi' gentile.)")
+				_finish(true, tr("FINALE SEGRETO: ") + tr(CALL_NAME).to_upper(), tr("Hai chiamato ") + tr(CALL_NAME) + tr(".\nLa mamma ha posato la ciabatta e ti ha fatto la pasta al forno.\n(Mai vista cosi' gentile.)"))
 		"presa", "ko":
 			if end_step == 0:
 				end_step = 1
@@ -1428,7 +1428,7 @@ func _finish(win: bool, title: String, msg: String) -> void:
 		if end_kind == "stanca":
 			_save_ending("stanca")
 		_save_progress(6, -1)
-		hud.show_overlay(title, msg + "\n\n" + _endings_text() + "\n(R per rigiocare e cercare gli altri finali)", [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")
+		hud.show_overlay(tr(title), tr(msg) + "\n\n" + _endings_text() + tr("\n(R per rigiocare e cercare gli altri finali)"), [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")
 	else:
 		hud.show_overlay(title, msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "lose")
 
@@ -1440,7 +1440,7 @@ func _endings_text() -> String:
 	for k in ["stanca", "azzurro", "panni"]:
 		if bool(cfg.get_value("finali5", k, false)):
 			n += 1
-	return "Finali trovati: %d / 3" % n
+	return tr("Finali trovati: %d / 3") % n
 
 
 func _save_ending(kind: String) -> void:

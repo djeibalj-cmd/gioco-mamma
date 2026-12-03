@@ -402,7 +402,7 @@ func show_menu() -> void:
 		if i < unlocked:
 			t += "%s%d. %s\n" % [mark, i + 1, LEVELS[i]["name"]]
 		else:
-			t += "     %d. ??? (bloccato)\n" % [i + 1]
+			t += tr("     %d. ??? (bloccato)\n") % [i + 1]
 	center_label.text = t
 	overlay.visible = true
 
@@ -431,7 +431,7 @@ func open_intro(i: int) -> void:
 	level = i
 	state = State.INTRO
 	var data: Dictionary = LEVELS[level]
-	center_label.text = "LIVELLO %d: %s\n\n%s\n\nPremi INVIO per iniziare   |   ESC: menu" % [level + 1, data["name"], data["intro"]]
+	center_label.text = tr("LIVELLO %d: %s\n\n%s\n\nPremi INVIO per iniziare   |   ESC: menu") % [level + 1, tr(data["name"]), tr(data["intro"])]
 	overlay.visible = true
 
 
@@ -509,13 +509,13 @@ func end_game(won: bool, msg: String) -> void:
 	if won:
 		unlocked = maxi(unlocked, mini(level + 2, LEVELS.size()))
 		save_game()
-		t = "LIVELLO %d COMPLETATO!\n\n%s\n\n" % [level + 1, msg]
+		t = tr("LIVELLO %d COMPLETATO!\n\n%s\n\n") % [level + 1, tr(msg)]
 		if level == LEVELS.size() - 1:
 			t += "HAI FINITO IL GIOCO!\nLa mamma è fiera di te e ti aspetta a pranzo domenica.\n\nINVIO: torna al menu"
 		else:
 			t += "INVIO: livello successivo   |   ESC: menu"
 	else:
-		t = "GAME OVER\n\n%s\n\nINVIO: riprova   |   ESC: menu" % msg
+		t = tr("GAME OVER\n\n%s\n\nINVIO: riprova   |   ESC: menu") % tr(msg)
 	center_label.text = t
 	overlay.visible = true
 
@@ -526,7 +526,7 @@ func _process(delta: float) -> void:
 	if state != State.PLAYING:
 		return
 	t_total += delta
-	time_label.text = "Tempo: %d / %d" % [int(t_total), int(level_time)]
+	time_label.text = tr("Tempo: %d / %d") % [int(t_total), int(level_time)]
 	if t_total >= level_time:
 		end_game(true, String(LEVELS[level]["win"]))
 		return
@@ -742,7 +742,7 @@ func update_lanes(delta: float) -> void:
 			n.queue_free()
 			obstacles.remove_at(i)
 			lives -= 1
-			lives_label.text = "Vite: %d" % maxi(lives, 0)
+			lives_label.text = tr("Vite: %d") % maxi(lives, 0)
 			if level == 4:
 				show_notice("CIABATTATA!")
 			else:

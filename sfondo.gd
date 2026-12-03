@@ -83,9 +83,9 @@ func draw_pub() -> void:
 	draw_rect(Rect2(268, 112, 120, 100), Color("8b5a2b"))
 	draw_rect(Rect2(274, 118, 108, 88), Color("2f4f4f"))
 	draw_string(font, Vector2(290, 142), "MENU", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color.WHITE)
-	draw_string(font, Vector2(284, 164), "Panino", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
-	draw_string(font, Vector2(284, 182), "Birra", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
-	draw_string(font, Vector2(284, 200), "Polpette", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
+	draw_string(font, Vector2(284, 164), tr("Panino"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
+	draw_string(font, Vector2(284, 182), tr("Birra"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
+	draw_string(font, Vector2(284, 200), tr("Polpette"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("e9edc9"))
 	# finestra con insegna al neon
 	var frame := Color("2a1a10")
 	draw_rect(Rect2(414, 104, 140, 118), frame)

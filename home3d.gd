@@ -574,7 +574,7 @@ func _build_ui() -> void:
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
 		for k in in_row:
 			_level_card(first + k, Vector2(x0 + float(k) * (cw + gap), top), Vector2(cw, ch), page)
-		var pl := _label(page, "LIVELLI %d - %d" % [first + 1, first + in_row], Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		var pl := _label(page, tr("LIVELLI %d - %d") % [first + 1, first + in_row], Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
 		pl.add_theme_constant_override("outline_size", 6)
 	desc_lbl = _label(levels_root, "", Vector2(140, top - 44), Vector2(1000, 32), font_bold, 19, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
@@ -593,7 +593,7 @@ func _build_ui() -> void:
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
-	_label(ui, "Demo · v0.4" + ("  ·  tutti i livelli sbloccati" if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
+	_label(ui, "Demo · v0.4" + (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
 	toast = _label(ui, "", Vector2(0, 640), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	toast.add_theme_constant_override("outline_size", 6)
@@ -636,9 +636,9 @@ func _show_desc(i: int) -> void:
 		return
 	var soon := str(SCENES[i]) == ""
 	if soon:
-		desc_lbl.text = "Livello %d: in arrivo nei prossimi aggiornamenti." % (i + 1)
+		desc_lbl.text = tr("Livello %d: in arrivo nei prossimi aggiornamenti.") % (i + 1)
 	elif i >= unlocked:
-		desc_lbl.text = "Livello %d: bloccato. Vinci il livello %d per sbloccarlo." % [i + 1, i]
+		desc_lbl.text = tr("Livello %d: bloccato. Vinci il livello %d per sbloccarlo.") % [i + 1, i]
 	else:
 		desc_lbl.text = str(LEVELS[i][1])
 

@@ -36,9 +36,10 @@ class Schermo extends Control:
 		chat.append([who, txt, 0.0])
 
 	func _txt(p: Vector2, s: String, fs: int, col: Color, f: Font = null, w: float = -1.0, al: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-		draw_string(f if f != null else font_m, p, s, al, w, fs, col)
+		draw_string(f if f != null else font_m, p, tr(s), al, w, fs, col)
 
 	func _tile(r: Rect2, name: String, speaking: bool) -> void:
+		name = tr(name)
 		draw_rect(Rect2(r.position + Vector2(0, r.size.y - 44), Vector2(minf(r.size.x, font_b.get_string_size(name, 0, -1, 22).x + 30), 44)), Color(0, 0, 0, 0.55))
 		_txt(r.position + Vector2(14, r.size.y - 14), name, 22, Color.WHITE, font_b)
 		if speaking:
@@ -166,7 +167,7 @@ class Schermo extends Control:
 		draw_arc(Vector2(cx + 50, ty + 55), 16, 0, TAU, 24, Color.WHITE, 3)
 		draw_arc(Vector2(cx + 50, ty + 57), 8, 0.3, PI - 0.3, 10, Color.WHITE, 3)
 		draw_rect(Rect2(Vector2(cx + 110, ty + 22), Vector2(150, 66)), Color(0.85, 0.2, 0.2))
-		_txt(Vector2(cx + 110, ty + 66), "ESCI", 28, Color.WHITE, font_b, 150, HORIZONTAL_ALIGNMENT_CENTER)
+		_txt(Vector2(cx + 110, ty + 66), "LEAVE" if TranslationServer.get_locale().begins_with("en") else "ESCI", 28, Color.WHITE, font_b, 150, HORIZONTAL_ALIGNMENT_CENTER)
 		_txt(Vector2(24, ty + 66), "[M] microfono", 22, Color(1, 1, 1, 0.55), font_m)
 		# chat
 		for i in chat.size():
@@ -203,7 +204,7 @@ class MicPill extends Control:
 		queue_redraw()
 
 	func _draw() -> void:
-		var txt := "MICROFONO SPENTO" if muted else "MICROFONO ACCESO"
+		var txt := tr("MICROFONO SPENTO") if muted else tr("MICROFONO ACCESO")
 		var col := Color(0.85, 0.2, 0.22) if muted else Color(0.2, 0.75, 0.35)
 		var fs := 24
 		var w := font_b.get_string_size(txt, 0, -1, fs).x + 110

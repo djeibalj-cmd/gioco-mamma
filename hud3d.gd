@@ -902,7 +902,7 @@ func _process(delta: float) -> void:
 	var vm := vignette.material as ShaderMaterial
 	vm.set_shader_parameter("time", shader_t)
 	vm.set_shader_parameter("sweat", sweat_v)
-	status_label.text = status_text if status_text != "" else "In chiamata · %02d:%02d" % [int(call_time) / 60, int(call_time) % 60]
+	status_label.text = status_text if status_text != "" else tr("In chiamata · %02d:%02d") % [int(call_time) / 60, int(call_time) % 60]
 	for i in wave.size():
 		var target := 4.0
 		if voice:

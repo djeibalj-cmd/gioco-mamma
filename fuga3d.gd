@@ -326,7 +326,7 @@ func _hit(o: Node3D) -> void:
 	Forme.sfx(self, "ahia.wav", -3.0, rng.randf_range(0.95, 1.08))
 	Forme.sfx(self, "urto.wav", -3.0)
 	var names := {"cassonetto": "il cassonetto", "vespa": "la Vespa", "tavolino": "il tavolino del bar", "cassette": "le cassette della frutta", "transenna": "la transenna", "polizia": "l'auto della polizia"}
-	hud.notice("AHIA! Hai preso %s!" % str(names.get(str(o.get_meta("kind")), "qualcosa")))
+	hud.notice(tr("AHIA! Hai preso %s!") % tr(str(names.get(str(o.get_meta("kind")), "qualcosa"))))
 	# l'ostacolo viene spinto via e si ribalta
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(o, "position", o.position + Vector3(rng.randf_range(-0.6, 0.6), 0.0, -1.2), 0.45).set_ease(Tween.EASE_OUT)

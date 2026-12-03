@@ -54,7 +54,7 @@ class Cruscotto extends Control:
 		draw_style_box(sb, r)
 		draw_string(font_b, r.position + Vector2(20, 50), "%d" % int(round(speed * 3.6)), HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color.WHITE)
 		draw_string(font_m, r.position + Vector2(84, 50), "km/h", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 1, 1, 0.6))
-		draw_string(font_m, r.position + Vector2(160, 30), "ERRORI", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))
+		draw_string(font_m, r.position + Vector2(160, 30), tr("ERRORI"), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.6))
 		for i in 3:
 			var c := r.position + Vector2(178 + i * 64, 50)
 			if i < errors:
@@ -507,7 +507,7 @@ func _error(txt: String, line: String) -> void:
 	examiner_arm.rotation.x = -0.4
 	look_ex = 1.8
 	Forme.sfx(self, "errore_esame.wav", -2.0)
-	hud.notice("ERRORE: " + txt)
+	hud.notice(tr("ERRORE: ") + tr(txt))
 	hud.say("Esaminatore", line, Color(0.8, 0.9, 1.0))
 	if errors >= MAX_ERR:
 		_begin_ending()

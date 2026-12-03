@@ -15,10 +15,13 @@ extends CanvasLayer
 signal changed(volume: float, brightness: float)
 signal closed
 signal quit_requested
+signal language_changed(lang: String)
 
 const SAVE_PATH := "user://impostazioni.cfg"
 const DEF_VOLUME := 70
 const DEF_BRIGHTNESS := 100
+const DEF_LANG := "it"
+const LINGUE := [["it", "Italiano"], ["en", "English"]]
 const BRI_MIN := 40
 const BRI_MAX := 150
 
@@ -32,6 +35,7 @@ const C_TRACK := Color("3a4054")
 
 var vol_pct := DEF_VOLUME
 var bri_pct := DEF_BRIGHTNESS
+var lang := DEF_LANG
 var on_close: Callable = Callable()
 var is_open := false
 var pause_mode := false
@@ -52,6 +56,7 @@ var bri_val: Label
 var back_btn: Button
 var reset_btn: Button
 var quit_btn: Button
+var lang_btns := {}
 var bright_layer: CanvasLayer
 var bright_rect: ColorRect
 var bright_mat: ShaderMaterial
@@ -68,6 +73,8 @@ func _ready() -> void:
 	font_bold = _font("Poppins-Bold.ttf")
 	font_med = _font("Poppins-Medium.ttf")
 	_load()
+	TranslationServer.add_translation(preload("res://lingua.gd").new())
+	_apply_lang()
 	_build_brightness()
 	_build_ui()
 	_build_beep()
@@ -119,12 +126,20 @@ func _load() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		vol_pct = clampi(int(cfg.get_value("impostazioni", "volume", DEF_VOLUME)), 0, 100)
 		bri_pct = clampi(int(cfg.get_value("impostazioni", "luminosita", DEF_BRIGHTNESS)), BRI_MIN, BRI_MAX)
+		lang = str(cfg.get_value("impostazioni", "lingua", DEF_LANG))
+	# per le prove: LINGUA=en forza la lingua senza toccare il salvataggio
+	var forced := OS.get_environment("LINGUA")
+	if forced != "":
+		lang = forced
+	if lang != "it" and lang != "en":
+		lang = DEF_LANG
 
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("impostazioni", "volume", vol_pct)
 	cfg.set_value("impostazioni", "luminosita", bri_pct)
+	cfg.set_value("impostazioni", "lingua", lang)
 	cfg.save(SAVE_PATH)
 
 
@@ -140,6 +155,21 @@ func _apply() -> void:
 	changed.emit(volume, brightness)
 
 
+# Lingua del gioco: "it" o "en". I testi a schermo si aggiornano da soli.
+func set_lang(l: String) -> void:
+	if l == lang or (l != "it" and l != "en"):
+		return
+	lang = l
+	_apply_lang()
+	_save()
+	_refresh_ui()
+	language_changed.emit(lang)
+
+
+func _apply_lang() -> void:
+	TranslationServer.set_locale(lang)
+
+
 func _refresh_ui() -> void:
 	refreshing = true
 	vol_slider.value = vol_pct
@@ -147,6 +177,9 @@ func _refresh_ui() -> void:
 	refreshing = false
 	vol_val.text = "%d%%" % vol_pct
 	bri_val.text = "%d%%" % bri_pct
+	for k in lang_btns:
+		var b: Button = lang_btns[k]
+		b.set_pressed_no_signal(k == lang)
 
 
 func _on_volume(v: float) -> void:
@@ -377,6 +410,51 @@ func _button(parent: Node, txt: String, primary: bool) -> Button:
 	return b
 
 
+func _build_lang_row(parent: Node) -> void:
+	var row := VBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	parent.add_child(row)
+	var l := Label.new()
+	l.text = "Lingua"
+	l.add_theme_font_override("font", font_bold)
+	l.add_theme_font_size_override("font_size", 17)
+	l.add_theme_color_override("font_color", C_TEXT)
+	row.add_child(l)
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	row.add_child(hb)
+	var group := ButtonGroup.new()
+	for pair in LINGUE:
+		var code: String = pair[0]
+		var b := Button.new()
+		b.text = pair[1]
+		b.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # i nomi delle lingue restano nella loro lingua
+		b.toggle_mode = true
+		b.button_group = group
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size = Vector2(0, 44)
+		b.focus_mode = Control.FOCUS_ALL
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		b.add_theme_font_override("font", font_bold)
+		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_stylebox_override("normal", _box(C_TRACK, 12))
+		b.add_theme_stylebox_override("hover", _box(C_TRACK.lightened(0.12), 12))
+		b.add_theme_stylebox_override("pressed", _box(C_ACCENT, 12))
+		b.add_theme_stylebox_override("hover_pressed", _box(C_ACCENT.lightened(0.15), 12))
+		var focus := _box(Color(0, 0, 0, 0), 12, C_ACCENT, 2)
+		focus.draw_center = false
+		focus.set_expand_margin_all(3)
+		b.add_theme_stylebox_override("focus", focus)
+		b.add_theme_color_override("font_color", C_TEXT)
+		b.add_theme_color_override("font_hover_color", C_TEXT)
+		b.add_theme_color_override("font_focus_color", C_TEXT)
+		b.add_theme_color_override("font_pressed_color", Color("1a1a1a"))
+		b.add_theme_color_override("font_hover_pressed_color", Color("1a1a1a"))
+		b.pressed.connect(set_lang.bind(code))
+		hb.add_child(b)
+		lang_btns[code] = b
+
+
 func _build_ui() -> void:
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -420,6 +498,7 @@ func _build_ui() -> void:
 	bri_slider = _slider(BRI_MIN, BRI_MAX)
 	bri_val = _row(col, "Luminosità", bri_slider)
 	bri_slider.value_changed.connect(_on_brightness)
+	_build_lang_row(col)
 
 	var btns := VBoxContainer.new()
 	btns.add_theme_constant_override("separation", 10)

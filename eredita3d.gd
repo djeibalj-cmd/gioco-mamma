@@ -451,7 +451,7 @@ func _car(pos: Vector3, rot_y: float, body_col: Color, key: String, label: Strin
 	n.rotation.y = rot_y
 	add_child(n)
 	# la macchina vera (Auto3D: il davanti e' verso -Z), girata con il baule verso il centro del prato
-	var car := Auto3D.build(n, body_col, {"targa": "EREDE %s" % ("01" if key == "tua" else "99")})
+	var car := Auto3D.build(n, body_col, {"targa": tr("EREDE %s") % ("01" if key == "tua" else "99")})
 	car.rotation.y = PI * 0.5
 	# portellone aperto
 	var hatch := Node3D.new()
@@ -624,6 +624,8 @@ func _wish_mat() -> StandardMaterial3D:
 
 
 func _euro(k: int) -> String:
+	if TranslationServer.get_locale().begins_with("en"):
+		return "€%d,000" % k
 	return "%d.000 €" % k
 
 
@@ -857,12 +859,12 @@ func _hit_me(from: Vector2, what: String) -> void:
 		# se la zia ha le mani libere e ti e' addosso, se lo prende al volo
 		if zia_item.is_empty() and zia_state != "stun" and zia_p.distance_to(me_p) < 2.0:
 			_take(it, false)
-			hud.notice("%s!  La zia ti ha preso: %s" % [what, it["name"]])
+			hud.notice(tr("%s!  La zia ti ha preso: %s") % [tr(what), tr(it["name"])])
 		else:
 			_drop_item(it, me_p + (me_p - from).normalized() * 1.0)
-			hud.notice("%s!  Ti e' caduto tutto" % what)
+			hud.notice(tr("%s!  Ti e' caduto tutto") % tr(what))
 	else:
-		hud.notice(what + "!")
+		hud.notice(tr(what) + "!")
 
 
 func _take(it: Dictionary, mine: bool) -> void:
@@ -899,7 +901,7 @@ func _deliver(it: Dictionary, mine: bool) -> void:
 			ansia = maxf(0.0, ansia - 12.0)
 			hud.set_ansia(ansia)
 		my_score += v
-		hud.notice("+%s   %s%s" % [_euro(v), it["name"], "  (x2 LA MAMMA)" if it["wanted"] else ""])
+		hud.notice("+%s   %s%s" % [_euro(v), tr(it["name"]), tr("  (x2 LA MAMMA)") if it["wanted"] else ""])
 		Forme.sfx(self, "cassa.wav", -3.0)
 	else:
 		zia_score += v
@@ -912,7 +914,7 @@ func _deliver(it: Dictionary, mine: bool) -> void:
 			if ansia >= 100.0:
 				_finish(false, ansia_lose_text)
 		else:
-			hud.notice("La zia incassa: %s (+%s)" % [it["name"], _euro(v)])
+			hud.notice(tr("La zia incassa: %s (+%s)") % [tr(it["name"]), _euro(v)])
 	if it["wanted"]:
 		wish_kind = ""
 	(it["node"] as Node3D).queue_free()
@@ -1183,7 +1185,7 @@ func _update_spawns(delta: float, diff: float) -> void:
 	var it := _spawn_item(from, _free_spot(), rng.randf_range(0.9, 1.25))
 	Forme.sfx(self, "fruscio.wav", -10.0, 0.8)
 	if rng.randf() < 0.3:
-		hud.say("Cugino Mirko", "Questo lo butto, tanto e' brutto: %s" % it["name"], Color(0.7, 0.85, 1.0))
+		hud.say("Cugino Mirko", tr("Questo lo butto, tanto e' brutto: %s") % tr(it["name"]), Color(0.7, 0.85, 1.0))
 
 
 func _update_wish(delta: float) -> void:
@@ -1204,7 +1206,7 @@ func _update_wish(delta: float) -> void:
 	var w: Dictionary = cands[rng.randi() % cands.size()]
 	w["wanted"] = true
 	wish_kind = w["kind"]
-	hud.say("Mamma", "PRENDI %s! Era della nonna!" % str(w["name"]).to_upper(), Color(1.0, 0.85, 0.3))
+	hud.say("Mamma", tr("PRENDI %s! Era della nonna!") % tr(str(w["name"])).to_upper(), Color(1.0, 0.85, 0.3))
 	_say("arrabbiata", 3)
 
 
@@ -1252,9 +1254,9 @@ func _animate(delta: float) -> void:
 			zia.rag.set_mode("abbraccia")
 			me.rag.set_mode("sconvolta")
 		if end_t > 3.0:
-			var msg := win_text + "\n\nTu: %s   ·   Zia: %s" % [_euro(my_score), _euro(zia_score)]
+			var msg := tr(win_text) + tr("\n\nTu: %s   ·   Zia: %s") % [_euro(my_score), _euro(zia_score)]
 			if not end_win:
-				msg = "La zia Carmela si e' presa tutto.\nAnche il gatto. Anche la dentiera (se la mette).\n\nTu: %s   ·   Zia: %s" % [_euro(my_score), _euro(zia_score)]
+				msg = tr("La zia Carmela si e' presa tutto.\nAnche il gatto. Anche la dentiera (se la mette).\n\nTu: %s   ·   Zia: %s") % [_euro(my_score), _euro(zia_score)]
 			_finish(end_win, msg)
 	# fumetto della zia
 	balloon_t -= delta
@@ -1307,7 +1309,7 @@ class BossBar extends Control:
 		box.border_color = Color(0.75, 0.45, 1.0, 0.6)
 		box.set_border_width_all(2)
 		draw_style_box(box, Rect2(Vector2.ZERO, size))
-		var title := "ZIA CARMELA, LA VIPERA"
+		var title := tr("ZIA CARMELA, LA VIPERA")
 		draw_string(font, Vector2(16, 26), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.8, 1.0))
 		# fasi: tre pallini
 		for i in 3:
@@ -1316,13 +1318,13 @@ class BossBar extends Control:
 			draw_circle(c, 7.0, Color(1.0, 0.3, 0.35) if on else Color(1, 1, 1, 0.15))
 			if on and i == phase - 1:
 				draw_arc(c, 9.5 + 1.5 * sin(t * 6.0), 0, TAU, 20, Color(1, 0.4, 0.4, 0.7), 2.0)
-		draw_string(font, Vector2(size.x - 128, 26), "FASE", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
+		draw_string(font, Vector2(size.x - 128, 26), tr("FASE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(1, 1, 1, 0.6))
 		_row(40, "TU", me, Color(1.0, 0.6, 0.22))
 		_row(74, "ZIA", zia, Color(0.72, 0.38, 1.0))
 
 	func _row(y: float, who: String, v: int, col: Color) -> void:
 		var r := Rect2(60, y + 4, size.x - 190, 20)
-		draw_string(font, Vector2(16, y + 20), who, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
+		draw_string(font, Vector2(16, y + 20), tr(who), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, col)
 		draw_rect(r, Color(1, 1, 1, 0.08))
 		var f := clampf(float(v) / float(goal), 0.0, 1.0)
 		draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), col)
@@ -1331,5 +1333,5 @@ class BossBar extends Control:
 			var x := r.position.x + r.size.x * float(i + 1) / 5.0
 			draw_line(Vector2(x, r.position.y), Vector2(x, r.end.y), Color(0, 0, 0, 0.35), 1.0)
 		draw_rect(r, Color(1, 1, 1, 0.3), false, 1.0)
-		var txt := "%d.000 €" % v if v > 0 else "0 €"
+		var txt := ("€%d,000" if TranslationServer.get_locale().begins_with("en") else "%d.000 €") % v if v > 0 else "0 €"
 		draw_string(font, Vector2(r.end.x + 10, y + 20), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)

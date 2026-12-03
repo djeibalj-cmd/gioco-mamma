@@ -85,34 +85,34 @@ class Pratica extends Control:
 		# --- decreto divino
 		var dr := Rect2(Vector2(24, 196), Vector2(360, 54 + sins.size() * 40))
 		_box(dr, Color(0.98, 0.94, 0.8, 0.95), Color(0.85, 0.65, 0.2).lerp(Color(1, 0.2, 0.1), decree_flash * absf(sin(t * 10.0))))
-		draw_string(font_b, dr.position + Vector2(18, 34), "DECRETO DIVINO  ·  ALL'INFERNO:", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.6, 0.12, 0.08))
+		draw_string(font_b, dr.position + Vector2(18, 34), tr("DECRETO DIVINO  ·  ALL'INFERNO:"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.6, 0.12, 0.08))
 		for i in sins.size():
 			var y := dr.position.y + 70 + i * 40
 			draw_circle(Vector2(dr.position.x + 26, y - 7), 5, Color(0.75, 0.15, 0.1))
-			draw_string(font_m, Vector2(dr.position.x + 40, y), str(sins[i]), HORIZONTAL_ALIGNMENT_LEFT, 310, 16, Color(0.2, 0.12, 0.08))
+			draw_string(font_m, Vector2(dr.position.x + 40, y), tr(str(sins[i])), HORIZONTAL_ALIGNMENT_LEFT, 310, 16, Color(0.2, 0.12, 0.08))
 		if decree_flash > 0.0:
-			draw_string(font_b, dr.position + Vector2(18, dr.size.y + 34), "NUOVO DECRETO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.85, 0.3).lerp(Color(1, 0.3, 0.2), absf(sin(t * 8.0))))
+			draw_string(font_b, dr.position + Vector2(18, dr.size.y + 34), tr("NUOVO DECRETO!"), HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.85, 0.3).lerp(Color(1, 0.3, 0.2), absf(sin(t * 8.0))))
 		if not show_card:
 			return
 		# --- la pratica dell'anima
 		var r := Rect2(Vector2(410, 440), Vector2(450, 196))
 		_box(r, Color(0.99, 0.97, 0.9), Color(0.75, 0.65, 0.45), 10)
-		draw_string(font_m, r.position + Vector2(18, 28), "PRATICA N. %05d" % number, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.5, 0.42, 0.3))
-		draw_string(font_m, r.position + Vector2(300, 28), "TIMBRARE IN DUPLICE COPIA", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.6, 0.5, 0.4))
-		draw_string(font_b, r.position + Vector2(18, 62), name_s, HORIZONTAL_ALIGNMENT_LEFT, 420, 26, Color(0.15, 0.1, 0.08))
+		draw_string(font_m, r.position + Vector2(18, 28), tr("PRATICA N. %05d") % number, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.5, 0.42, 0.3))
+		draw_string(font_m, r.position + Vector2(300, 28), tr("TIMBRARE IN DUPLICE COPIA"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.6, 0.5, 0.4))
+		draw_string(font_b, r.position + Vector2(18, 62), tr(name_s), HORIZONTAL_ALIGNMENT_LEFT, 420, 26, Color(0.15, 0.1, 0.08))
 		for i in traits.size():
-			draw_string(font_m, r.position + Vector2(18, 98 + i * 30), "• " + str(traits[i]), HORIZONTAL_ALIGNMENT_LEFT, 420, 18, Color(0.25, 0.2, 0.15))
+			draw_string(font_m, r.position + Vector2(18, 98 + i * 30), "• " + tr(str(traits[i])), HORIZONTAL_ALIGNMENT_LEFT, 420, 18, Color(0.25, 0.2, 0.15))
 		# barra della pazienza
 		draw_rect(Rect2(r.position + Vector2(18, 160), Vector2(414, 6)), Color(0, 0, 0, 0.1))
 		draw_rect(Rect2(r.position + Vector2(18, 160), Vector2(414 * wait, 6)), Color(0.3, 0.75, 0.4).lerp(Color(0.95, 0.3, 0.2), 1.0 - wait))
-		draw_string(font_b, r.position + Vector2(18, 188), "[A]  PARADISO", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.55, 0.1))
-		draw_string(font_b, r.position + Vector2(300, 188), "[D]  INFERNO", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.15, 0.1))
+		draw_string(font_b, r.position + Vector2(18, 188), tr("[A]  PARADISO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.55, 0.1))
+		draw_string(font_b, r.position + Vector2(300, 188), tr("[D]  INFERNO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.75, 0.15, 0.1))
 		# timbro
 		if stamp != 0:
 			var k := clampf(stamp_t / 0.12, 0.0, 1.0)
 			var sc := lerpf(1.8, 1.0, k)
 			var col := Color(0.85, 0.65, 0.1, 0.85) if stamp > 0 else Color(0.85, 0.12, 0.1, 0.85)
-			var txt := "PARADISO" if stamp > 0 else "INFERNO"
+			var txt := tr("PARADISO") if stamp > 0 else tr("INFERNO")
 			draw_set_transform(r.get_center() + Vector2(40, -10), -0.25, Vector2(sc, sc))
 			var w := font_b.get_string_size(txt, 0, -1, 44).x
 			draw_rect(Rect2(Vector2(-w / 2 - 16, -40), Vector2(w + 32, 62)), col, false, 5)
@@ -499,38 +499,38 @@ func _on_start() -> void:
 func _new_soul() -> void:
 	var diff := clampf(t_play / level_time, 0.0, 1.0)
 	var name_s := ""
-	var tr: Array = []
+	var traits_s: Array = []
 	if (rng.randf() < 0.2 and sorted_n > 1) or sorted_n == 3:
 		if special_deck.is_empty():
 			special_deck = SPECIAL.duplicate()
 			special_deck.shuffle()
 		var sp: Array = special_deck.pop_back()
 		name_s = str(sp[0])
-		tr = [sp[1], sp[2]]
+		traits_s = [sp[1], sp[2]]
 	else:
-		name_s = NAMES[rng.randi() % NAMES.size()] + ", " + str(rng.randi_range(19, 97)) + " anni"
+		name_s = NAMES[rng.randi() % NAMES.size()] + ", " + str(rng.randi_range(19, 97)) + tr(" anni")
 		var good_pool: Array = GOOD.duplicate()
 		good_pool.shuffle()
 		var roll := rng.randf()
 		if roll < 0.45:
-			tr = [sins[rng.randi() % sins.size()], good_pool[0]]
+			traits_s = [sins[rng.randi() % sins.size()], good_pool[0]]
 		elif roll < 0.7:
 			# trappola: un "peccato" che NON e' nel decreto
 			var others: Array = []
 			for s in SINS_START + SINS_DECREE1 + SINS_DECREE2 + SINS_OTHER:
 				if not (s in sins):
 					others.append(s)
-			tr = [others[rng.randi() % others.size()], good_pool[0]]
+			traits_s = [others[rng.randi() % others.size()], good_pool[0]]
 		else:
-			tr = [good_pool[0], good_pool[1]]
-		tr.shuffle()
+			traits_s = [good_pool[0], good_pool[1]]
+		traits_s.shuffle()
 	var hell := false
-	for s in tr:
+	for s in traits_s:
 		if s in sins:
 			hell = true
-	cur = {"name": name_s, "traits": tr, "hell": hell}
+	cur = {"name": name_s, "traits": traits_s, "hell": hell}
 	ui.name_s = name_s
-	ui.traits = tr
+	ui.traits = traits_s
 	ui.number = number
 	ui.stamp = 0
 	ui.show_card = true
@@ -621,7 +621,7 @@ func _decree(txt: String) -> void:
 
 
 func _time_up() -> void:
-	_finish(true, win_text + "\n\nAnime smistate: %d" % sorted_n)
+	_finish(true, tr(win_text) + tr("\n\nAnime smistate: %d") % sorted_n)
 
 
 func _animate(delta: float) -> void:

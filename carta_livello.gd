@@ -104,7 +104,7 @@ func _draw() -> void:
 	bs.anti_aliasing = true
 	draw_style_box(bs, band)
 	draw_rect(Rect2(14, band.position.y, r.size.x - 28, 2), Color(edge.r, edge.g, edge.b, 0.55))
-	var txt := "IN ARRIVO" if soon else title
+	var txt := tr("IN ARRIVO") if soon else tr(title)
 	var tcol := Color(1, 1, 1, 0.95) if not locked else Color(0.75, 0.75, 0.78)
 	if soon:
 		tcol = Color(0.7, 0.7, 0.74)

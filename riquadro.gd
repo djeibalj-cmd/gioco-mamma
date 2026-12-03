@@ -220,6 +220,7 @@ func _flat(bg: Color, r: int, border: Color = Color(0, 0, 0, 0), bw: int = 0) ->
 func _sticker(pos: Vector2, rot: float, txt: String, bg: Color, fg: Color, fs: int) -> void:
 	if txt == "":
 		return
+	txt = tr(txt)
 	var wob := sin(t * 1.6 + pos.x * 0.01) * 0.02
 	var sz := font_b.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 	var pad := Vector2(18, 12)
@@ -240,6 +241,7 @@ func _sticker(pos: Vector2, rot: float, txt: String, bg: Color, fg: Color, fs: i
 
 # timbro inclinato (contorno doppio, testo vuoto come un timbro vero)
 func _stamp(pos: Vector2, rot: float, txt: String, col: Color) -> void:
+	txt = tr(txt)
 	var fs := 30
 	var sz := font_b.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	var pulse := 1.0 + 0.04 * sin(t * 5.0)
@@ -412,7 +414,7 @@ func _thumb_stamp(c: Vector2, rot: float) -> void:
 	draw_style_box(_flat(Color(0.2, 0.3, 0.6), 4), Rect2(-34, -4, 12, 40))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var fs := 18
-	var txt := "LA MAMMA\nAPPROVA"
+	var txt := tr("LA MAMMA\nAPPROVA")
 	var sz := font_b.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, fs)
 	draw_multiline_string(font_b, c + Vector2(-sz.x * 0.5, 72 + font_b.get_ascent(fs)), txt, HORIZONTAL_ALIGNMENT_CENTER, sz.x, fs, -1, Color(0.85, 1, 0.85))
 
@@ -436,8 +438,9 @@ func _phone(c: Vector2, s: float) -> void:
 	draw_rect(Rect2(-30, 0, 60, 50), Color(0.1, 0.3, 0.75, 0.6))
 	_heart(Vector2(0, -24), 11.0, Color(1, 0.3, 0.45))
 	var fs := 13
-	var sz := font_b.get_string_size("MAMMA", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	draw_string(font_b, Vector2(-sz.x * 0.5, 2), "MAMMA", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+	var mm := tr("MAMMA")
+	var sz := font_b.get_string_size(mm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_string(font_b, Vector2(-sz.x * 0.5, 2), mm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 	draw_circle(Vector2(-14, 32), 8, Color(0.2, 0.85, 0.35))
 	draw_circle(Vector2(14, 32), 8, Color(0.95, 0.25, 0.25))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -518,7 +521,7 @@ func _stars(c: Vector2) -> void:
 		var lit := fmod(t * 3.0 + i * 0.4, 2.0) < 1.5
 		_star(c + Vector2((i - 2) * 46, 0), 21.0, Color(1, 0.85, 0.15) if lit else Color(1, 1, 1, 0.25), sin(t * 2.0 + i) * 0.15)
 	var fs := 17
-	var txt := "LIVELLO RICERCATO"
+	var txt := tr("LIVELLO RICERCATO")
 	var sz := font_b.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	draw_string(font_b, c + Vector2(-sz.x * 0.5, 48), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.9, 0.5))
 
@@ -530,15 +533,16 @@ func _wanted(c: Vector2, rot: float) -> void:
 	draw_rect(Rect2(-108, -152, 216, 300), Color(0.9, 0.8, 0.58))
 	draw_rect(Rect2(-100, -144, 200, 284), Color(0.55, 0.35, 0.15), false, 3)
 	var fs := 30
-	var sz := font_b.get_string_size("RICERCATO", HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
-	draw_string(font_b, Vector2(-sz.x * 0.5, -104), "RICERCATO", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.55, 0.12, 0.08))
+	var wt := tr("RICERCATO")
+	var sz := font_b.get_string_size(wt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+	draw_string(font_b, Vector2(-sz.x * 0.5, -104), wt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.55, 0.12, 0.08))
 	draw_rect(Rect2(-70, -90, 140, 120), Color(0.78, 0.68, 0.5))
 	draw_circle(Vector2(0, -42), 26, Color(0.25, 0.18, 0.12))
 	draw_colored_polygon(_ellipse(Vector2(0, 30), 50, 40, 20, PI, TAU), Color(0.25, 0.18, 0.12))
 	var q := "?"
 	var qs := font_b.get_string_size(q, HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
 	draw_string(font_b, Vector2(-qs.x * 0.5, -32), q, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color(0.9, 0.8, 0.58))
-	var txt := "TAGLIA:\n1 merendina"
+	var txt := tr("TAGLIA:\n1 merendina")
 	var ts := font_b.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_CENTER, -1, 18)
 	draw_multiline_string(font_b, Vector2(-ts.x * 0.5, 50 + font_b.get_ascent(18)), txt, HORIZONTAL_ALIGNMENT_CENTER, ts.x, 18, -1, Color(0.3, 0.18, 0.08))
 	draw_circle(Vector2(0, -140), 5, Color(0.7, 0.1, 0.1))
@@ -558,7 +562,7 @@ func _coffee(c: Vector2, s: float) -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(-34, -38), Vector2(34, -38), Vector2(28, 30), Vector2(-28, 30)]), Color(0.97, 0.97, 0.99))
 	draw_colored_polygon(_ellipse(Vector2(0, -38), 34, 7), Color(0.4, 0.22, 0.1))
 	var fs := 14
-	var txt := "caffe' n.7"
+	var txt := tr("caffe' n.7")
 	var sz := font_b.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	draw_string(font_b, Vector2(-sz.x * 0.5, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.15, 0.3, 0.6))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -582,6 +586,7 @@ func _slipper(c: Vector2, s: float, spin: float) -> void:
 
 # barra del boss in alto, come nei videogiochi
 func _boss_bar(nm: String = "LA MAMMA, Distruttrice di Ciabatte", bar_col: Color = Color(0.85, 0.08, 0.1)) -> void:
+	nm = tr(nm)
 	var r := Rect2(390, 22, 500, 22)
 	var fs := 16
 	var sz := font_b.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
