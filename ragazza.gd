@@ -28,7 +28,10 @@ const AT_MOUTH := Vector3(-0.072, 1.013, 0.21)   # polso quando beve
 const GRIP := Vector3(0.0, 0.074, 0.03)       # dove la mano stringe lo stelo (spazio della mano)
 
 var t := 0.0
-var variant := ""              # "" = Giulia; "figlio" / "mamma" per la scena della bomba (da impostare prima di add_child)
+var variant := ""              # "" = Giulia; "figlio" / "mamma" (scena della bomba), "selezionatrice" (colloquio). Prima di add_child
+var menu_rest := MENU_REST     # dove e' appoggiato il menu (la selezionatrice lo sposta: c'e' il portatile)
+var laptop_local := Vector3(0.5, TABLE_Y, 0.36)   # posa "portatile": dove sta il computer
+const NOTE_REST := Vector3(-0.17, TABLE_Y, 0.43)  # blocco degli appunti (solo selezionatrice)
 var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
 var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
 var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba)
@@ -63,6 +66,7 @@ var md_v_smile := PackedVector3Array()
 var md_n_smile := PackedVector3Array()
 var mouth_last := Vector2(-1.0, -1.0)
 
+var deltoid_in := 0.0          # blazer: la spalla imbottita rientra verso il busto
 var arm_parts: Array = []        # per lato: [deltoide, braccio, gomito, avambraccio]
 var hands: Array[Node3D] = []    # 0 = destra (x negativa), 1 = sinistra
 var hand_meshes: Array = []      # per lato: {"PIATTA": mi, "RILASSATA": mi, "PRESA": mi}
@@ -74,10 +78,12 @@ var wine: MeshInstance3D
 var menu: Node3D
 var menu_leaves: Array[Node3D] = []
 var phone: Node3D
+var pen: Node3D            # solo selezionatrice: penna e blocco appunti
+var notepad: Node3D
 
 # valori animati (smussati)
 var cur := {"lean": 0.08, "twist": 0.0, "tilt": 0.0, "look": 1.0, "hp": 0.0, "hy": 0.0, "hr": 0.05,
-	"smile": 0.3, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0}
+	"smile": 0.3, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0, "pen": 0.0}
 var eye_point := Vector3(0.0, 0.8, 0.6)
 var blink_t := 2.0
 var blink := 0.0
@@ -348,7 +354,7 @@ func _ss(a: float, b: float, x: float) -> float:
 # Restituisce i bersagli per il modo attuale.
 func _targets(m: String, mt: float) -> Dictionary:
 	var p := {"lean": 0.08, "twist": 0.0, "tilt": 0.0, "look": 1.0, "hp": 0.0, "hy": 0.0, "hr": 0.05,
-		"smile": 0.35, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0,
+		"smile": 0.35, "brow": 0.0, "open": 0.0, "glass": 0.0, "menu": 0.0, "phone": 0.0, "gtilt": 0.0, "lid": 0.0, "pen": 0.0,
 		"eye": Vector3(0.0, 0.8, 0.6),
 		"r": [R_REST, Vector3(0.35, 0.0, 1.0), Vector3(0, -1, 0), "PIATTA"],
 		"l": [L_REST, Vector3(-0.35, 0.0, 1.0), Vector3(0, -1, 0), "PIATTA"]}
@@ -389,8 +395,9 @@ func _targets(m: String, mt: float) -> Dictionary:
 			var reach := _ss(0.0, 0.35, mt)
 			var held_r := Vector3(-0.135, 0.89, 0.31)
 			var held_l := Vector3(0.135, 0.89, 0.31)
-			var grab_r := Vector3(0.16, 0.8, 0.47)
-			var grab_l := Vector3(0.39, 0.8, 0.47)
+			var mx := menu_rest.x - MENU_REST.x
+			var grab_r := Vector3(0.16 + mx, 0.8, 0.47)
+			var grab_l := Vector3(0.39 + mx, 0.8, 0.47)
 			p["lean"] = 0.08 + 0.18 * reach * (1.0 - k)
 			var pr := R_REST.lerp(grab_r, reach).lerp(held_r, k)
 			var pl := L_REST.lerp(grab_l, reach).lerp(held_l, k)
@@ -486,6 +493,67 @@ func _targets(m: String, mt: float) -> Dictionary:
 			else:
 				# mano sul fianco: la posa della mamma severa
 				p["l"] = [Vector3(0.2, 0.68, 0.06), Vector3(-0.2, -1.0, 0.3), Vector3(-1.0, 0.0, 0.2), "RILASSATA"]
+		"rialza":
+			# sta per alzare lo sguardo: ha posato quello che aveva in mano, la testa sale a meta'
+			p["look"] = 0.42
+			p["hp"] = 0.16
+			p["smile"] = 0.2
+			p["eye"] = Vector3(0.0, 0.95, 0.7)
+		"sorride":
+			p["smile"] = 0.95
+			p["brow"] = 0.35
+			p["hp"] = 0.07 * sin(mt * 7.0) * (1.0 - _ss(0.8, 1.3, mt))     # annuisce
+			p["hr"] = 0.06
+		"perplessa":
+			p["smile"] = 0.05
+			p["brow"] = 0.6
+			p["hr"] = 0.13
+			p["hp"] = -0.03
+			p["lid"] = 0.22
+			p["lean"] = 0.02
+		"scrive":
+			# prende appunti sul blocco: testa giu', la destra scrive a piccoli tratti, la sinistra tiene fermo il foglio
+			var k := _ss(0.0, 0.45, mt)
+			p["look"] = 1.0 - _ss(0.1, 0.45, mt)
+			p["hp"] = 0.4 * k
+			p["hy"] = -0.08 * k
+			p["eye"] = NOTE_REST + Vector3(0.0, 0.0, 0.02)
+			p["smile"] = 0.15
+			p["lean"] = 0.12
+			p["pen"] = 1.0 if mt > 0.3 else 0.0
+			var stroke := Vector3(0.022 * sin(mt * 5.0) + fmod(mt, 1.6) * 0.012 - 0.01, 0.003 * absf(sin(mt * 11.0)), -0.006 * sin(mt * 2.5))
+			var wr := NOTE_REST + Vector3(0.0, 0.045, -0.075) + stroke
+			p["r"] = [R_REST.lerp(wr, k), Vector3(0.35, -0.25, 1.0), Vector3(0.45, -0.85, 0.15), "RILASSATA"]
+			p["l"] = [L_REST.lerp(NOTE_REST + Vector3(0.12, 0.02, 0.0), k), Vector3(-0.45, 0.0, 1.0), Vector3(0, -1, 0), "PIATTA"]
+		"portatile":
+			# guarda lo schermo del portatile e scorre col touchpad (mano sinistra)
+			var k := _ss(0.0, 0.45, mt)
+			p["look"] = 1.0 - _ss(0.05, 0.4, mt)
+			p["twist"] = 0.14 * k
+			p["hy"] = 0.42 * k
+			p["hp"] = 0.24 * k
+			p["eye"] = laptop_local + Vector3(0.02, 0.14, 0.12)
+			p["smile"] = 0.1
+			p["brow"] = 0.15
+			var scroll := 0.012 * sin(mt * 3.2) * _ss(0.6, 1.0, mt)
+			p["l"] = [L_REST.lerp(laptop_local + Vector3(-0.07, 0.03, -0.12 + scroll), k), Vector3(0.25, -0.12, 1.0), Vector3(0, -1, 0), "RILASSATA"]
+		"stretta":
+			# si sporge sulla scrivania e ti tende la mano: pollice in su
+			var k := _ss(0.0, 0.7, mt)
+			p["lean"] = 0.08 + 0.22 * k
+			p["smile"] = 0.95
+			p["brow"] = 0.3
+			p["r"] = [R_REST.lerp(Vector3(-0.05, 0.99, 0.68), k), Vector3(0.05, 0.08, 1.0), Vector3(1.0, 0.0, 0.0), "RILASSATA"]
+		"porta":
+			# qualcuno spalanca la porta: si gira di scatto, a bocca aperta
+			var k := _ss(0.0, 0.3, mt)
+			p["look"] = 1.0 - k
+			p["hy"] = 0.85 * k
+			p["twist"] = 0.12 * k
+			p["eye"] = Vector3(3.0, 1.3, 0.5)
+			p["brow"] = 1.0
+			p["open"] = 0.35 * k
+			p["smile"] = 0.0
 		"vino":
 			var reach := _ss(0.0, 0.35, mt)
 			var swing := _ss(0.45, 0.7, mt)
@@ -588,7 +656,7 @@ func _arm(side: int, target: Array, delta: float) -> void:
 	var elbow: Vector3 = r[0]
 	var w: Vector3 = r[1]
 	var parts: Array = arm_parts[side]
-	(parts[0] as Node3D).position = sh + Vector3(sgn * 0.004, 0.006, 0.0)
+	(parts[0] as Node3D).position = sh + Vector3(sgn * (0.004 - deltoid_in), 0.006 - deltoid_in * 0.6, 0.0)
 	_between(parts[1], sh, elbow)
 	(parts[2] as Node3D).position = elbow
 	_between(parts[3], elbow, w)
@@ -639,7 +707,7 @@ func _place_props(_delta: float) -> void:
 	var rest_b := Basis(Vector3(1, 0, 0), -PI * 0.5) * Basis(Vector3(0, 1, 0), 0.0)
 	var held_b := Basis(Vector3(1, 0, 0), -0.42)
 	var mb := rest_b.slerp(held_b, mk)
-	var mp := MENU_REST.lerp(Vector3(0.0, 0.83, 0.34), mk)
+	var mp := menu_rest.lerp(Vector3(0.0, 0.83, 0.34), mk)
 	menu.transform = Transform3D(mb, mp)
 	for i in menu_leaves.size():
 		menu_leaves[i].rotation.y = (-1.0 if i == 0 else 1.0) * deg_to_rad(20.0) * mk
@@ -649,6 +717,20 @@ func _place_props(_delta: float) -> void:
 	phone.transform = Transform3D(pb, PHONE_REST.lerp(Vector3(0.0, 0.86, 0.38), pk))
 	var scr := phone.get_child(1) as MeshInstance3D
 	(scr.material_override as StandardMaterial3D).emission_energy_multiplier = 1.5 * pk
+	# penna: in mano mentre scrive (punta sul foglio sotto le dita), altrimenti sul blocco
+	if pen != null:
+		if float(cur["pen"]) > 0.5:
+			var ht := hands[0].transform
+			var tip := ht * Vector3(0.012, 0.085, 0.022)
+			tip.y = maxf(tip.y, TABLE_Y + 0.009)
+			# penna inclinata come quando si scrive: la coda va verso la sua spalla destra
+			var yv := Vector3(-0.6, 0.66, -0.42).normalized()
+			var xv := yv.cross(Vector3.FORWARD).normalized()
+			pen.transform = Transform3D(Basis(xv, yv, xv.cross(yv)), tip)
+		else:
+			var ry := Vector3(1.0, 0.0, -0.45).normalized()     # di traverso sul blocco (si legge che e' una penna)
+			var rx := ry.cross(Vector3.UP).normalized()
+			pen.transform = Transform3D(Basis(rx, ry, rx.cross(ry)), NOTE_REST + Vector3(0.05, 0.011, 0.07))
 
 
 # ------------------------------------------------------------ varianti: il figlio e la mamma (scena della bomba)
@@ -661,6 +743,10 @@ func _apply_variant(skin: Material) -> void:
 		hair_col = Color(0.06, 0.04, 0.035)
 		top_col = Color(0.42, 0.1, 0.17)         # golfino bordeaux della mamma
 		tint = Color(1.0, 0.9, 0.86)
+	elif variant == "selezionatrice":
+		hair_col = Color(0.2, 0.13, 0.08)        # castano chiaro, raccolto
+		top_col = Color(0.95, 0.94, 0.92)        # camicetta di seta bianca (sotto il blazer)
+		tint = Color(0.99, 0.91, 0.87)
 	var my_skin := (skin as StandardMaterial3D).duplicate() as StandardMaterial3D
 	my_skin.albedo_color = tint
 	if variant == "figlio":
@@ -669,6 +755,10 @@ func _apply_variant(skin: Material) -> void:
 		my_skin.albedo_color = Color(0.86, 0.71, 0.63)
 	var hair := Forme.mat("capelli_" + variant, "capelli", {"albedo_color": hair_col * 4.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.9, "metallic_specular": 0.25, "rim_enabled": true, "rim": 0.3})
 	var knit := Forme.mat("maglia_" + variant, "velluto", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.6, "rim_enabled": true, "rim": 0.35, "rim_tint": 0.5})
+	var blazer: StandardMaterial3D = null
+	if variant == "selezionatrice":
+		knit = Forme.mat("camicetta_sel", "camicia", {"albedo_color": top_col, "uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 0.3, "rim_enabled": true, "rim": 0.2, "metallic_specular": 0.45, "roughness": 0.55})
+		blazer = Forme.mat("blazer_sel", "velluto", {"albedo_color": Color(0.11, 0.13, 0.22), "uv1_triplanar": true, "uv1_scale": Vector3(16, 16, 16), "normal_scale": 0.35, "rim_enabled": true, "rim": 0.25, "rim_tint": 0.4, "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	for mi in _all_meshes(self):
 		if mi.material_override == skin:
 			mi.material_override = my_skin
@@ -690,7 +780,10 @@ func _apply_variant(skin: Material) -> void:
 	top.name = "Maglia"
 	for side in arm_parts:
 		for part in side:
-			(part as MeshInstance3D).material_override = knit
+			(part as MeshInstance3D).material_override = knit if blazer == null else blazer
+	if variant == "selezionatrice":
+		_dress_interviewer(top, blazer, hair, r, yb, yt, bb)
+		return
 	var hb := head_mi.mesh.get_aabb()
 	var hc := hb.get_center()
 	if variant == "figlio":
@@ -758,3 +851,157 @@ func _all_meshes(n: Node) -> Array:
 			out.append(ch)
 		out.append_array(_all_meshes(ch))
 	return out
+
+
+# ------------------------------------------------------------ variante: la selezionatrice (livello 4)
+
+# Blazer blu con lo scollo a V (si vede la camicetta), revers, chignon, occhiali sottili, orecchini di perla.
+# Riprende la cartellina dei candidati (al posto del menu), il suo telefono, e aggiunge penna e blocco.
+func _dress_interviewer(top: MeshInstance3D, blazer: StandardMaterial3D, hair: Material, r: float, yb: float, yt: float, bb: AABB) -> void:
+	menu.visible = true
+	phone.visible = true
+	menu_rest = Vector3(0.12, TABLE_Y + 0.003, 0.64)
+	laptop_local = Vector3(0.5, TABLE_Y, 0.36)
+	var h := yt - yb
+	var sz := (bb.size.z / bb.size.x) * 1.08
+	var prof := [[r * 0.93, yb], [r * 0.96, yb + h * 0.35], [r * 1.03, yb + h * 0.72], [r * 0.96, yb + h * 0.88], [r * 0.6, yb + h * 0.97], [r * 0.36, yt + 0.004]]
+	var jacket := _v_lathe(prof, 1.04, yb + h * 0.6, 0.55, 0.0, 0.0)
+	# spalle imbottite del blazer: la sfera della spalla diventa una spallina larga che unisce busto e manica
+	deltoid_in = 0.014
+	for side_parts in arm_parts:
+		(side_parts[0] as Node3D).scale = Vector3(1.5, 1.0, 1.3)
+	var pos := Vector3(bb.get_center().x, 0.0, bb.get_center().z)
+	Forme.mi(torso, jacket, blazer, pos, Vector3.ZERO, Vector3(1.0, 1.0, sz)).name = "Blazer"
+	# revers: una fascia appena sollevata lungo i bordi della V, larga a meta' petto
+	var lapel := _v_lathe(prof, 1.08, yb + h * 0.6, 0.55, 0.3, 1.0)
+	Forme.mi(torso, lapel, blazer, pos, Vector3.ZERO, Vector3(1.0, 1.0, sz)).name = "Revers"
+	# bottone del blazer alla base della V
+	var btn := Forme.mat("bottone_sel", "", {"albedo_color": Color(0.05, 0.05, 0.07), "roughness": 0.2, "clearcoat_enabled": true, "clearcoat": 0.8})
+	Forme.mi(torso, Forme.cyl(0.009, 0.009, 0.004, 16), btn, pos + Vector3(0, yb + h * 0.55, r * 0.99 * sz + 0.004), Vector3(90, 0, 0), Vector3.ONE, false)
+	# capelli castani tirati indietro, riga di lato, chignon basso
+	var hb := head_mi.mesh.get_aabb()
+	var hc := hb.get_center()
+	Forme.mi(head, Forme.sphere(1.0, 40), hair, hc + Vector3(0, hb.size.y * 0.14, -hb.size.z * 0.16), Vector3.ZERO, Vector3(hb.size.x * 0.58, hb.size.y * 0.52, hb.size.z * 0.58))
+	Forme.mi(head, Forme.sphere(1.0, 24), hair, hc + Vector3(-hb.size.x * 0.1, hb.size.y * 0.43, hb.size.z * 0.12), Vector3(8, 0, 10), Vector3(hb.size.x * 0.42, hb.size.y * 0.09, hb.size.z * 0.3))
+	Forme.mi(head, Forme.sphere(1.0, 24), hair, hc + Vector3(0, -hb.size.y * 0.02, -hb.size.z * 0.62), Vector3.ZERO, Vector3.ONE * hb.size.x * 0.27)
+	var band := TorusMesh.new()
+	band.inner_radius = hb.size.x * 0.12
+	band.outer_radius = hb.size.x * 0.15
+	Forme.mi(head, band, Forme.mat("elastico_sel", "", {"albedo_color": Color(0.05, 0.04, 0.04), "roughness": 0.4}), hc + Vector3(0, -hb.size.y * 0.02, -hb.size.z * 0.48), Vector3(90, 0, 0))
+	# occhiali: montatura sottile nera, rettangolare
+	var frame := Forme.mat("occhiali_sel", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.8})
+	var lens := Forme.mat("lenti_sel", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.03), "roughness": 0.25, "metallic_specular": 0.12})   # lenti antiriflesso: gli occhi si vedono
+	var eyes_p := [D.OCCHIO_SX, D.OCCHIO_DX]
+	for ep in eyes_p:
+		var e: Vector3 = ep
+		var c := e + Vector3(0, -0.001, 0.02)
+		Forme.mi(head, Forme.box(0.044, 0.0035, 0.003), frame, c + Vector3(0, 0.0125, 0), Vector3.ZERO, Vector3.ONE, false)
+		Forme.mi(head, Forme.box(0.044, 0.0018, 0.002), frame, c + Vector3(0, -0.0115, 0), Vector3.ZERO, Vector3.ONE, false)
+		for sx in [-1.0, 1.0]:
+			var sd: float = sx
+			Forme.mi(head, Forme.box(0.0022, 0.025, 0.0025), frame, c + Vector3(sd * 0.022, 0.0005, 0), Vector3.ZERO, Vector3.ONE, false)
+		Forme.mi(head, Forme.box(0.042, 0.022, 0.0008), lens, c, Vector3.ZERO, Vector3.ONE, false)
+		var side := signf(e.x)
+		Forme.mi(head, Forme.box(0.0025, 0.003, hb.size.z * 0.5), frame, Vector3(e.x + side * 0.0225, c.y + 0.011, c.z - hb.size.z * 0.25), Vector3.ZERO, Vector3.ONE, false)
+	var e0: Vector3 = eyes_p[0]
+	var e1: Vector3 = eyes_p[1]
+	Forme.mi(head, Forme.box(absf(e0.x - e1.x) - 0.044, 0.003, 0.003), frame, (e0 + e1) * 0.5 + Vector3(0, 0.008, 0.021), Vector3.ZERO, Vector3.ONE, false)
+	# orecchini di perla sotto i lobi
+	var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
+	for sx in [-1.0, 1.0]:
+		var sd: float = sx
+		Forme.mi(head, Forme.sphere(0.0055, 10), pearl, Vector3(hc.x + sd * hb.size.x * 0.47, e0.y - 0.05, hc.z - hb.size.z * 0.06), Vector3.ZERO, Vector3.ONE, false)
+	# cartellina dei candidati (al posto del menu): azzurra fuori, curriculum dentro, un po' piu' grande
+	var cover := Forme.mat("cartellina", "cartellina", {"roughness": 0.7})
+	var cv := Forme.mat("curriculum", "curriculum", {"roughness": 0.8})
+	for leaf in menu_leaves:
+		leaf.scale = Vector3(1.12, 1.12, 1.12)
+		var page := leaf.get_child(0) as MeshInstance3D
+		var front := leaf.get_child(1) as MeshInstance3D
+		front.material_override = cover
+		page.material_override = cv
+	# blocco degli appunti (giallo, a righe) e penna
+	notepad = Node3D.new()
+	add_child(notepad)
+	notepad.position = NOTE_REST
+	notepad.rotation.y = 0.12
+	var pad := Forme.mat("blocco_sel", "", {"albedo_color": Color(0.98, 0.93, 0.62), "roughness": 0.85})
+	var line_m := Forme.mat("righe_sel", "", {"albedo_color": Color(0.55, 0.65, 0.85), "roughness": 0.9})
+	Forme.mi(notepad, Forme.box(0.15, 0.007, 0.21), pad, Vector3(0, 0.0035, 0))
+	Forme.mi(notepad, Forme.box(0.152, 0.009, 0.02), Forme.mat("rilegatura_sel", "", {"albedo_color": Color(0.5, 0.12, 0.1), "roughness": 0.5}), Vector3(0, 0.0045, -0.095))
+	for i in 12:
+		Forme.mi(notepad, Forme.box(0.13, 0.0004, 0.0012), line_m, Vector3(0, 0.0072, -0.07 + float(i) * 0.014), Vector3.ZERO, Vector3.ONE, false)
+	pen = Node3D.new()
+	add_child(pen)
+	var pen_m := Forme.mat("penna_sel", "", {"albedo_color": Color(0.05, 0.05, 0.07), "roughness": 0.2, "clearcoat_enabled": true, "clearcoat": 0.8})
+	var gold := Forme.mat("oro_giulia", "", {})
+	Forme.mi(pen, Forme.cyl(0.0042, 0.0012, 0.018, 10), gold, Vector3(0, 0.009, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(pen, Forme.cyl(0.0045, 0.0045, 0.12, 12), pen_m, Vector3(0, 0.078, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(pen, Forme.box(0.002, 0.04, 0.004), gold, Vector3(0, 0.115, 0.005), Vector3.ZERO, Vector3.ONE, false)
+
+
+# Tornio con lo scollo a V davanti (+Z): sotto y_v e' chiuso, sopra si apre fino a open_top radianti.
+# lapel > 0: invece del capo intero costruisce solo la fascia dei revers, larga "lapel" radianti a meta' altezza.
+static func _v_lathe(prof: Array, scale_r: float, y_v: float, open_top: float, lapel: float, _unused: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 30
+	var cols := 48
+	var y0: float = prof[0][1]
+	var y1: float = prof[prof.size() - 1][1]
+	var ring_n := 0
+	for i in rows + 1:
+		var y := lerpf(y0, y1, float(i) / float(rows))
+		# raggio dal profilo (interpolazione lineare)
+		var rr: float = prof[0][0]
+		for k in prof.size() - 1:
+			var ya: float = prof[k][1]
+			var yb: float = prof[k + 1][1]
+			if y >= ya and y <= yb:
+				rr = lerpf(float(prof[k][0]), float(prof[k + 1][0]), (y - ya) / maxf(yb - ya, 0.0001))
+		rr *= scale_r
+		var u := clampf((y - y_v) / (y1 - y_v), 0.0, 1.0)
+		var a0 := open_top * u
+		var a_from := a0
+		var a_to := TAU - a0
+		if lapel > 0.0:
+			var wdt := lapel * sin(PI * clampf(u * 1.05, 0.0, 1.0)) * (1.0 if u > 0.0 else 0.0) + 0.001
+			# due fasce (sinistra e destra): la costruisco come un solo anello che va da a0 a a0+w,
+			# e l'altra simmetrica; qui uso cols/2 colonne per lato
+			for side in 2:
+				for j in cols / 2 + 1:
+					var f := float(j) / float(cols / 2)
+					var a := a0 + wdt * f
+					if side == 1:
+						a = TAU - a
+					st.set_uv(Vector2(f, float(i) / float(rows)))
+					st.add_vertex(Vector3(sin(a) * rr, y, cos(a) * rr))
+			ring_n = (cols / 2 + 1) * 2
+			continue
+		for j in cols + 1:
+			var a := lerpf(a_from, a_to, float(j) / float(cols))
+			st.set_uv(Vector2(float(j) / float(cols), float(i) / float(rows)))
+			st.add_vertex(Vector3(sin(a) * rr, y, cos(a) * rr))
+		ring_n = cols + 1
+	if lapel > 0.0:
+		var half := cols / 2 + 1
+		for i in rows:
+			for side in 2:
+				for j in cols / 2:
+					var a := i * ring_n + side * half + j
+					var b := a + ring_n
+					if side == 0:
+						st.add_index(a); st.add_index(b); st.add_index(a + 1)
+						st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
+					else:
+						st.add_index(a); st.add_index(a + 1); st.add_index(b)
+						st.add_index(a + 1); st.add_index(b + 1); st.add_index(b)
+	else:
+		for i in rows:
+			for j in cols:
+				var a := i * ring_n + j
+				var b := a + ring_n
+				st.add_index(a); st.add_index(b); st.add_index(a + 1)
+				st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
+	st.generate_normals()
+	return st.commit()

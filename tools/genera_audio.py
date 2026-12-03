@@ -799,6 +799,146 @@ def livello2():
     print("ok effetti livello 2")
 
 
+# ---------------------------------------------------------------- livello 4: il colloquio
+
+def epiano(f, dur, amp=0.2):
+    """Pianoforte elettrico (tipo "rhodes"): parziali che decadono a velocita' diverse e un tocco di campanella."""
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = (np.sin(2 * np.pi * f * t) * np.exp(-t * 1.6)
+         + 0.35 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 3.5)
+         + 0.12 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t * 6.0)
+         + 0.08 * np.sin(2 * np.pi * 14.1 * f * t) * np.exp(-t * 30.0))
+    trem = 1.0 + 0.08 * np.sin(2 * np.pi * 4.5 * t)
+    return y * trem * env_ar(n, 0.003, 0.08) * amp
+
+
+def vibrafono(f, dur, amp=0.2):
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    y = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 4.0 * f * t) * np.exp(-t * 8) + 0.08 * np.sin(2 * np.pi * 10.0 * f * t) * np.exp(-t * 20)
+    return y * np.exp(-t * 2.2) * (1.0 + 0.25 * np.sin(2 * np.pi * 5.5 * t)) * env_ar(n, 0.002, 0.05) * amp
+
+
+def spazzola(amp=0.12, dur=0.12):
+    n = int(dur * SR)
+    return bp(rng.uniform(-1, 1, n), 2500, 9000) * np.exp(-np.arange(n) / SR * 30) * amp
+
+
+def colloquio_musica():
+    """Bossa da sala d'attesa (pianoforte elettrico, contrabbasso, vibrafono, spazzole) che pero' mette ansia:
+    accordi un po' sospesi e un orologio che ticchetta sopra. Melodia originale."""
+    beat = 60.0 / 112.0
+    e = beat / 2.0
+    AM9, D9, GM7, CM7, FSM7B5, B7B9, EM7, A7 = [57, 60, 64, 67, 71], [50, 54, 57, 60, 64], [55, 59, 62, 66], [48, 52, 55, 59], [54, 57, 60, 64], [47, 51, 54, 57, 60], [52, 55, 59, 62], [45, 49, 52, 55]
+    prog = [AM9, D9, GM7, CM7, FSM7B5, B7B9, EM7, A7, AM9, D9, GM7, CM7, FSM7B5, B7B9, EM7, EM7]
+    mel = [[(76, 3), (74, 1), (72, 2), (71, 2)], [(69, 6), (0, 2)], [(71, 2), (74, 2), (78, 3), (76, 1)], [(76, 6), (0, 2)],
+           [(72, 2), (71, 2), (69, 2), (67, 2)], [(66, 2), (69, 2), (72, 2), (71, 2)], [(71, 8)], [(0, 4), (73, 2), (76, 2)],
+           [(79, 3), (78, 1), (76, 2), (74, 2)], [(72, 4), (74, 2), (72, 2)], [(71, 3), (69, 1), (67, 2), (71, 2)], [(76, 6), (0, 2)],
+           [(75, 2), (76, 2), (78, 2), (79, 2)], [(81, 3), (79, 1), (78, 2), (75, 2)], [(76, 8)], [(0, 8)]]
+    bars = len(prog)
+    total = bars * 8 * e
+    buf = np.zeros((int(total * 2 * SR) + SR, 2))
+    clave = [0, 3, 6, 10, 13]                     # ritmo di bossa sulle 16 crome di due battute
+    for rep in range(2):
+        t0 = rep * total
+        for b in range(bars):
+            ch = prog[b]
+            tb = t0 + b * 8 * e
+            root = ch[0] - 12
+            # contrabbasso: tonica e quinta col ritmo puntato della bossa
+            for (k, m, d) in ((0, root, 3), (3, root + 7, 1), (4, root + 7, 3), (7, root, 1)):
+                add(buf, pan(pluck(hz(m), d * e * 1.1, 0.25, 0.993, 0.8), -0.05), tb + k * e)
+            # pianoforte elettrico sugli accenti della clave
+            for c in clave:
+                if (b % 2) * 8 <= c < (b % 2) * 8 + 8:
+                    k = c - (b % 2) * 8
+                    for j, cm in enumerate(ch[1:]):
+                        add(buf, pan(epiano(hz(cm), e * 1.6, 0.075), -0.3 + j * 0.15), tb + k * e + j * 0.008)
+            # spazzole e cerchio del rullante
+            for k in range(8):
+                add(buf, pan(spazzola(0.06 if k % 2 else 0.09), 0.3), tb + k * e)
+            for k in (2, 5):
+                add(buf, pan(tick(0.1, 1300), 0.2), tb + k * e)
+            # orologio sopra la musica: tic-tac sul tempo (ansia)
+            for k in range(4):
+                add(buf, pan(tick(0.05, 2200 if k % 2 == 0 else 1800), 0.65), tb + k * beat)
+            # vibrafono (melodia)
+            tt = tb
+            for m, d in mel[b]:
+                if m:
+                    add(buf, pan(vibrafono(hz(m), d * e * 1.3, 0.16), 0.15), tt)
+                tt += d * e
+    buf = reverb(buf, 1.2, 0.16)
+    s = int(total * SR)
+    return buf[s:2 * s]
+
+
+def ufficio_ambiente(secs=24.0):
+    """Ufficio all'ultimo piano: ronzio dell'aria condizionata, tastiere lontane, una stampante, voci ovattate."""
+    n = int(secs * SR)
+    r = np.random.default_rng(404)
+    buf = np.zeros((2 * n, 2))
+    hum = lp(r.uniform(-1, 1, 2 * n), 260, 2) * 0.35 + np.sin(2 * np.pi * 100 * np.arange(2 * n) / SR) * 0.01
+    buf += np.stack([hum, np.roll(hum, 999)], 1)
+    # tastiere: raffiche di click qua e la'
+    tt = 0.0
+    while tt < 2 * secs - 2:
+        tt += r.uniform(0.6, 2.4)
+        p = r.uniform(-0.8, 0.8)
+        for k in range(r.integers(4, 14)):
+            add(buf, pan(lp(tick(0.05, r.uniform(2600, 3600)), 3000), p), tt + k * r.uniform(0.07, 0.16))
+    # voci ovattate dal corridoio
+    for v in range(4):
+        base = r.uniform(110, 220)
+        p = r.uniform(-0.9, 0.9)
+        tt = r.uniform(0, 3)
+        while tt < 2 * secs - 2:
+            d = r.uniform(0.12, 0.3)
+            nn = int(d * SR)
+            f = base * r.uniform(0.85, 1.2)
+            syl = additive(f, d, harm=8, tilt=1.4) * np.sin(np.linspace(0, np.pi, nn)) ** 2
+            add(buf, pan(lp(syl, 700) * 0.05, p), tt)
+            tt += d + r.uniform(0.02, 0.25) + (r.uniform(1.0, 3.5) if r.random() < 0.12 else 0)
+    buf = reverb(buf, 0.8, 0.2)
+    return buf[n:2 * n]
+
+
+def tic():
+    """Tic dell'orologio da parete."""
+    return lp(tick(0.5, 2300), 6000) + lp(tick(0.15, 900), 2000)
+
+
+def fazzoletto():
+    """Fazzoletto di cotone strofinato sulla fronte."""
+    n = int(0.55 * SR)
+    t = np.arange(n) / SR
+    y = bp(rng.uniform(-1, 1, n), 900, 7000) * (0.4 + 0.6 * np.abs(np.sin(2 * np.pi * 4.7 * t)))
+    return y * np.sin(np.linspace(0, np.pi, n)) ** 1.5 * 0.7
+
+
+def porta():
+    """La porta che si spalanca e sbatte contro il muro."""
+    n = int(1.0 * SR)
+    t = np.arange(n) / SR
+    creak_f = 300 + 250 * np.sin(2 * np.pi * 1.3 * t)
+    creak = np.sin(2 * np.pi * np.cumsum(creak_f) / SR) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * 37 * t))) * np.exp(-t * 6) * 0.25
+    out = bp(creak, 200, 3000)
+    thud_t = np.arange(int(0.5 * SR)) / SR
+    thud = (np.sin(2 * np.pi * np.cumsum(90 * np.exp(-thud_t * 8) + 50) / SR) * np.exp(-thud_t * 12)
+            + bp(rng.uniform(-1, 1, len(thud_t)), 200, 2500) * np.exp(-thud_t * 25) * 0.6)
+    add(out, thud, 0.22)
+    return reverb(out, 0.7, 0.25)
+
+
+def livello4():
+    save_ogg("musica_colloquio", colloquio_musica()); print("ok musica_colloquio")
+    save_ogg("ufficio", ufficio_ambiente()); print("ok ufficio")
+    for name, fn in (("tic", tic), ("fazzoletto", fazzoletto), ("porta", porta)):
+        save_wav(name, fn())
+    print("ok effetti livello 4")
+
+
 if __name__ == "__main__":
     import sys
     if len(sys.argv) > 1 and sys.argv[1] == "livello2":
@@ -806,6 +946,9 @@ if __name__ == "__main__":
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "livello3":
         livello3()
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "livello4":
+        livello4()
         sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "mamma":
         voci_mamma()
@@ -821,3 +964,4 @@ if __name__ == "__main__":
     print("ok effetti")
     livello2()
     livello3()
+    livello4()

@@ -582,8 +582,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			Forme.sfx(self, "salto.wav", -6.0, rng.randf_range(0.95, 1.05))
 	elif state == S.OVER and enter and over_t > 0.6:
 		if won:
-			# il livello 4 e' ancora nella versione 2D (main.tscn)
-			_go_menu(3)
+			# vinto il livello 3: si passa subito al livello 4 (il colloquio, in 3D)
+			_save_progress(4, -1)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			get_tree().change_scene_to_file("res://colloquio3d.tscn")
 		else:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			get_tree().reload_current_scene()

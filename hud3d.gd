@@ -55,6 +55,20 @@ var meter_bar: ProgressBar
 var meter_fill: StyleBoxFlat
 var meter_col := Color(0.95, 0.35, 0.55)
 var hint_label: Label
+# livello 4: seconda barra (sudore) e seconda conversazione (la selezionatrice, tasti 1/2/3)
+var meter2_panel: Panel
+var meter2_label: Label
+var meter2_bar: ProgressBar
+var meter2_fill: StyleBoxFlat
+var card2: Panel
+var card2_name: Label
+var question2: Label
+var answer2_panels: Array[Panel] = []
+var answer2_styles: Array[StyleBoxFlat] = []
+var answer2_labels: Array[Label] = []
+var answer2_bar: ProgressBar
+var sweat_v := 0.0
+var shader_t := 0.0
 var subtitle: Label
 var splash_rect: ColorRect
 var overlay: ColorRect
@@ -139,15 +153,46 @@ func _build() -> void:
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float stress = 0.0;
+uniform float sweat = 0.0;     // livello 4: gocce di sudore che colano sugli occhi (0..1)
+uniform float time = 0.0;
+float h1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
 	vec2 uv = SCREEN_UV;
+	// gocce: due strati di celle, ogni goccia scivola giu' a velocita' diversa e deforma l'immagine
+	vec2 drop = vec2(0.0);
+	float mask = 0.0;
+	if (sweat > 0.01) {
+		for (int layer = 0; layer < 2; layer++) {
+			float sc = layer == 0 ? 6.0 : 11.0;
+			vec2 g = uv * vec2(16.0 / 9.0, 1.0) * sc;
+			vec2 cell = floor(g);
+			float pres = h1(cell + float(layer) * 7.31);
+			// piu' sudore = piu' gocce; si concentrano in alto (la fronte) e ai lati
+			float bias = 1.0 - uv.y * 0.6;
+			if (pres < sweat * 0.75 * bias) {
+				float sp = 0.04 + 0.08 * h1(cell + 3.1);
+				vec2 cpos = vec2(0.25 + 0.5 * h1(cell + 1.7), fract(0.15 + 0.7 * h1(cell + 2.9) + time * sp));
+				vec2 dd = fract(g) - cpos;
+				dd.y *= 0.75;
+				float rad = (layer == 0 ? 0.2 : 0.14) * (0.55 + 0.45 * h1(cell + 5.0));
+				float m = smoothstep(rad, rad * 0.55, length(dd));
+				// scia bagnata sopra la goccia
+				float trail = smoothstep(0.05, 0.0, abs(dd.x)) * smoothstep(0.0, -0.35, dd.y) * 0.35;
+				drop += dd * m * 0.07 / sc * 6.0;
+				mask = max(mask, max(m, trail));
+			}
+		}
+	}
+	vec2 suv = uv - drop;
+	float blur = smoothstep(0.55, 1.0, sweat) * 1.6 + mask * 1.2;
 	vec2 c = uv - 0.5;
 	float d = dot(c, c);
 	vec2 off = c * d * (0.006 + stress * 0.03);
 	vec3 col;
-	col.r = texture(screen_tex, uv + off).r;
-	col.g = texture(screen_tex, uv).g;
-	col.b = texture(screen_tex, uv - off).b;
+	col.r = textureLod(screen_tex, suv + off, blur).r;
+	col.g = textureLod(screen_tex, suv, blur).g;
+	col.b = textureLod(screen_tex, suv - off, blur).b;
+	col += vec3(0.06) * mask * sweat;
 	float vig = smoothstep(0.12, 0.6, d * (1.4 + stress * 1.2));
 	vec3 tint = mix(vec3(0.0), vec3(0.35, 0.0, 0.0), stress);
 	col = mix(col, tint, vig * (0.55 + 0.35 * stress));
@@ -219,6 +264,32 @@ void fragment() {
 	meter_fill = _style(meter_col, 4)
 	meter_bar = _bar(meter_panel, Vector2(18, 46), Vector2(304, 8), meter_fill)
 	meter_panel.visible = false
+	meter2_panel = _panel(self, Vector2(24, 194), Vector2(340, 74), _style(Color(0.04, 0.05, 0.07, 0.6), 16))
+	meter2_label = _label(meter2_panel, "", Vector2(18, 10), Vector2(300, 24), 15, Color(0.75, 0.9, 1.0, 0.95))
+	meter2_fill = _style(Color(0.45, 0.75, 1.0), 4)
+	meter2_bar = _bar(meter2_panel, Vector2(18, 46), Vector2(304, 8), meter2_fill)
+	meter2_panel.visible = false
+	# scheda delle domande della selezionatrice (a sinistra, simmetrica alla chiamata della mamma)
+	card2 = _panel(self, Vector2(24, 282), Vector2(380, 306), _style(Color(0.06, 0.06, 0.08, 0.8), 22, Color(1, 1, 1, 0.08), 1))
+	var badge := _panel(card2, Vector2(18, 16), Vector2(44, 44), _style(Color(0.2, 0.26, 0.45), 22))
+	var bl := _label(badge, "RF", Vector2(0, 9), Vector2(44, 26), 17, Color.WHITE)
+	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card2_name = _label(card2, "Dott.ssa Ferraris", Vector2(74, 14), Vector2(290, 26), 19, Color.WHITE)
+	_label(card2, "ti sta facendo una domanda", Vector2(74, 38), Vector2(290, 20), 13, Color(1, 1, 1, 0.5))
+	question2 = _label(card2, "", Vector2(18, 68), Vector2(346, 56), 18, Color.WHITE)
+	for i in 3:
+		var st := _style(Color(1, 1, 1, 0.07), 12)
+		var p := _panel(card2, Vector2(18, 128 + i * 52), Vector2(346, 46), st)
+		var key := _panel(p, Vector2(8, 7), Vector2(32, 32), _style(Color(0.45, 0.6, 1.0, 0.3), 9))
+		var kl := _label(key, str(i + 1), Vector2(0, 3), Vector2(32, 26), 17, Color.WHITE)
+		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var al := _label(p, "", Vector2(48, 3), Vector2(292, 40), 15, Color(1, 1, 1, 0.92))
+		al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		answer2_panels.append(p)
+		answer2_styles.append(st)
+		answer2_labels.append(al)
+	answer2_bar = _bar(card2, Vector2(18, 288), Vector2(346, 6), _style(Color(0.55, 0.7, 1.0), 3))
+	card2.visible = false
 
 	# battute dei personaggi in basso al centro
 	subtitle = _label(self, "", Vector2(60, 600), Vector2(780, 90), 24, Color.WHITE, true)
@@ -355,6 +426,53 @@ func set_meter(v: float) -> void:
 	meter_fill.bg_color = meter_col.lerp(Color(0.55, 0.55, 0.6), low * 0.6)
 
 
+func show_meter2(title: String, col: Color) -> void:
+	meter2_label.text = title
+	meter2_fill.bg_color = col
+	meter2_panel.visible = true
+
+
+# v: 0..100. La barra del sudore diventa rossa quando e' quasi piena.
+func set_meter2(v: float) -> void:
+	meter2_bar.value = clampf(v, 0.0, 100.0)
+	meter2_fill.bg_color = Color(0.45, 0.75, 1.0).lerp(Color(1.0, 0.3, 0.25), clampf((v - 55.0) / 40.0, 0.0, 1.0))
+
+
+func set_sweat(v: float) -> void:
+	sweat_v = clampf(v, 0.0, 1.0)
+
+
+func show_card2(on: bool) -> void:
+	card2.visible = on
+
+
+func show_question2(q: String, answers: Array) -> void:
+	question2.text = "“" + q + "”"
+	for i in 3:
+		answer2_styles[i].bg_color = Color(1, 1, 1, 0.07)
+		answer2_labels[i].text = str(answers[i])
+		answer2_panels[i].modulate = Color(1, 1, 1, 1)
+	card2.modulate = Color(1, 1, 1, 1)
+
+
+func clear_question2() -> void:
+	question2.text = "…"
+	for i in 3:
+		answer2_labels[i].text = ""
+		answer2_panels[i].modulate = Color(1, 1, 1, 0.35)
+	answer2_bar.value = 0
+	card2.modulate = Color(1, 1, 1, 0.75)
+
+
+func set_answer_timer2(frac: float) -> void:
+	answer2_bar.value = clampf(frac, 0.0, 1.0) * 100.0
+
+
+func mark_answer2(slot: int, good: bool) -> void:
+	if slot >= 0 and slot < 3:
+		answer2_styles[slot].bg_color = Color(0.25, 0.75, 0.4, 0.55) if good else Color(0.9, 0.25, 0.25, 0.55)
+
+
 func say(who: String, txt: String, col: Color = Color(1, 0.82, 0.9)) -> void:
 	subtitle.text = who + ":  «" + txt + "»" if who != "" else txt
 	subtitle.add_theme_color_override("font_color", col)
@@ -398,6 +516,10 @@ func hide_overlay() -> void:
 
 func _process(delta: float) -> void:
 	call_time += delta
+	shader_t += delta
+	var vm := vignette.material as ShaderMaterial
+	vm.set_shader_parameter("time", shader_t)
+	vm.set_shader_parameter("sweat", sweat_v)
 	status_label.text = "In chiamata · %02d:%02d" % [int(call_time) / 60, int(call_time) % 60]
 	for i in wave.size():
 		var target := 4.0

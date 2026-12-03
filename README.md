@@ -1,6 +1,6 @@
 # Rispondi Alla Mamma
 
-Gioco meme fatto con Godot 4. I livelli 1 ("Il cameriere"), 2 ("L'appuntamento") e 3 ("La fuga") sono in 3D con grafica realistica e visuale in prima persona. I livelli 4-5 sono ancora nella vecchia versione 2D e verranno convertiti uno alla volta.
+Gioco meme fatto con Godot 4. I livelli 1 ("Il cameriere"), 2 ("L'appuntamento"), 3 ("La fuga") e 4 ("Il colloquio") sono in 3D con grafica realistica e visuale in prima persona. Il livello 5 e' ancora nella vecchia versione 2D e verra' convertito.
 
 ## Come provarlo
 1. Scarica **Godot 4.3 o più recente**, versione *standard* (non .NET): https://godotengine.org/download
@@ -70,6 +70,17 @@ Di notte, dopo la pioggia, scappi dai carabinieri per le vie del centro storico:
 Ostacoli: cassonetti, Vespe parcheggiate, tavolini del bar, cassette della frutta, transenne, auto della polizia ferme coi lampeggianti. La barra **vantaggio sui carabinieri** sale piano mentre corri e cala se urti qualcosa (-26) o se la mamma ti urla nell'orecchio e perdi il passo (-12, -15 se non rispondi). A zero ti prendono: ti giri e l'auto inchioda davanti a te. Se l'ansia della mamma arriva a 100 perdi anche qui. Resisti 50 secondi e li semini. Si corre sempre più veloci e gli ostacoli si fanno più fitti.
 In `fuga3d.gd` c'è `const QUALITY := 2` (come negli altri livelli).
 
+## Livello 4: il colloquio (3D, prima persona, seduto)
+Colloquio di lavoro all'ultimo piano di un palazzo di uffici, alle 15:47 di un pomeriggio caldo: moquette, controsoffitto con i pannelli LED, boiserie in noce con il logo "GRUPPO VETTORI" (azienda inventata), libreria coi raccoglitori, attestati incorniciati, orologio a muro che ticchetta davvero, piante, distributore d'acqua, porta sul corridoio. A sinistra la vetrata con le veneziane e il panorama della citta' col sole basso che entra a fette sulla scrivania. Davanti a te la selezionatrice, la **Dott.ssa R. Ferraris** (Risorse Umane): blazer blu, camicetta, chignon, occhiali sottili, orecchini di perle. Sulla scrivania il tuo curriculum, la cartellina dei candidati, il blocco giallo, il portatile, la lampada, la caraffa. E proprio adesso ti chiama la mamma.
+- **SPAZIO tenuto**: ti asciughi la fronte col fazzoletto (la mano sale col fazzoletto appallottolato)
+- **1 / 2 / 3**: rispondi alle domande della selezionatrice (scheda a sinistra)
+- **I / O / P**: rispondi alla mamma (chiamata a destra)
+- **ESC**: pausa
+
+Due barre: **sudore** (sale sempre, sempre piu' in fretta, e di piu' se la mamma e' in ansia o se ci sono domande in sospeso; lo schermo si riempie di gocce che colano e sfocano la vista) e **impressione** sulla selezionatrice. Il fazzoletto toglie il sudore, ma se lei ti vede asciugarti perdi impressione. Lei alterna momenti in cui ti guarda e ti fa domande a momenti in cui si distrae (legge il CV, scrive sul blocco, guarda il portatile, controlla il telefono): quando sta per rialzare lo sguardo si sente un fruscio e compare "STA ALZANDO LO SGUARDO!", con sempre meno preavviso. Risposte sbagliate o in ritardo, e la mamma che urla troppo forte, fanno calare l'impressione.
+Si perde con l'impressione a 0 (ti boccia), con il sudore a 100 (ti sciogli) o con l'ansia della mamma a 100 (la mamma spalanca la porta dell'ufficio). Resisti **60 secondi** e lei sorride e ti stringe la mano: assunto. La difficolta' e' alta di proposito: provata con un giocatore automatico dai riflessi umani su 24 partite, uno bravo vince circa 4 volte su 5, uno buono circa 1 su 2, uno medio perde (in media dopo ~40 s).
+In `colloquio3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' in alto (commentate).
+
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
 - **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
@@ -84,6 +95,7 @@ Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessu
 - voce della mamma stile cartone animato ("gne gne gne", filtrata come al telefono): normale, arrabbiata, felice, scioccata, preoccupata. È una voce femminile e acuta (nota circa 1,6 volte più alta della prima versione, risonanze da voce di donna e un filo di soffio) e un po' più bassa di volume. Per rigenerare solo lei: `python3 tools/genera_audio.py mamma` (le costanti `MAMMA_FORMANTI`, `MAMMA_SOFFIO` e `MAMMA_RMS_DB` regolano timbro e volume)
 - effetti: risposta giusta/sbagliata, urto, panino che cade, vittoria, trombone triste, click dei pulsanti
 - livello 3: galoppo comico da inseguimento (clarinetto, mandolino, basso "zum-pa", rullante), sirena bitonale, passi sui sampietrini (anche nelle pozzanghere), fiatone, salto, atterraggio, "ahia!" quando urti, frenata dell'auto. Si rigenera con `python3 tools/genera_audio.py livello3`
+- livello 4: bossa nova d'attesa (piano elettrico, vibrafono, spazzole) con l'orologio, ronzio d'ufficio con aria condizionata e tastiere lontane, ticchettio dell'orologio, fazzoletto, porta che si spalanca. Si rigenera con `python3 tools/genera_audio.py livello4`
 - livello 2: valzer romantico da ristorante (violino, arpa, contrabbasso) con un orologio che ticchetta, brusio elegante con posate e bicchieri, voce cartoon di Giulia (parla, ride, si offende), sedia che striscia, fruscio, battito del cuore
 
 Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2`. Le texture del ristorante si rigenerano con `python3 tools/texture_ristorante.py` (oppure una sola, es. `python3 tools/texture_ristorante.py capelli`).
@@ -113,4 +125,8 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `giulia_dati.gd`: dati delle mesh di Giulia, generati da `tools/genera_giulia.py` (non modificarlo a mano)
 - `sala3d.gd`: il ristorante elegante del livello 2 (tovaglie con le pieghe, clienti, bar, piante, luci)
 - `tools/texture_ristorante.py`: texture del ristorante (carta da parati damascata, lino, capelli, raso, parquet a spina, noce, velluto, città di notte, quadro a olio, schermo del telefono)
-- `main.gd`: livelli 3-5 (2D), con domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`)
+- `colloquio3d.gd`: il livello 4 (sudore, fazzoletto, selezionatrice attenta/distratta, domande del colloquio, telefonata, finali)
+- `ufficio3d.gd`: l'ufficio del colloquio (stanza, vetrata con veneziane e citta', scrivania, libreria, orologio, porta)
+- `io_colloquio.gd`: il mio corpo seduto in giacca e cravatta e il braccio col fazzoletto
+- `tools/texture_ufficio.py`: texture dell'ufficio (moquette, controsoffitto, citta' di giorno, curriculum, cartellina, raccoglitori, attestato, lamelle)
+- `main.gd`: livello 5 (2D), con domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`)

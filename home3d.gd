@@ -18,7 +18,7 @@ const LEVELS := [
 	["IL CAMERIERE", "Porta il panino al tavolo senza farlo cadere.", "3D"],
 	["L'APPUNTAMENTO", "Cena con Giulia. Il telefono e' sotto il tavolo...", "3D"],
 	["LA FUGA", "Scappa dai carabinieri. Lei vuole sapere se hai mangiato.", "3D"],
-	["IL COLLOQUIO", "Non sudare davanti al selezionatore.", ""],
+	["IL COLLOQUIO", "Non sudare davanti alla selezionatrice.", "3D"],
 	["LA MAMMA IN PERSONA", "Il boss finale. Schiva le ciabatte.", ""],
 ]
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
@@ -690,7 +690,9 @@ func _start_level(i: int) -> void:
 		scene = "res://appuntamento3d.tscn"
 	elif i == 2:
 		scene = "res://fuga3d.tscn"
-	elif i > 2:
+	elif i == 3:
+		scene = "res://colloquio3d.tscn"
+	elif i > 3:
 		# livelli ancora in 2D: main.tscn apre direttamente il livello scelto
 		var cfg := ConfigFile.new()
 		cfg.load(SAVE_PATH)
