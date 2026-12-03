@@ -2,8 +2,9 @@ extends Node3D
 # LIVELLO 5 IN 3D: LA MAMMA IN PERSONA (boss finale, vista dall'alto in terza persona)
 # Hai combinato un disastro e la mamma ti insegue per tutta casa con la ciabatta in mano.
 #   WASD / frecce: corri        SHIFT: scatto (consuma il fiato)
-#   E: nasconditi / esci / prendi il telefono        I / O / P: rispondi a quello che ti urla
-#   T: (col telefono in mano) chiami... e digiti il codice con i tasti numerici
+#   E: nasconditi / esci        I / O / P: rispondi a quello che ti urla
+#   T: "finale segreto": vicino al comodino prendi il telefono, poi chiami e digiti il codice
+# Dopo una presa per l'orecchio hai GRAB_FREE secondi in cui non ti puo' riprendere.
 #
 # Tre modi per finire il livello:
 #   - FINALE NORMALE: scappi finche' la mamma non e' stremata (STANCHEZZA al 100%)
@@ -41,6 +42,7 @@ const STAMINA_LOCK := 35.0        # a fiato finito non scatti finche' non torna 
 const HEARTS := 3
 const STUN := 0.4
 const INVULN := 1.3
+const GRAB_FREE := 2.0             # dopo una presa: secondi in cui non ti puo' riprendere ne' colpire
 const MOM_SPEED0 := 2.9          # velocita' della mamma (calma)...
 const MOM_SPEED_ANGER := 0.6      # ...in piu' quando la rabbia e' al massimo
 const MOM_SPEED_TIRED := 0.55     # ...in meno quando e' quasi stremata
@@ -229,7 +231,7 @@ func _ready() -> void:
 	music.play()
 	music.volume_db = -16.0
 	_refresh_bars()
-	hud.show_overlay("LA MAMMA IN PERSONA", "Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto\nE   nasconditi      I / O / P   rispondi\n\nDicono che ci siano altri due modi per uscirne...\n" + _endings_text() + "\n\nINVIO per iniziare   ·   ESC menu")
+	hud.show_overlay("LA MAMMA IN PERSONA", "Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n" + _endings_text() + "   ·   INVIO per iniziare   ·   ESC menu")
 
 
 # ------------------------------------------------------------ ambiente e camera
@@ -489,7 +491,7 @@ func _update_me(delta: float) -> void:
 	invuln = maxf(0.0, invuln - delta)
 	# lampeggia quando e' invulnerabile
 	if hidden == "":
-		me.visible = invuln <= 0.0 or fmod(invuln, 0.16) > 0.07
+		me.visible = invuln <= 0.0 or mom_state == "grab" or fmod(invuln, 0.16) > 0.07
 	var dir := _input_dir()
 	var calling := phone_state == "dial" or phone_state == "ring"
 	if calling and dir.length() > 0.2:
@@ -623,11 +625,12 @@ func _update_mom(delta: float) -> void:
 		"grab":
 			spd = 0.0
 			if mom_t >= mom_len:
-				# ti lascia andare (dopo la ramanzina): un attimo per scappare
-				invuln = INVULN + 1.2
+				# ti lascia andare (dopo la ramanzina): resta ferma un attimo e poi hai GRAB_FREE secondi
+				# in cui non ti puo' riprendere (anche se eri bloccato contro un muro)
+				invuln = 1.1 + GRAB_FREE
 				_set_mom("pause", 1.1)
-				var away := (me_p - mom_p).normalized()
-				me_v = away * 4.0
+				me_v = _escape_dir() * 4.0
+				hud.notice("SCAPPA!")
 				if hearts <= 0:
 					_start_ending("presa")
 		"rest":
@@ -753,11 +756,33 @@ func _say(style: String, count: int) -> void:
 	voice.play()
 
 
+# direzione di fuga dopo una presa: lontano dalla mamma, ma se dietro c'e' un muro
+# sceglie la direzione libera piu' vicina (cosi' non resti incastrato contro la parete)
+func _escape_dir() -> Vector2:
+	var away := me_p - mom_p
+	if away.length() < 0.01:
+		away = Vector2(1, 0)
+	away = away.normalized()
+	var best := away
+	var best_d := -1.0
+	for i in 16:
+		var d := away.rotated(float(i) / 16.0 * TAU)
+		var probe := _collide(me_p + d * 0.8, ME_R)
+		var free := probe.distance_to(me_p)
+		var score := free + d.dot(away) * 0.35
+		if score > best_d:
+			best_d = score
+			best = d
+	return best
+
+
 func _grab() -> void:
 	_set_mom("grab", 1.3)
 	mom.rag.set_mode("minaccia")
 	me_v = Vector2.ZERO
 	stun = 0.0
+	# mentre ti tiene per l'orecchio niente ciabatte in arrivo
+	invuln = 1.3 + 1.1 + GRAB_FREE
 	hearts -= 1
 	shake = 1.0
 	anger = maxf(0.0, anger - 20.0)
@@ -1282,7 +1307,7 @@ func _update_prompt() -> void:
 	if hidden != "":
 		txt = "E   esci dal nascondiglio"
 	elif phone_state == "none" and me_p.distance_to((info["phone"] as Dictionary)["pos"]) < 0.75:
-		txt = "E   prendi il telefono della mamma"
+		txt = "T   finale segreto"
 	else:
 		var h := _near_spot()
 		if not h.is_empty():
@@ -1479,7 +1504,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E:
 				press_e()
 			KEY_T:
-				if phone_state == "have" and hidden == "" and stun <= 0.0 and mom_state != "grab":
+				if phone_state == "none" and hidden == "" and stun <= 0.0 and mom_state != "grab" \
+						and me_p.distance_to((info["phone"] as Dictionary)["pos"]) < 0.75:
+					_take_phone()
+				elif phone_state == "have" and hidden == "" and stun <= 0.0 and mom_state != "grab":
 					_start_call()
 				elif phone_state == "dial" or phone_state == "ring":
 					_hang_up("Hai riattaccato.")

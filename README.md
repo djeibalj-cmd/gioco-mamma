@@ -84,18 +84,19 @@ In `colloquio3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficol
 ## Livello 5: la mamma in persona (3D, boss finale, vista dall'alto)
 L'ultimo livello e' una boss fight dentro casa. Hai combinato un disastro (letto sfatto, Nutella finita, vaso della nonna...) e la mamma ti insegue per tutto l'appartamento con la ciabatta di pile rosa in mano. La casa si vede dall'alto, senza soffitto, e i muri davanti a te si abbassano da soli quando ti coprirebbero. Ci sono il soggiorno (divano, TV accesa sul quiz, tappeto, poltrona, credenza col servizio buono), la cucina (piano di lavoro, fornelli con la moka, frigo con le calamite, tavolo con la tovaglia a quadretti), la camera dei genitori, il bagno, la tua cameretta, il ripostiglio e il corridoio.
 - **WASD** o **frecce**: corri. **SHIFT**: scatto (consuma il fiato; a fiato finito devi aspettare che torni)
-- **E**: nasconditi / esci dal nascondiglio / prendi il telefono
+- **E**: nasconditi / esci dal nascondiglio
 - **I / O / P**: rispondi a quello che la mamma ti urla dietro
-- **T**: (col telefono in mano) chiami, poi digiti il codice con i **tasti numerici**
+- **T**: "finale segreto" (nel gioco non si dice a cosa serve): vicino al comodino della mamma prendi il telefono, premuto di nuovo chiami e poi digiti il codice con i **tasti numerici**
 - **ESC**: pausa
 
-La mamma ti insegue trovando sempre la strada piu' corta e ti tira le ciabatte quando ti vede: si ferma, carica il braccio e lancia mirando dove stai andando (l'ombra a terra mostra dove cade la ciabatta). Se scarti di lato DOPO che ha preso la mira, la schivi. Se ti tocca ti prende per un orecchio. Tre colpi (ciabattate o orecchie) e hai perso. Le risposte giuste la commuovono un attimo (si ferma); quelle sbagliate o mancate la fanno arrabbiare (barra **RABBIA**): corre di piu' e tira piu' spesso.
+La mamma ti insegue trovando sempre la strada piu' corta e ti tira le ciabatte quando ti vede: si ferma, carica il braccio e lancia mirando dove stai andando (l'ombra a terra mostra dove cade la ciabatta). Se scarti di lato DOPO che ha preso la mira, la schivi. Se ti tocca ti prende per un orecchio; quando ti lascia andare resta ferma un attimo e poi hai 2 secondi in cui non puo' riprenderti ne' colpirti (lampeggi), cosi' anche se eri bloccato contro un muro riesci a scappare (`GRAB_FREE`). Tre colpi (ciabattate o orecchie) e hai perso. Le risposte giuste la commuovono un attimo (si ferma); quelle sbagliate o mancate la fanno arrabbiare (barra **RABBIA**): corre di piu' e tira piu' spesso.
 Tre finali:
 - **Finale normale**: scappa finche' la sua **STANCHEZZA** arriva al 100%. Da meta' in poi ogni tanto si ferma col fiatone. Alla fine si siede per terra: "Vieni qua, va'...". Una partita dura circa un minuto.
-- **Finale segreto 1: Telefono Azzurro.** Il telefono della mamma lampeggia sul suo comodino. Prendilo (E), poi premi T: devi stare fermo, digitare un codice di 4 cifre e aspettare gli squilli. Se ti muovi riattacchi, se ti arriva una ciabatta cade la linea, se ti prende ti riprende il telefono. Servono qualche secondo di tranquillita'.
+- **Finale segreto 1: Telefono Azzurro.** Il telefono della mamma lampeggia sul suo comodino. Prendilo (T, o E), poi premi T: devi stare fermo, digitare un codice di 4 cifre e aspettare gli squilli. Se ti muovi riattacchi, se ti arriva una ciabatta cade la linea, se ti prende ti riprende il telefono. Servono qualche secondo di tranquillita'.
 - **Finale segreto 2: il nascondiglio perfetto.** Ci sono sei nascondigli (dietro la tenda, sotto il tavolo, nell'armadio, nella doccia, sotto il tuo letto, e uno speciale). Se la mamma ti vede entrare ti tira fuori subito; altrimenti controlla i nascondigli uno alla volta e prima o poi ti trova... tranne che in uno, l'unico posto della casa che non guarda mai (si scopre giocando).
 I finali trovati restano salvati ("Finali trovati: x / 3").
 La difficolta' e' alta di proposito: provata con un giocatore automatico che scappa in modo intelligente, uno bravo vince circa 4 volte su 5, uno medio circa 2 su 5, uno scarso perde (in genere entro 30-40 secondi).
+Nella schermata iniziale del livello ci sono i comandi e l'elenco dei nascondigli (tenda, tavolo, armadio, doccia, letto... "e forse uno che lei non controlla mai").
 In `mamma3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' in alto (commentate). Il nome chiamato nel finale segreto e' nella costante `CALL_NAME`.
 
 ## Impostazioni e pausa
