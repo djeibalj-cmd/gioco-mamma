@@ -76,6 +76,9 @@ var sub_lbl: Label
 var bomb_off := Vector3.ZERO
 var shout2d: Label
 const PER_PAGE := 5
+const CartaLivello := preload("res://carta_livello.gd")
+const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila"]
+var desc_lbl: Label
 var level_pages: Array[Control] = []
 var page_idx := 0
 var arrow_next: Button
@@ -554,8 +557,8 @@ func _build_ui() -> void:
 	lt.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
 	lt.add_theme_constant_override("outline_size", 10)
 	# schede a pagine da 5 livelli: pagina 1 = livelli 1-5 (scena della bomba), pagina 2 = livelli 6-10 (sfondo neutro per ora)
-	var cw := 190.0
-	var ch := 140.0
+	var cw := 200.0
+	var ch := 200.0
 	var gap := 18.0
 	var top := 664.0 - (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
 	var n_pages := int(ceil(float(LEVELS.size()) / float(PER_PAGE)))
@@ -574,6 +577,9 @@ func _build_ui() -> void:
 		var pl := _label(page, "LIVELLI %d - %d" % [first + 1, first + in_row], Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
 		pl.add_theme_constant_override("outline_size", 6)
+	desc_lbl = _label(levels_root, "", Vector2(140, top - 44), Vector2(1000, 32), font_bold, 19, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
+	desc_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.02, 0.95))
+	desc_lbl.add_theme_constant_override("outline_size", 8)
 	# freccette per cambiare pagina (anche con le frecce della tastiera)
 	arrow_next = _arrow_button(Vector2(1280 - 96, top + ch * 0.5 - 32), 1)
 	arrow_prev = _arrow_button(Vector2(32, top + ch * 0.5 - 32), -1)
@@ -605,22 +611,36 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var locked := i >= unlocked or soon
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
-	if locked:
-		# scheda grigia: si capisce subito che non si puo' giocare
-		b.add_theme_stylebox_override("disabled", _style(Color(0.2, 0.2, 0.22, 0.78), 16, Color(1, 1, 1, 0.08), 1))
-	var small := sz.y < 170.0
-	var num_y := 10.0 if small else 18.0
-	# numero del livello, senza zeri davanti (1, 2, 3 ... 10, 11)
-	var num := _label(b, str(i + 1), Vector2(0, num_y), Vector2(sz.x, 70), font_bold, 46 if small else 58, ORANGE if not locked else Color(0.62, 0.62, 0.64), HORIZONTAL_ALIGNMENT_CENTER)
-	num.autowrap_mode = TextServer.AUTOWRAP_OFF
-	# titolo, centrato e sempre dentro la scheda
-	var tl := _label(b, str(data[0]), Vector2(12, num_y + (54.0 if small else 76.0)), Vector2(sz.x - 24, 46), font_bold, 15 if small else 16, Color(1, 1, 1, 0.95) if not locked else Color(0.6, 0.6, 0.62), HORIZONTAL_ALIGNMENT_CENTER)
-	tl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	tl.clip_text = false
-	if locked:
-		_lock_icon(b, Vector2(sz.x - 30, 14))
-		_label(b, "IN ARRIVO" if soon else "BLOCCATO", Vector2(0, sz.y - (24.0 if small else 30.0)), Vector2(sz.x, 22), font_bold, 12 if small else 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
+	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var card: Control = CartaLivello.new()
+	card.num = i + 1
+	card.title = str(data[0])
+	card.tema = TEMI_LIVELLI[i] if i < TEMI_LIVELLI.size() else ""
+	card.boss = i == 4 or i == 9
+	card.locked = locked
+	card.soon = soon
+	card.size = sz
+	b.add_child(card)
+	b.mouse_entered.connect(func(): _show_desc(i))
+	b.mouse_exited.connect(func(): _show_desc(-1))
 	b.pressed.connect(func(): _start_level(i))
+
+
+# descrizione del livello sotto il mouse, sopra le schede
+func _show_desc(i: int) -> void:
+	if desc_lbl == null:
+		return
+	if i < 0:
+		desc_lbl.text = ""
+		return
+	var soon := str(SCENES[i]) == ""
+	if soon:
+		desc_lbl.text = "Livello %d: in arrivo nei prossimi aggiornamenti." % (i + 1)
+	elif i >= unlocked:
+		desc_lbl.text = "Livello %d: bloccato. Vinci il livello %d per sbloccarlo." % [i + 1, i]
+	else:
+		desc_lbl.text = str(LEVELS[i][1])
 
 
 # freccetta tonda per cambiare pagina (triangolo disegnato, non un carattere del font)

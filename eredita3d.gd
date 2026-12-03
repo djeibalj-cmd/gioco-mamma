@@ -21,7 +21,7 @@ const MY_TRUNK := Vector2(-7.4, 5.0)
 const ZIA_TRUNK := Vector2(7.4, 5.0)
 const DROP_R := 1.3
 const PICK_R := 0.9
-const CAM_OFF := Vector3(0.0, 12.0, 9.2)
+const CAM_OFF := Vector3(0.0, 8.6, 7.0)
 const BOMB_V := 10.0
 const WINDOWS := [-8.0, -4.0, 4.0, 8.0]
 
@@ -133,7 +133,7 @@ func _build_level() -> void:
 	if QUALITY >= 1:
 		Forme.put(env, {"ssao_radius": 1.4, "ssao_intensity": 1.5})
 	var sun := DirectionalLight3D.new()
-	sun.transform.basis = Basis.looking_at(Vector3(0.55, -0.62, -0.35).normalized(), Vector3.UP)
+	sun.transform.basis = Basis.looking_at(Vector3(0.4, -0.82, -0.3).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.86, 0.68), "light_energy": 1.5, "shadow_enabled": true,
 		"directional_shadow_max_distance": 45.0, "shadow_blur": 1.5})
 	add_child(sun)
@@ -209,7 +209,7 @@ void fragment() {
 func _build_garden() -> void:
 	Forme.mi(self, Forme.plane(80, 60), _ground_mat(), Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, true)
 	# vialetto di ghiaia dalla porta della villa ai due baule
-	var gravel := Forme.mat("ghiaia", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.85, 0.8, 0.72)})
+	var gravel := Forme.mat("ghiaia", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(1.0, 0.95, 0.85)})
 	Forme.mi(self, Forme.box(2.2, 0.03, 12.0), gravel, Vector3(0, 0.0, -2.5))
 	Forme.mi(self, Forme.box(20.0, 0.03, 2.4), gravel, Vector3(0, 0.0, 5.0))
 	# siepe tutto intorno (davanti e' bassa, cosi' non copre la vista)
@@ -342,9 +342,9 @@ func _car(pos: Vector3, rot_y: float, body_col: Color, key: String, label: Strin
 			Forme.mi(w, Forme.cyl(0.34, 0.34, 0.24, 20), tyre, Vector3.ZERO, Vector3(90, 0, 0))
 			Forme.mi(w, Forme.cyl(0.2, 0.2, 0.26, 16), rim, Vector3.ZERO, Vector3(90, 0, 0))
 	var lb := Label3D.new()
-	Forme.put(lb, {"text": label, "font_size": 64, "pixel_size": 0.011, "billboard": BaseMaterial3D.BILLBOARD_ENABLED, "modulate": lab_col,
+	Forme.put(lb, {"text": label, "font_size": 56, "pixel_size": 0.0065, "billboard": BaseMaterial3D.BILLBOARD_ENABLED, "modulate": lab_col,
 		"outline_size": 16, "outline_modulate": Color(0, 0, 0, 0.85), "no_depth_test": true})
-	lb.position = pos + Vector3(0, 3.0, 0)
+	lb.position = pos + Vector3(0, 2.6, 0)
 	add_child(lb)
 
 
@@ -444,7 +444,7 @@ func _make_item_mesh(kind: String) -> Node3D:
 			var prof := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.12, 0.2], [0.11, 0.22], [0.14, 0.24], [0.11, 0.48], [0.12, 0.5], [0.0, 0.52]])
 			Forme.mi(n, Forme.lathe("moka_12", prof, 8), alu)
 			Forme.mi(n, Forme.box(0.04, 0.22, 0.05), Forme.mat("manico_moka", "", {"albedo_color": Color(0.05, 0.05, 0.05)}), Vector3(0, 0.35, -0.17))
-	n.scale = Vector3.ONE * 1.5        # un po' piu' grandi del vero: si devono vedere dall'alto
+	n.scale = Vector3.ONE * 1.9        # un po' piu' grandi del vero: si devono vedere dall'alto
 	return n
 
 
@@ -458,7 +458,7 @@ func _spawn_item(from: Vector3, to: Vector2, flight: float) -> Dictionary:
 	var node := _make_item_mesh(str(data[3]))
 	add_child(node)
 	var lb := Label3D.new()
-	Forme.put(lb, {"text": "%s\n%s" % [data[0], _euro(int(data[1]))], "font_size": 44, "pixel_size": 0.0085, "billboard": BaseMaterial3D.BILLBOARD_ENABLED,
+	Forme.put(lb, {"text": "%s\n%s" % [data[0], _euro(int(data[1]))], "font_size": 44, "pixel_size": 0.0072, "billboard": BaseMaterial3D.BILLBOARD_ENABLED,
 		"no_depth_test": true, "modulate": Color(1, 0.97, 0.88), "outline_size": 12, "outline_modulate": Color(0, 0, 0, 0.9)})
 	add_child(lb)
 	var glow := _glow_ring()
@@ -1026,7 +1026,7 @@ func _update_items(delta: float) -> void:
 				glow.position = Vector3(it["p"].x, 0.05, it["p"].y)
 				glow.scale = Vector3(1.0 + 0.08 * bob, 0.05, 1.0 + 0.08 * bob)
 				glow.material_override = _wish_mat() if it["wanted"] else it["glow_mat"]
-				lb.position = Vector3(it["p"].x, 1.5 + 0.08 * bob, it["p"].y)
+				lb.position = Vector3(it["p"].x, 1.35 + 0.08 * bob, it["p"].y)
 				lb.modulate = Color(1.0, 0.85, 0.3) if it["wanted"] else Color(1, 0.97, 0.88)
 				lb.text = ("LA VUOLE LA MAMMA (x2)\n" if it["wanted"] else "") + "%s\n%s" % [it["name"], _euro(int(it["val"]))]
 			"me", "zia":
@@ -1142,12 +1142,12 @@ func _update_camera(delta: float, snap: bool = false) -> void:
 	var p := Vector3(me_p.x, 0, me_p.y)
 	var z := Vector3(zia_p.x, 0, zia_p.y)
 	var want := p + ((z - p) * 0.3).limit_length(2.5)
-	want.x = clampf(want.x, -6.5, 6.5)
-	want.z = clampf(want.z, -4.0, 3.2)
+	want.x = clampf(want.x, -8.0, 8.0)
+	want.z = clampf(want.z, -5.0, 3.6)
 	cam_focus = want if snap else cam_focus.lerp(want, 1.0 - exp(-delta * 4.0))
 	shake = maxf(0.0, shake - delta * 2.5)
 	var sh := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * shake * 0.1
-	var zoom := 0.62 if state == S.ENDING or state == S.OVER else 1.0
+	var zoom := 0.7 if state == S.ENDING or state == S.OVER else 1.0
 	cam.position = cam_focus + CAM_OFF * zoom + sh
 	cam.look_at(cam_focus + Vector3(0, 0.6, 0) + sh * 0.5, Vector3.UP)
 
