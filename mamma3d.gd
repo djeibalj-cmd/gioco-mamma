@@ -1427,8 +1427,8 @@ func _finish(win: bool, title: String, msg: String) -> void:
 	if win:
 		if end_kind == "stanca":
 			_save_ending("stanca")
-		_save_progress(5, -1)
-		hud.show_overlay(title, msg + "\n\n" + _endings_text(), [["MENU", KEY_ENTER, true], ["RIGIOCA", KEY_R]], "win")
+		_save_progress(6, -1)
+		hud.show_overlay(title, msg + "\n\n" + _endings_text() + "\n(R per rigiocare e cercare gli altri finali)", [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")
 	else:
 		hud.show_overlay(title, msg, [["RIPROVA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "lose")
 
@@ -1519,7 +1519,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if enter:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			if won:
-				_go_menu(-1)
+				get_tree().change_scene_to_file("res://funambolo3d.tscn")
 			else:
 				get_tree().reload_current_scene()
 		elif k == KEY_R and won:

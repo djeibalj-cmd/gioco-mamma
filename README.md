@@ -99,6 +99,15 @@ La difficolta' e' alta di proposito: provata con un giocatore automatico che sca
 Nella schermata iniziale del livello ci sono i comandi e l'elenco dei nascondigli (tenda, tavolo, armadio, doccia, letto... "e forse uno che lei non controlla mai").
 In `mamma3d.gd` c'e' `const QUALITY := 2` e tutte le costanti della difficolta' in alto (commentate). Il nome chiamato nel finale segreto e' nella costante `CALL_NAME`.
 
+## Livelli 6-10: il pacchetto "black humor"
+Stesso concept (la mamma chiama, rispondi con **I / O / P**), sfide diverse, ironia nera da social: morte, funerali, eredita', lavoro precario, burocrazia. Niente battute su persone reali, vittime, disabilita' o colore della pelle (rischio rimozione dagli store). Tutti usano la base comune `livello_base.gd`.
+- **Livello 6 - Il funambolo** (`funambolo3d.gd`): prima persona su un cavo d'acciaio tra due montagne, come nello sfondo della home. **A / D** (o frecce) per restare in equilibrio con l'asta; raffiche di vento annunciate ("RAFFICA DI VENTO >>>"), aquila che ti scambia per una carcassa, cartelli appesi ("QUI E' CADUTO MARIO", "ARRIVO (forse)"). Barra **EQUILIBRIO**: se arriva in fondo cadi per 800 metri. Le domande della mamma: assicurazione sulla vita, testamento, mutande pulite per l'obitorio.
+- **Livello 7 - Il funerale dello zio Gino** (`funerale3d.gd`): chiesa con vetrate, bara, foto dello zio sul cavalletto, parenti di spalle. Succedono cose assurde ("Lo zio Gino ha appena visualizzato il gruppo di famiglia", piccioni, gatto, palloncini): premi in tempo il tasto **W/A/S/D** che compare per trattenere la risata. Barra **RISATA TRATTENUTA**: a 100 scoppi a ridere e tutti si girano.
+- **Livello 8 - La call di lavoro** (`call3d.gd`): scrivania in camera, portatile con la call (il capo Dott. Capone, Gianni con la cam spenta da 3 mesi, Sara con la spiaggia finta, lo stagista non retribuito bloccato). **M** accende/spegne il microfono; al capo rispondi con **1 / 2 / 3** (solo a microfono acceso), alla mamma con I/O/P (solo a microfono spento, se no tutti sentono). Barra **FIGURACCE IN CALL**.
+- **Livello 9 - L'esame di guida** (`patente3d.gd`): in auto per la citta' con l'esaminatore accanto. **A / D** sterzi, **S / SPAZIO / giu'** freni. Semafori, buche "protette dalla Soprintendenza", anatre sulle strisce, doppia fila "TORNO SUBITO", auto contromano, monopattini. Tre errori e sei bocciato.
+- **Livello 10 - Lo sportello dell'aldila'** (`aldila3d.gd`): sei l'impiegato dello SPORTELLO ANIME (orario 12:00-12:15). Leggi la pratica di ogni anima e il DECRETO DIVINO (che cambia durante il turno) e premi **A** paradiso o **D** inferno ("Wi-Fi gratis ma non funziona"). Tornano personaggi dei livelli prima (lo zio Gino, Mario caduto dal cavo, il Dott. Capone, l'esaminatore). Barra **IRA DI DIO**. E' l'ultimo livello.
+Ogni livello ha il suo riquadro iniziale/finale con meme disegnati (NO SAVE POINT, NON RIDERE, SEI MUTATO!, FOGLIO ROSA, POSTO FISSO) e il suo sfondo animato. Il livello 5 vinto apre il 6, e cosi' via fino al 10.
+
 ## Impostazioni e pausa
 - **Impostazioni** (dalla home o dalla pausa): **Volume** (0-100%, predefinito 70%, si sente un "bip" di prova) e **Luminosità** (40-150%, predefinito 100%). Si salvano da sole in `user://impostazioni.cfg` e restano anche dopo aver chiuso il gioco. "Ripristina predefiniti" rimette i valori iniziali. **Indietro** o **ESC** chiude.
 - **Pausa** (in tutti i livelli, solo durante la partita): **ESC** o il pulsante tondo **II** in alto ferma tutto (tempo, mamma, musica, effetti) e apre le impostazioni con il titolo "Pausa". **Riprendi** o **ESC** fa ripartire il gioco da dove era; **Esci al menu** torna alla schermata iniziale. Se passi a un'altra finestra (Alt+Tab) il gioco va in pausa da solo.
@@ -116,6 +125,8 @@ Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessu
 - livello 4: bossa nova d'attesa (piano elettrico, vibrafono, spazzole) con l'orologio, ronzio d'ufficio con aria condizionata e tastiere lontane, ticchettio dell'orologio, fazzoletto, porta che si spalanca. Si rigenera con `python3 tools/genera_audio.py livello4`
 - livello 5: tarantella in minore "da boss" (fisarmonica, timpani, archi in tremolo, ottoni nella ripresa), fruscio della ciabatta che vola, ciabattata, cassetto del comodino, tasti del telefono. Si rigenera con `python3 tools/genera_audio.py livello5`
 - livello 2: valzer romantico da ristorante (violino, arpa, contrabbasso) con un orologio che ticchetta, brusio elegante con posate e bicchieri, voce cartoon di Giulia (parla, ride, si offende), sedia che striscia, fruscio, battito del cuore
+
+- livelli 6-10: valzer da circo (funambolo), corale d'organo (funerale), bossa aziendale (call), musica da quiz (patente), arpa e coro (aldila'), piu' vento, chiesa, motore, coro, aquila, caduta, pernacchia trattenuta, risata, suonerie, applausi, quack, timbro, tuono. Si rigenerano con `python3 tools/audio_livelli6_10.py`
 
 Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livello2`. Le texture del ristorante si rigenerano con `python3 tools/texture_ristorante.py` (oppure una sola, es. `python3 tools/texture_ristorante.py capelli`).
 
@@ -153,3 +164,7 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `corpo.gd`: figlio e mamma in piedi interi (gambe che corrono senza scivolare; la mamma in maglioncino lilla con scollo a V, pantaloni comodi, capelli lunghi, occhiali e ciabatte di pile)
 - `tools/texture_casa.py`: texture della casa (rovere, gres, piastrelle, tessuto del divano, jeans, tappeto, copriletto, carta da parati, schermo della TV, pile delle ciabatte, panni, quadretti)
 - `main.gd`: vecchia versione 2D dei livelli (non piu' usata per giocare), con le domande e risposte della mamma (`QUESTIONS`, `LEVEL_QUESTIONS`) usate da tutti i livelli
+- `livello_base.gd`: base comune dei livelli 6-10 (stati, telefonata della mamma, HUD, pausa, finali)
+- `funambolo3d.gd`, `funerale3d.gd`, `call3d.gd`, `patente3d.gd`, `aldila3d.gd`: i livelli 6-10
+- `tools/texture_livelli6_10.py`: foto dello zio Gino, asfalto, marmo
+- `tools/audio_livelli6_10.py`: musiche ed effetti dei livelli 6-10

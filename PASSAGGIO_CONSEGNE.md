@@ -4,7 +4,7 @@ Progetto: **Rispondi Alla Mamma**, gioco meme in Godot 4.3+ (GDScript, Forward+)
 
 ## Concept
 La mamma telefona durante una situazione impossibile. Il giocatore risponde alle sue domande (tasti **I / O / P**) mentre gestisce la situazione. La chiamata e' uguale in ogni livello, cambia la situazione.
-Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla polizia, 4 il colloquio di lavoro, 5 il boss "la mamma in persona".
+Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla polizia, 4 il colloquio di lavoro, 5 il boss "la mamma in persona", 6 il funambolo, 7 il funerale, 8 la call di lavoro, 9 l'esame di guida, 10 lo sportello dell'aldila'.
 
 ## Stato
 - **Livello 1: finito** (3D, prima persona, grafica realistica da gioco moderno). Aspetta il feedback dell'utente dopo la prova in Godot. Nessuno ha ancora potuto eseguire il gioco in Godot (nel sandbox di Claude non c'e'): tutto e' verificato solo leggendo il codice e con anteprime.
@@ -13,6 +13,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - **Livello 3 (la fuga): fatto in 3D** (`fuga3d.gd/.tscn`), provato con schermate vere e partita automatica. Collegato dalla home, dal menu 2D e dalla vittoria del livello 2 (INVIO). Vinto il 3 si sblocca il 4 e INVIO apre `colloquio3d.tscn`.
 - **Livello 4 (il colloquio): fatto in 3D** (`colloquio3d.gd/.tscn`), provato con schermate vere, primi piani e una partita automatica; difficolta' tarata con un bot. Collegato dalla home, dal menu 2D e dalla vittoria del livello 3. Vinto il 4 si sblocca il 5 e INVIO apre `mamma3d.tscn`.
 - **Livello 5 (la mamma in persona): fatto in 3D** (`mamma3d.gd/.tscn`), boss fight in casa con vista dall'alto, richiesto dall'utente al posto del vecchio concept 2D: scappare e schivare le ciabatte finche' la mamma si stanca (finale normale), piu' due finali segreti (Telefono Azzurro con minigioco del codice, nascondiglio perfetto nella montagna di panni). Provato con schermate vere e con bot; collegato dalla home, dal menu 2D e dalla vittoria del livello 4. La vecchia versione 2D resta in `main.gd` ma non viene piu' aperta.
+- **Livelli 6-10: fatti in 3D** (pacchetto black humor chiesto dall'utente: "spingi sull'ironia meme / black humor dei social"). Limite deciso da Claude e detto all'utente: niente battute su persone/vittime reali, nazismo, disabilita', colore della pelle (rischio store). Provati con partite automatiche (bot) e schermate vere. Il 5 vinto apre il 6.
 
 ## Regole di stile decise dall'utente
 - Grafica realistica "da gioco odierno", non da film e non pixel-art. Mantenere lo stesso livello del livello 1.
@@ -70,6 +71,11 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - `corpo.gd`: corpo intero in piedi attorno a `Ragazza` (variante `figlio`/`mamma`, `standing = true` per il busto modellato fino alla vita): bacino, gambe con IK e ciclo di corsa senza scivolamento (piede piantato per la frazione d'appoggio), vestiti della mamma (pantaloni comodi e fianchi; il maglioncino è un guscio gonfiato dal busto di Giulia con scollo a V, `Ragazza._shell`), ciabatta in mano (`hand_slipper`). Il livello imposta `speed`, `sit`, `crouch`. Pose nuove in `ragazza.gd`: `corsa, fiatone, lancia, minaccia, colpito, orecchio, guarda_tel, sconvolta, seduta_terra, abbraccia`.
 - Taratura: bot che calcola le distanze vere (Dijkstra sulla griglia) da se' e dalla mamma e corre nella zona ad anello (corridoio, soggiorno, cucina), schiva i lanci con un tempo di reazione e risponde al 75%: bravo 4/5, medio 2/5, scarso 0/5; la vittoria arriva in ~62 s. I meta `bot_move`, `bot_sprint` servono solo alle prove automatiche; `press_e()` e' pubblica.
 
+## Architettura dei livelli 6-10
+- `livello_base.gd` (extends Node3D): stati `S.INTRO, PLAY, ENDING, OVER`, telefonata della mamma con le card del HUD, timer, pausa, overlay e finali. Ogni livello imposta in `_init`: `level_num`, `level_name`, `level_time`, `next_scene` ("" = ultimo), `intro_text`, `win_text`, `ansia_lose_text`, `mom_questions`, `music_file`, `q_slow/q_fast`, `gap_min/gap_max`. Hook: `_build_level`, `_before_hud`, `_after_hud`, `_update_level(delta, diff)`, `_animate`, `_level_key(k)`, `_on_start`, `_on_mom_bad(timeout)`, `_on_mom_good`, `_time_up`; helper `_begin_ending()`, `_finish(win, msg)`, `make_env`, `make_camera`. `_answer(slot)` si puo' sovrascrivere (lo fa la call).
+- HUD: `show_meter/set_meter` (barra del livello), `show_card2/show_question2/...` (seconda card, es. il capo nella call), `say`, `notice`. Il tema dell'overlay si ricava dal nome dello script (`TEMI` in `hud3d.gd`, pattern 8-11 nuovi); battute e disegni dei riquadri in `riquadro.gd`.
+- Prove: lo script `shot.gd` della cartella di prova di Claude (non nel repo) ha bot per ogni livello: funambolo bilancia con lean/lean_v, funerale preme il tasto del QTE, call gestisce microfono e capo, patente corsie/freno, aldila' legge `cur["hell"]`. Al 80% di bravura vincono 6, 7, 8, 10; il 9 si vince guidando bene.
+
 ## Impostazioni e pausa (autoload)
 - Nati come due moduli HTML/JS (`impostazioni.html`, `pausa.html`) fatti in un'altra chat e riscritti in GDScript con lo stesso comportamento: `impostazioni.gd` (autoload `Impostazioni`) e `pausa.gd` (autoload `Pausa`), registrati in `project.godot` (Impostazioni PRIMA di Pausa).
 - `Impostazioni`: `open(as_pause=false)`, `close()`, `volume` (0..1, applicato al bus Master), `brightness` (0.4..1.5, filtro a tutto schermo su CanvasLayer 127 con BackBufferCopy), segnali `changed`, `closed`, `quit_requested`, `on_close` (Callable). Salva in `user://impostazioni.cfg`.
@@ -77,7 +83,7 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
 - OGNI NUOVO LIVELLO deve: chiamare `Pausa.start()` quando passa a PLAY, `Pausa.stop()` in `_finish` e in `_exit_tree()`. Timer: usare `get_tree().create_timer(t, false)` (con `false`, altrimenti scattano anche in pausa). Pulsante pausa: di default a (864, 35), a sinistra della barra dell'ansia dell'HUD 3D; nei livelli 2D `main.gd` lo mette a (1196, 2) piu' piccolo.
 
 ## Cose da sapere
-- **Interruttore per sbloccare tutto** (ora SPENTO, `false`): `const SBLOCCA_TUTTO` in `home3d.gd` e `main.gd` (forza `unlocked = 5` dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
+- **Interruttore per sbloccare tutto** (ora SPENTO, `false`): `const SBLOCCA_TUTTO` in `home3d.gd` e `main.gd` (forza `unlocked` al massimo dopo aver letto il salvataggio; il salvataggio non viene toccato). Per l'uscita su Steam rimetterlo a `false` in entrambi.
 - Godot importa gli asset al primo avvio: finche' non finisce, l'audio e' muto.
 - Costanti da ritoccare se serve: `QUALITY` (0/1/2) in `cameriere3d.gd`, `appuntamento3d.gd`, `fuga3d.gd`, `colloquio3d.gd` e `mamma3d.gd`.
 - La cartella `tools/` ha un file `.gdignore`: Godot la ignora (script Python e anteprime).

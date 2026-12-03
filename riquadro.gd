@@ -1,7 +1,7 @@
 extends Control
 # Decorazioni "meme" del riquadro di inizio / fine livello, tutte disegnate col codice
 # (niente immagini esterne, niente font con le emoji: si vede uguale su ogni PC).
-# tema: cameriere, appuntamento, fuga, colloquio, mamma
+# tema: cameriere, appuntamento, fuga, colloquio, mamma, funambolo, funerale, call, patente, aldila
 # umore: intro, win, lose
 #   - intro: adesivi e oggetti a tema del livello ai lati del riquadro
 #   - win:   coppa d'oro sopra il titolo, coriandoli, adesivo "GG EZ" + battuta del livello
@@ -24,6 +24,11 @@ const WIN_LINES := {
 	"fuga": "Carabinieri seminati.\nLa mamma no.",
 	"colloquio": "ASSUNTO!\n(stage non retribuito)",
 	"mamma": "Boss finale battuto.\nOra lava i piatti.",
+	"funambolo": "Arrivato vivo.\nIl giubbotto pero' no.",
+	"funerale": "Zero risate.\nIl gatto ringrazia.",
+	"call": "Sopravvissuto alla call.\nPoteva essere una mail.",
+	"patente": "PROMOSSO\n(per disperazione)",
+	"aldila": "Posto fisso.\nEterno. Finalmente.",
 }
 const LOSE_LINES := {
 	"cameriere": "Il panino e' caduto.\nCome i tuoi sogni.",
@@ -31,6 +36,11 @@ const LOSE_LINES := {
 	"fuga": "Arrestato.\nLa mamma lo sapra' dal TG.",
 	"colloquio": "\"Le faremo sapere.\"\n(spoiler: no)",
 	"mamma": "La ciabatta\nnon perdona.",
+	"funambolo": "800 metri di volo.\nAlmeno panoramico.",
+	"funerale": "Hai riso.\nIl prossimo funerale\ne' il tuo.",
+	"call": "Licenziato in diretta.\n14 testimoni.",
+	"patente": "Bocciato.\nCome papa'. Sei volte.",
+	"aldila": "Dio ti ha rimandato\ndalla mamma.",
 }
 
 
@@ -130,6 +140,32 @@ func _draw() -> void:
 			_sticker(Vector2(150, 470), -0.1, "Ciabatta:\nprecisione 100%\nda 30 metri", Color(1, 0.6, 0.75), Color(0.35, 0.02, 0.12), 19)
 			_sticker(Vector2(1130, 270), 0.1, "SPEEDRUN\n\"esci vivo\nda casa\" any%", Color(0.1, 0.1, 0.12), Color(0.4, 1.0, 0.5), 19)
 			_stamp(Vector2(1130, 480), 0.2, "NESSUNA PIETA'", Color(1, 0.35, 0.2))
+		"funambolo":
+			_sticker(Vector2(145, 215), -0.1, "POV:\nla mamma chiama\nmentre sei appeso\na 800 metri", Color(1, 0.88, 0.6), Color(0.35, 0.12, 0.05), 19)
+			_eagle(Vector2(150 + sin(t * 0.8) * 30.0, 440 + sin(t * 1.7) * 10.0), 1.2)
+			_sticker(Vector2(1130, 240), 0.1, "Assicurazione\nsulla vita:\nscaduta ieri", Color(0.98, 0.98, 0.96), Color(0.6, 0.1, 0.1), 20)
+			_stamp(Vector2(1130, 470), 0.18, "NO SAVE POINT", Color(1, 0.55, 0.25))
+		"funerale":
+			_sticker(Vector2(145, 215), -0.1, "Io che cerco\ndi non ridere\nal funerale", Color(0.95, 0.93, 0.88), Color(0.12, 0.1, 0.1), 20)
+			_coffin(Vector2(150, 470), 1.0)
+			_candle(Vector2(1215, 240), 0.9)
+			_sticker(Vector2(1110, 260), 0.1, "Zio Gino ha\nlasciato tutto\nal gatto", Color(0.3, 0.2, 0.4), Color.WHITE, 19)
+			_stamp(Vector2(1130, 480), 0.2, "NON RIDERE", Color(0.85, 0.75, 0.5))
+		"call":
+			_sticker(Vector2(145, 215), -0.1, "Poteva essere\nuna mail", Color(0.25, 0.45, 0.95), Color.WHITE, 24)
+			_laptop(Vector2(150, 455), 1.0)
+			_sticker(Vector2(1130, 240), 0.1, "Gianni:\ncam spenta\nda 3 mesi", Color(0.1, 0.1, 0.12), Color(0.6, 0.85, 1.0), 20)
+			_stamp(Vector2(1130, 470), 0.18, "SEI MUTATO!", Color(1, 0.3, 0.3))
+		"patente":
+			_sticker(Vector2(145, 215), -0.1, "L'esaminatore\nha bocciato\nanche tua madre", Color(1, 0.95, 0.7), Color(0.2, 0.1, 0.05), 19)
+			_traffic_light(Vector2(150, 470), 1.0)
+			_sticker(Vector2(1130, 240), 0.1, "Buca protetta\ndalla\nSoprintendenza", Color(0.95, 0.95, 0.95), Color(0.75, 0.1, 0.1), 19)
+			_stamp(Vector2(1130, 470), 0.18, "FOGLIO ROSA", Color(1, 0.5, 0.65))
+		"aldila":
+			_sticker(Vector2(145, 215), -0.1, "Sportello anime\nchiuso 12-15\n(dal 1300)", Color(0.98, 0.94, 0.8), Color(0.45, 0.3, 0.05), 19)
+			_ghost(Vector2(150, 460 + sin(t * 1.5) * 8.0), 1.1)
+			_sticker(Vector2(1130, 240), 0.1, "Sei morto.\nLei chiama\nlo stesso.", Color(0.25, 0.25, 0.45), Color(1, 0.9, 0.6), 20)
+			_stamp(Vector2(1130, 470), 0.18, "POSTO FISSO", Color(1, 0.85, 0.35))
 
 
 # l'oggetto simbolo del livello (anche nelle schermate di vittoria / sconfitta)
@@ -145,6 +181,16 @@ func _level_icon(c: Vector2) -> void:
 			_coffee(c + Vector2(0, 10), 0.95)
 		"mamma":
 			_slipper(c, 0.9, t * 4.0)
+		"funambolo":
+			_eagle(c, 1.0)
+		"funerale":
+			_coffin(c, 0.85)
+		"call":
+			_laptop(c, 0.9)
+		"patente":
+			_traffic_light(c, 0.85)
+		"aldila":
+			_ghost(c, 1.0)
 
 
 # ------------------------------------------------------------ elementi base
@@ -542,3 +588,93 @@ func _boss_bar() -> void:
 	var hp := "HP 9999/9999"
 	var hs := font_b.get_string_size(hp, HORIZONTAL_ALIGNMENT_LEFT, -1, 14)
 	draw_string(font_b, Vector2(r.end.x - hs.x - 6, r.position.y + 17), hp, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color.WHITE)
+
+
+# ------------------------------------------------------------ livelli 6-10
+
+func _eagle(c: Vector2, s: float) -> void:
+	var flap := sin(t * 6.0) * 0.5
+	var col := Color(0.32, 0.2, 0.12)
+	for sx in [-1.0, 1.0]:
+		var w := PackedVector2Array([c + Vector2(sx * 12, -4) * s, c + Vector2(sx * 60, -30 - flap * 40) * s, c + Vector2(sx * 95, -10 - flap * 60) * s,
+			c + Vector2(sx * 70, 4 - flap * 30) * s, c + Vector2(sx * 40, 6) * s, c + Vector2(sx * 12, 10) * s])
+		draw_colored_polygon(w, col)
+	draw_colored_polygon(_ellipse(c, 22 * s, 13 * s), col)
+	draw_colored_polygon(_ellipse(c + Vector2(0, -16) * s, 12 * s, 11 * s), Color(0.96, 0.95, 0.9))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -12) * s, c + Vector2(5, -12) * s, c + Vector2(0, -2) * s]), Color(1, 0.75, 0.1))
+	draw_circle(c + Vector2(-5, -19) * s, 2.2 * s, Color.BLACK)
+	draw_circle(c + Vector2(5, -19) * s, 2.2 * s, Color.BLACK)
+	draw_line(c + Vector2(-10, -25) * s, c + Vector2(-2, -21) * s, Color.BLACK, 2.5 * s)
+	draw_line(c + Vector2(10, -25) * s, c + Vector2(2, -21) * s, Color.BLACK, 2.5 * s)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-10, 10) * s, c + Vector2(10, 10) * s, c + Vector2(0, 30) * s]), Color(0.96, 0.95, 0.9))
+
+
+func _coffin(c: Vector2, s: float) -> void:
+	var pts := PackedVector2Array([c + Vector2(-30, -78) * s, c + Vector2(30, -78) * s, c + Vector2(50, -30) * s, c + Vector2(36, 78) * s,
+		c + Vector2(-36, 78) * s, c + Vector2(-50, -30) * s])
+	var sh := PackedVector2Array()
+	for p in pts:
+		sh.append(p + Vector2(6, 8))
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.4))
+	draw_colored_polygon(pts, Color(0.42, 0.24, 0.12))
+	draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.85, 0.65, 0.3), 4 * s, true)
+	draw_rect(Rect2(c + Vector2(-5, -50) * s, Vector2(10, 62) * s), Color(0.9, 0.75, 0.35))
+	draw_rect(Rect2(c + Vector2(-22, -32) * s, Vector2(44, 10) * s), Color(0.9, 0.75, 0.35))
+	var fs := int(18 * s)
+	var w := font_b.get_string_size("R.I.P.", 0, -1, fs).x
+	draw_string(font_b, c + Vector2(-w / 2, 52 * s), "R.I.P.", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.95, 0.85, 0.6))
+	for i in 3:
+		var fl := c + Vector2(-26 + i * 26, -70) * s
+		_heart(fl, 7 * s, Color(1, 0.95, 0.95))
+
+
+func _laptop(c: Vector2, s: float) -> void:
+	var scr := Rect2(c + Vector2(-80, -70) * s, Vector2(160, 100) * s)
+	draw_style_box(_flat(Color(0, 0, 0, 0.4), int(8 * s)), Rect2(scr.position + Vector2(6, 8), scr.size + Vector2(0, 26 * s)))
+	draw_style_box(_flat(Color(0.75, 0.76, 0.8), int(8 * s)), scr.grow(6 * s))
+	draw_rect(scr, Color(0.1, 0.11, 0.14))
+	for j in 2:
+		for i in 3:
+			var tr := Rect2(scr.position + Vector2(6 + i * 51, 6 + j * 46) * s, Vector2(46, 41) * s)
+			var tc := [Color(0.35, 0.3, 0.25), Color(0.05, 0.05, 0.06), Color(0.45, 0.7, 0.95), Color(0.5, 0.45, 0.4), Color(0.25, 0.25, 0.3), Color(0.4, 0.33, 0.3)][j * 3 + i]
+			draw_rect(tr, tc)
+			if j * 3 + i != 1:
+				draw_circle(tr.get_center() + Vector2(0, -2) * s, 8 * s, Color(0.95, 0.75, 0.62))
+			if j * 3 + i == int(t * 0.8) % 6:
+				draw_rect(tr, Color(0.3, 0.95, 0.45), false, 2.5 * s)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(-92, 30) * s, c + Vector2(92, 30) * s, c + Vector2(105, 46) * s, c + Vector2(-105, 46) * s]), Color(0.65, 0.66, 0.7))
+	# microfono barrato
+	var m := c + Vector2(70, -70) * s
+	draw_circle(m, 18 * s, Color(0.9, 0.2, 0.2))
+	draw_rect(Rect2(m + Vector2(-4, -10) * s, Vector2(8, 14) * s), Color.WHITE)
+	draw_line(m + Vector2(-10, -10) * s, m + Vector2(10, 10) * s, Color.WHITE, 3 * s)
+
+
+func _traffic_light(c: Vector2, s: float) -> void:
+	var r := Rect2(c + Vector2(-32, -90) * s, Vector2(64, 170) * s)
+	draw_style_box(_flat(Color(0, 0, 0, 0.4), int(14 * s)), Rect2(r.position + Vector2(6, 8), r.size))
+	draw_style_box(_flat(Color(0.12, 0.13, 0.12), int(14 * s), Color(0.3, 0.3, 0.3), 3), r)
+	var ph := int(t * 0.9) % 3
+	var cols := [Color(1, 0.2, 0.15), Color(1, 0.75, 0.1), Color(0.2, 1, 0.35)]
+	for i in 3:
+		var on := i == (2 - ph)
+		var cc: Color = cols[i]
+		if on:
+			draw_circle(c + Vector2(0, -55 + i * 52) * s, 30 * s, Color(cc, 0.25))
+		draw_circle(c + Vector2(0, -55 + i * 52) * s, 20 * s, cc if on else cc * 0.25 + Color(0, 0, 0, 0.75))
+
+
+func _ghost(c: Vector2, s: float) -> void:
+	var p := PackedVector2Array()
+	for i in 17:
+		var a := PI + float(i) / 16.0 * PI
+		p.append(c + Vector2(cos(a) * 44, -20 + sin(a) * 50) * s)
+	for i in 7:
+		var x := 44.0 - float(i) * (88.0 / 6.0)
+		p.append(c + Vector2(x, 52 + (8.0 if i % 2 == 0 else -6.0) + sin(t * 4.0 + i) * 3.0) * s)
+	draw_colored_polygon(p, Color(0.95, 0.96, 1.0, 0.95))
+	draw_colored_polygon(_ellipse(c + Vector2(-14, -22) * s, 6 * s, 9 * s), Color(0.1, 0.1, 0.18))
+	draw_colored_polygon(_ellipse(c + Vector2(14, -22) * s, 6 * s, 9 * s), Color(0.1, 0.1, 0.18))
+	draw_colored_polygon(_ellipse(c + Vector2(0, 0) * s, 8 * s, 5 * s), Color(0.1, 0.1, 0.18))
+	draw_arc(c + Vector2(0, -84) * s, 26 * s, 0, TAU, 32, Color(1, 0.85, 0.3), 6 * s, true)
+	_sparkle(c + Vector2(40, -80) * s, 10 * s, t * 4.0)

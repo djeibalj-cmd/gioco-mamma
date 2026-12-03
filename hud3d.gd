@@ -14,7 +14,8 @@ const H := 720.0
 const OVERLAY_SHADER := """
 shader_type canvas_item;
 uniform vec2 size = vec2(720.0, 560.0);
-uniform int pat = 0;          // 0 lino, 1 lavagna, 2 velluto damascato, 3 mattoni, 4 carta millimetrata, 5 lava, 6 raggi, 7 pioggia
+uniform int pat = 0;          // 0 lino, 1 lavagna, 2 velluto damascato, 3 mattoni, 4 carta millimetrata, 5 lava, 6 raggi, 7 pioggia,
+                              // 8 tramonto tra le montagne col cavo, 9 nuvole del paradiso, 10 asfalto, 11 videochiamata
 uniform vec3 c1 = vec3(0.075, 0.048, 0.04);
 uniform vec3 c2 = vec3(0.15, 0.095, 0.068);
 uniform vec3 edge_col = vec3(1.0, 0.62, 0.27);
@@ -71,6 +72,43 @@ void fragment() {
 		float ang = atan(o.y, o.x);
 		float ray = step(0.5, fract(ang * 18.0 / 6.2832 + TIME * 0.04));
 		base = mix(base, base * 1.45, ray * 0.55 * smoothstep(700.0, 0.0, length(o)));
+	} else if (pat == 8) {
+		// cielo al tramonto, sole, due catene di montagne e il cavo teso
+		base = mix(c1, c2, smoothstep(0.0, 0.75, UV.y)) * (0.92 + 0.08 * g);
+		base += vec3(1.0, 0.6, 0.25) * 0.35 * exp(-length((px - vec2(size.x * 0.72, size.y * 0.58)) / vec2(120.0, 90.0)));
+		float m1 = size.y * (0.66 - 0.16 * n(vec2(px.x * 0.006, 1.0)) - 0.05 * n(vec2(px.x * 0.03, 4.0)));
+		float m2 = size.y * (0.8 - 0.14 * n(vec2(px.x * 0.009, 9.0)) - 0.04 * n(vec2(px.x * 0.05, 2.0)));
+		base = mix(base, c1 * 1.4 + vec3(0.12, 0.04, 0.06), step(m1, px.y) * 0.75);
+		base = mix(base, c1 * 0.7, step(m2, px.y));
+		float wy = size.y * 0.5 + 40.0 * pow((px.x / size.x - 0.5) * 2.0, 2.0) - 40.0;
+		base = mix(base, vec3(0.05, 0.04, 0.05), 1.0 - smoothstep(0.6, 1.6, abs(px.y - wy)));
+	} else if (pat == 9) {
+		float cl = n(px * 0.012 + vec2(TIME * 0.02, 0.0)) * 0.6 + n(px * 0.035 - vec2(TIME * 0.03, 0.0)) * 0.4;
+		base = mix(c1, c2, UV.y) + vec3(0.42, 0.38, 0.32) * smoothstep(0.45, 0.8, cl) * (0.4 + 0.6 * UV.y);
+		vec2 o = px - vec2(size.x * 0.5, -40.0);
+		float ray = step(0.5, fract(atan(o.y, o.x) * 14.0 / 6.2832 + TIME * 0.02));
+		base += vec3(0.25, 0.2, 0.08) * ray * smoothstep(650.0, 0.0, length(o)) * 0.5;
+	} else if (pat == 10) {
+		float grit = h(floor(px * 0.8)) * 0.5 + n(px * 0.08) * 0.5;
+		base = mix(c1, c2, grit);
+		float dash = step(0.5, fract(px.x / 70.0 - TIME * 0.4)) * (1.0 - smoothstep(3.0, 4.5, abs(px.y - size.y * 0.62)));
+		base = mix(base, vec3(0.95, 0.93, 0.86), dash * 0.8);
+		base = mix(base, vec3(0.95, 0.85, 0.2), (1.0 - smoothstep(2.0, 3.5, abs(px.y - size.y * 0.9))) * 0.8);
+		base *= 0.92 + 0.16 * smoothstep(0.55, 0.9, n(px * 0.01));
+	} else if (pat == 11) {
+		vec2 tile = vec2(size.x / 4.0, size.y / 4.0);
+		vec2 q = px / tile;
+		vec2 f = fract(q) * tile;
+		float td = rbox(f - tile * 0.5, tile * 0.5 - 6.0, 12.0);
+		float idt = h(floor(q));
+		vec3 tc = mix(c1 * 0.7, c2 * 1.3, idt) + vec3(0.02, 0.03, 0.05) * n(px * 0.02);
+		base = mix(c1 * 0.6, tc, 1.0 - smoothstep(-1.0, 0.0, td));
+		float speak = step(0.5, fract(floor(TIME * 0.7 + 0.0) * 0.37 + idt * 2.1)) * step(0.82, idt);
+		base = mix(base, vec3(0.3, 0.95, 0.45), (1.0 - smoothstep(0.5, 2.0, abs(td + 2.0))) * speak);
+		vec2 hc = f - tile * vec2(0.5, 0.46);
+		float head = 1.0 - smoothstep(18.0, 20.0, length(hc));
+		float body = 1.0 - smoothstep(34.0, 36.0, length((f - tile * vec2(0.5, 1.05)) * vec2(1.0, 1.3)));
+		base = mix(base, base * 1.35 + vec3(0.03), max(head, body) * (1.0 - smoothstep(-1.0, 0.0, td)) * 0.6);
 	} else if (pat == 7) {
 		float rain = smoothstep(0.9, 1.0, n(vec2(px.x * 0.3, px.y * 0.01 - TIME * 1.6)));
 		base += vec3(0.25, 0.04, 0.05) * rain;
@@ -127,6 +165,16 @@ const TEMI := {
 		"title": Color(1, 1, 1), "outline": Color(0.02, 0.05, 0.16), "accent": Color(0.2, 0.5, 0.95), "line": Color(0.72, 0.8, 0.92, 0.8)},
 	"mamma": {"pat": 5, "c1": Color(0.09, 0.025, 0.03), "c2": Color(0.19, 0.045, 0.05), "frame": 0, "edge": Color(1.0, 0.62, 0.27), "band": 1, "glow": Color(0, 0, 0),
 		"title": Color(1.0, 0.78, 0.3), "outline": Color(0.25, 0.02, 0.01), "accent": Color(0.86, 0.16, 0.14), "line": Color(1.0, 0.62, 0.27, 0.8)},
+	"funambolo": {"pat": 8, "c1": Color(0.2, 0.12, 0.3), "c2": Color(0.85, 0.42, 0.25), "frame": 0, "edge": Color(1.0, 0.75, 0.4), "band": 0, "glow": Color(0, 0, 0),
+		"title": Color(1.0, 0.92, 0.75), "outline": Color(0.2, 0.06, 0.12), "accent": Color(0.95, 0.45, 0.2), "line": Color(1.0, 0.8, 0.5, 0.8)},
+	"funerale": {"pat": 2, "c1": Color(0.04, 0.03, 0.05), "c2": Color(0.11, 0.07, 0.13), "frame": 0, "edge": Color(0.78, 0.66, 0.4), "band": 0, "glow": Color(0.06, 0.04, 0.02),
+		"title": Color(0.95, 0.93, 0.88), "outline": Color(0.0, 0.0, 0.0), "accent": Color(0.45, 0.3, 0.55), "line": Color(0.78, 0.66, 0.4, 0.8)},
+	"call": {"pat": 11, "c1": Color(0.07, 0.09, 0.13), "c2": Color(0.14, 0.18, 0.25), "frame": 3, "edge": Color(0.35, 0.6, 1.0), "band": 0, "glow": Color(0.0, 0.04, 0.1),
+		"title": Color(1, 1, 1), "outline": Color(0.05, 0.1, 0.3), "accent": Color(0.3, 0.45, 0.95), "line": Color(0.5, 0.7, 1.0, 0.8)},
+	"patente": {"pat": 10, "c1": Color(0.09, 0.09, 0.1), "c2": Color(0.2, 0.2, 0.21), "frame": 2, "edge": Color(1, 0.8, 0.06), "band": 0, "glow": Color(0.02, 0.05, 0.12),
+		"title": Color(0.98, 0.98, 0.95), "outline": Color(0.55, 0.04, 0.04), "accent": Color(0.85, 0.15, 0.15), "line": Color(1, 0.85, 0.2, 0.8)},
+	"aldila": {"pat": 9, "c1": Color(0.24, 0.25, 0.45), "c2": Color(0.42, 0.36, 0.52), "frame": 0, "edge": Color(1.0, 0.85, 0.45), "band": 0, "glow": Color(0.15, 0.12, 0.05),
+		"title": Color(1.0, 0.93, 0.62), "outline": Color(0.3, 0.2, 0.05), "accent": Color(0.85, 0.65, 0.2), "line": Color(1.0, 0.9, 0.55, 0.85)},
 	"win": {"pat": 6, "c1": Color(0.02, 0.2, 0.08), "c2": Color(0.06, 0.36, 0.14), "frame": 3, "edge": Color(1.0, 0.85, 0.3), "band": 0, "glow": Color(0.08, 0.12, 0.02),
 		"title": Color(1, 1, 1), "outline": Color(0.0, 0.2, 0.06), "accent": Color(0.18, 0.72, 0.3), "line": Color(1.0, 0.85, 0.3, 0.85)},
 	"lose": {"pat": 7, "c1": Color(0.2, 0.015, 0.025), "c2": Color(0.36, 0.035, 0.045), "frame": 3, "edge": Color(1.0, 0.25, 0.2), "band": 0, "glow": Color(0.1, 0.0, 0.0),
@@ -189,6 +237,9 @@ var meter2_bar: ProgressBar
 var meter2_fill: StyleBoxFlat
 var card2: Panel
 var card2_name: Label
+var card2_badge: Label
+var card2_badge_style: StyleBox
+var card2_sub: Label
 var question2: Label
 var answer2_panels: Array[Panel] = []
 var answer2_styles: Array[StyleBoxFlat] = []
@@ -409,10 +460,11 @@ void fragment() {
 	# scheda delle domande della selezionatrice (a sinistra, simmetrica alla chiamata della mamma)
 	card2 = _panel(self, Vector2(24, 282), Vector2(380, 306), _style(Color(0.06, 0.06, 0.08, 0.8), 22, Color(1, 1, 1, 0.08), 1))
 	var badge := _panel(card2, Vector2(18, 16), Vector2(44, 44), _style(Color(0.2, 0.26, 0.45), 22))
-	var bl := _label(badge, "RF", Vector2(0, 9), Vector2(44, 26), 17, Color.WHITE)
-	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	card2_badge = _label(badge, "RF", Vector2(0, 9), Vector2(44, 26), 17, Color.WHITE)
+	card2_badge_style = badge.get_theme_stylebox("panel")
+	card2_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card2_name = _label(card2, "Dott.ssa Ferraris", Vector2(74, 14), Vector2(290, 26), 19, Color.WHITE)
-	_label(card2, "ti sta facendo una domanda", Vector2(74, 38), Vector2(290, 20), 13, Color(1, 1, 1, 0.5))
+	card2_sub = _label(card2, "ti sta facendo una domanda", Vector2(74, 38), Vector2(290, 20), 13, Color(1, 1, 1, 0.5))
 	question2 = _label(card2, "", Vector2(18, 68), Vector2(346, 56), 18, Color.WHITE)
 	for i in 3:
 		var st := _style(Color(1, 1, 1, 0.07), 12)

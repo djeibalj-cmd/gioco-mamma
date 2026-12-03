@@ -19,8 +19,15 @@ const LEVELS := [
 	["L'APPUNTAMENTO", "Cena con Giulia. Il telefono e' sotto il tavolo...", "3D"],
 	["LA FUGA", "Scappa dai carabinieri. Lei vuole sapere se hai mangiato.", "3D"],
 	["IL COLLOQUIO", "Non sudare davanti alla selezionatrice.", "3D"],
-	["LA MAMMA IN PERSONA", "Il boss finale. Scappa per casa e schiva le ciabatte.", "3D"],
+	["LA MAMMA IN PERSONA", "Il boss. Scappa per casa e schiva le ciabatte.", "3D"],
+	["IL FUNAMBOLO", "Un cavo tra due montagne. Lei vuole sapere se ti sei coperto.", "3D"],
+	["IL FUNERALE", "Lo zio Gino e' morto. Non ridere. Non ridere. NON RIDERE.", "3D"],
+	["LA CALL DI LAVORO", "Riunione col capo, microfono acceso, mamma in linea.", "3D"],
+	["L'ESAME DI GUIDA", "L'esaminatore ha bocciato anche sua madre.", "3D"],
+	["L'ALDILA'", "Sei morto. Lei chiama lo stesso.", "3D"],
 ]
+const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",
+	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://aldila3d.tscn"]
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
 const BOMB_O := Vector3(-500.0, 0.0, 0.0)     # lo scantinato della scelta livelli, lontano dalle montagne
@@ -685,22 +692,7 @@ func _start_level(i: int) -> void:
 	if busy:
 		return
 	busy = true
-	var scene := "res://cameriere3d.tscn"
-	if i == 1:
-		scene = "res://appuntamento3d.tscn"
-	elif i == 2:
-		scene = "res://fuga3d.tscn"
-	elif i == 3:
-		scene = "res://colloquio3d.tscn"
-	elif i == 4:
-		scene = "res://mamma3d.tscn"
-	elif i > 4:
-		# livelli ancora in 2D: main.tscn apre direttamente il livello scelto
-		var cfg := ConfigFile.new()
-		cfg.load(SAVE_PATH)
-		cfg.set_value("flow", "open", i)
-		cfg.save(SAVE_PATH)
-		scene = "res://main.tscn"
+	var scene: String = SCENES[clampi(i, 0, SCENES.size() - 1)]
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(fade, "color:a", 1.0, 0.5)
