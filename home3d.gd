@@ -69,6 +69,12 @@ var title_lbl: Label
 var sub_lbl: Label
 var bomb_off := Vector3.ZERO
 var shout2d: Label
+const PER_PAGE := 5
+var level_pages: Array[Control] = []
+var page_idx := 0
+var arrow_next: Button
+var arrow_prev: Button
+var neutral_bg: ColorRect
 
 
 func _ready() -> void:
@@ -528,27 +534,50 @@ func _build_ui() -> void:
 	levels_root.visible = false
 	levels_root.modulate.a = 0.0
 	ui.add_child(levels_root)
+	# sfondo neutro della seconda pagina (lo scenario vero arrivera' dopo)
+	neutral_bg = ColorRect.new()
+	neutral_bg.size = Vector2(1280, 720)
+	neutral_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gm := ShaderMaterial.new()
+	gm.shader = Shader.new()
+	gm.shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 p = UV - vec2(0.5, 0.42);\n\tfloat v = 1.0 - smoothstep(0.1, 0.85, length(p * vec2(1.3, 1.0)));\n\tCOLOR = vec4(mix(vec3(0.07, 0.065, 0.08), vec3(0.2, 0.17, 0.2), v), 1.0);\n}"
+	neutral_bg.material = gm
+	neutral_bg.visible = false
+	levels_root.add_child(neutral_bg)
 	var lt := _label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 26), Vector2(1280, 60), font_bold, 40, Color(1, 0.98, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 	lt.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
 	lt.add_theme_constant_override("outline_size", 10)
-	# schede in righe da massimo 5, centrate (funziona anche con 10 o piu' livelli)
-	var per_row := 5
-	var rows := int(ceil(float(LEVELS.size()) / float(per_row)))
+	# schede a pagine da 5 livelli: pagina 1 = livelli 1-5 (scena della bomba), pagina 2 = livelli 6-10 (sfondo neutro per ora)
 	var cw := 190.0
-	var ch := 140.0 if rows == 1 else 118.0
+	var ch := 140.0
 	var gap := 18.0
-	var top := 664.0 - float(rows) * (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
-	for i in LEVELS.size():
-		var r := i / per_row
-		var in_row := mini(per_row, LEVELS.size() - r * per_row)
+	var top := 664.0 - (ch + gap) + gap        # schede in basso: sopra si vede la scena della bomba
+	var n_pages := int(ceil(float(LEVELS.size()) / float(PER_PAGE)))
+	for pg in n_pages:
+		var page := Control.new()
+		page.size = Vector2(1280, 720)
+		page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		page.visible = pg == 0
+		levels_root.add_child(page)
+		level_pages.append(page)
+		var first := pg * PER_PAGE
+		var in_row := mini(PER_PAGE, LEVELS.size() - first)
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
-		_level_card(i, Vector2(x0 + float(i % per_row) * (cw + gap), top + float(r) * (ch + gap)), Vector2(cw, ch))
+		for k in in_row:
+			_level_card(first + k, Vector2(x0 + float(k) * (cw + gap), top), Vector2(cw, ch), page)
+		var pl := _label(page, "LIVELLI %d - %d" % [first + 1, first + in_row], Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
+		pl.add_theme_constant_override("outline_size", 6)
+	# freccette per cambiare pagina (anche con le frecce della tastiera)
+	arrow_next = _arrow_button(Vector2(1280 - 96, top + ch * 0.5 - 32), 1)
+	arrow_prev = _arrow_button(Vector2(32, top + ch * 0.5 - 32), -1)
+	_update_page_ui()
 	# urlo della mamma: scritta 2D che segue la sua bocca ma resta sempre dentro lo schermo
 	shout2d = _label(levels_root, "", Vector2.ZERO, Vector2(10, 10), font_bold, 30, Color(1.0, 0.95, 0.85))
 	shout2d.autowrap_mode = TextServer.AUTOWRAP_OFF
 	shout2d.add_theme_color_override("font_outline_color", Color(0.55, 0.08, 0.05))
 	shout2d.add_theme_constant_override("outline_size", 12)
-	var back := _button(levels_root, "INDIETRO", Vector2(640 - 90, top + float(rows) * (ch + gap) - 10.0), Vector2(180, 40), false)
+	var back := _button(levels_root, "INDIETRO", Vector2(640 - 90, top + ch + 8.0), Vector2(180, 40), false)
 	back.pressed.connect(_show_menu)
 
 	# testi in basso
@@ -564,10 +593,10 @@ func _build_ui() -> void:
 	ui.add_child(fade)
 
 
-func _level_card(i: int, pos: Vector2, sz: Vector2) -> void:
+func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var data: Array = LEVELS[i]
 	var locked := i >= unlocked
-	var b := _button(levels_root, "", pos, sz, false)
+	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
 	if locked:
 		# scheda grigia: si capisce subito che non si puo' giocare
@@ -585,6 +614,55 @@ func _level_card(i: int, pos: Vector2, sz: Vector2) -> void:
 		_lock_icon(b, Vector2(sz.x - 30, 14))
 		_label(b, "BLOCCATO", Vector2(0, sz.y - (24.0 if small else 30.0)), Vector2(sz.x, 22), font_bold, 12 if small else 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 	b.pressed.connect(func(): _start_level(i))
+
+
+# freccetta tonda per cambiare pagina (triangolo disegnato, non un carattere del font)
+func _arrow_button(pos: Vector2, dir: int) -> Button:
+	var b := _button(levels_root, "", pos, Vector2(64, 64), false)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		var sb: StyleBoxFlat = b.get_theme_stylebox(st).duplicate()
+		sb.set_corner_radius_all(32)
+		b.add_theme_stylebox_override(st, sb)
+	var tri := Polygon2D.new()
+	var d := float(dir)
+	tri.polygon = PackedVector2Array([Vector2(32 + 11 * d, 32), Vector2(32 - 8 * d, 18), Vector2(32 - 8 * d, 46)])
+	tri.color = ORANGE
+	b.add_child(tri)
+	b.pressed.connect(func(): _change_page(dir))
+	return b
+
+
+func _change_page(dir: int) -> void:
+	var np := clampi(page_idx + dir, 0, level_pages.size() - 1)
+	if np == page_idx or busy:
+		return
+	page_idx = np
+	_update_page_ui()
+	var pg: Control = level_pages[page_idx]
+	pg.modulate.a = 0.0
+	pg.position.x = 60.0 * float(dir)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(pg, "modulate:a", 1.0, 0.22)
+	tw.tween_property(pg, "position:x", 0.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _update_page_ui() -> void:
+	for k in level_pages.size():
+		level_pages[k].visible = k == page_idx
+	arrow_prev.visible = page_idx > 0
+	arrow_next.visible = page_idx < level_pages.size() - 1
+	neutral_bg.visible = page_idx > 0
+	if shout2d:
+		shout2d.visible = page_idx == 0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not in_levels or busy or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_RIGHT or event.keycode == KEY_D:
+		_change_page(1)
+	elif event.keycode == KEY_LEFT or event.keycode == KEY_A:
+		_change_page(-1)
 
 
 # lucchetto disegnato con due rettangoli (non dipende dai caratteri del font)

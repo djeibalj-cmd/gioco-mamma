@@ -92,8 +92,8 @@ void fragment() {
 		float grit = h(floor(px * 0.8)) * 0.5 + n(px * 0.08) * 0.5;
 		base = mix(c1, c2, grit);
 		float dash = step(0.5, fract(px.x / 70.0 - TIME * 0.4)) * (1.0 - smoothstep(3.0, 4.5, abs(px.y - size.y * 0.62)));
-		base = mix(base, vec3(0.95, 0.93, 0.86), dash * 0.8);
-		base = mix(base, vec3(0.95, 0.85, 0.2), (1.0 - smoothstep(2.0, 3.5, abs(px.y - size.y * 0.9))) * 0.8);
+		base = mix(base, vec3(0.95, 0.93, 0.86), dash * 0.22);
+		base = mix(base, vec3(0.95, 0.85, 0.2), (1.0 - smoothstep(2.0, 3.5, abs(px.y - size.y * 0.9))) * 0.35);
 		base *= 0.92 + 0.16 * smoothstep(0.55, 0.9, n(px * 0.01));
 	} else if (pat == 11) {
 		vec2 tile = vec2(size.x / 4.0, size.y / 4.0);
