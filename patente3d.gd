@@ -11,7 +11,7 @@ const MODULES := 7
 const ROAD_W := 3.5            # mezza carreggiata
 const CRUISE := 10.5           # m/s
 const MAX_ERR := 3
-const DRIVER := Vector3(-0.36, 1.18, 0.15)
+const DRIVER := Vector3(-0.36, 1.27, 0.17)
 
 const EXAMINER := [
 	"Ho bocciato anche tua madre. Nell'89.",
@@ -189,7 +189,7 @@ func _module(seed_i: int) -> Node3D:
 func _build_car() -> void:
 	car = Node3D.new()
 	add_child(car)
-	var plastic := Forme.mat("plastica_cruscotto", "pelle", {"albedo_color": Color(0.16, 0.16, 0.17), "roughness": 0.7, "uv1_scale": Vector3(3, 3, 3)})
+	var plastic := Forme.mat("plastica_cruscotto", "", {"albedo_color": Color(0.2, 0.2, 0.21), "roughness": 0.75})
 	var plastic2 := Forme.mat("plastica_grigia", "", {"albedo_color": Color(0.32, 0.32, 0.34), "roughness": 0.6})
 	var body := Forme.mat("carrozzeria", "", {"albedo_color": Color(0.85, 0.85, 0.88), "metallic": 0.5, "roughness": 0.25, "clearcoat_enabled": true})
 	var chrome := Forme.mat("cromo", "", {"albedo_color": Color(0.85, 0.85, 0.87), "metallic": 1.0, "roughness": 0.18})
@@ -237,14 +237,26 @@ func _build_car() -> void:
 	rim.outer_radius = 0.195
 	rim.rings = 48
 	Forme.mi(wheel, rim, plastic)
-	Forme.mi(wheel, Forme.cyl(0.05, 0.05, 0.04, 20), plastic2)
+	Forme.mi(wheel, Forme.cyl(0.055, 0.06, 0.04, 24), plastic)
+	Forme.mi(wheel, Forme.cyl(0.018, 0.018, 0.005, 16), chrome, Vector3(0, 0.022, 0))
 	for a in [0.0, 120.0, 240.0]:
 		Forme.mi(wheel, Forme.box(0.03, 0.012, 0.17), plastic, Vector3(sin(deg_to_rad(a)) * 0.09, 0, cos(deg_to_rad(a)) * 0.09), Vector3(0, a, 0))
 	var skin := Forme.mat("pelle_umana", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true})
 	var sleeve := Forme.mat("felpa_patente", "pile", {"albedo_color": Color(0.25, 0.35, 0.6), "uv1_scale": Vector3(3, 3, 3)})
 	for sx in [-1.0, 1.0]:
 		var hp := Vector3(sx * 0.155, 0.012, -0.09)
-		Forme.mi(wheel, Forme.sphere(1.0, 14), skin, hp, Vector3(0, 0, 0), Vector3(0.045, 0.03, 0.055))
+		# pugno chiuso sul volante: dorso della mano, nocche, pollice
+		var dd := Vector3(hp.x, 0, hp.z).normalized()
+		var hand := Node3D.new()
+		hand.basis = Basis(Vector3(-dd.z, 0, dd.x), Vector3.UP, -dd)
+		hand.position = hp
+		wheel.add_child(hand)
+		Forme.mi(hand, Forme.sphere(1.0, 16), skin, Vector3(0, 0.024, 0.012), Vector3.ZERO, Vector3(0.048, 0.022, 0.042))
+		for k in 4:
+			var fxk: float = -0.03 + float(k) * 0.02
+			Forme.mi(hand, Forme.sphere(1.0, 10), skin, Vector3(fxk, 0.014, -0.022), Vector3.ZERO, Vector3(0.012, 0.014, 0.016))
+			Forme.mi(hand, Forme.sphere(1.0, 10), skin, Vector3(fxk, -0.012, -0.03), Vector3.ZERO, Vector3(0.011, 0.012, 0.014))
+		Forme.mi(hand, Forme.capsule(0.012, 0.06), skin, Vector3(sx * -0.012, 0.02, 0.04), Vector3(0, 0, 90), Vector3.ONE)
 		var arm := Forme.mi(wheel, Forme.capsule(0.045, 0.5), sleeve, hp + Vector3(sx * 0.08, -0.12, 0.22), Vector3(-60, 0, sx * 20.0))
 		arm.scale = Vector3(1, 1, 1)
 	# l'esaminatore, sul sedile del passeggero
@@ -281,7 +293,7 @@ func _build_car() -> void:
 	# camera del guidatore
 	cam = make_camera(68.0, 160.0)
 	cam.position = DRIVER
-	cam.rotation_degrees = Vector3(-6, 0, 0)
+	cam.rotation_degrees = Vector3(-4, 0, 0)
 	car.add_child(cam)
 	var inside := OmniLight3D.new()
 	inside.position = Vector3(0, 1.5, 0)
@@ -614,6 +626,6 @@ func _animate(delta: float) -> void:
 	dice.rotation.x = clampf(-speed * 0.01, -0.3, 0.3)
 	examiner_arm.rotation.x = lerpf(examiner_arm.rotation.x, 0.0, minf(1.0, delta * 2.0))
 	examiner_head.rotation.y = sin(t * 0.5) * 0.25 + (0.6 if errors > 0 and err_cool > 0.5 else 0.0)
-	cam.rotation = Vector3(deg_to_rad(-6.0) + sin(t * 30.0) * bump * 0.01, -steer * 0.06, -steer * 0.015)
+	cam.rotation = Vector3(deg_to_rad(-4.0) + sin(t * 30.0) * bump * 0.01, -steer * 0.06, -steer * 0.015)
 	if state == S.INTRO:
 		car.position = Vector3(cx, 0, -dist)

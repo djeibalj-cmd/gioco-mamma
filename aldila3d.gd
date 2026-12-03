@@ -10,7 +10,7 @@ const SINS_START := [
 	"Mette l'ananas sulla pizza",
 	"Risponde a tutti nelle mail",
 	"Manda vocali da 8 minuti",
-	"Fa riunioni che potevano essere una mail",
+	"Riunioni che potevano essere mail",
 ]
 const SINS_DECREE1 := [
 	"Non ha mai restituito un Tupperware",
@@ -40,7 +40,7 @@ const NAMES := ["Pasquale", "Assunta", "Ciro", "Graziella", "Brenda", "Kevin", "
 const SPECIAL := [
 	["Zio Gino", "Ha lasciato tutto al gatto", "Si pettinava il riporto da 40 anni"],
 	["Mario (caduto dal cavo)", "Non aveva l'assicurazione", "Chiamava la mamma ogni domenica"],
-	["Dott. Capone (il tuo capo)", "Fa riunioni che potevano essere una mail", "Diceva 'siamo una famiglia'"],
+	["Dott. Capone (il tuo capo)", "Riunioni che potevano essere mail", "Diceva 'siamo una famiglia'"],
 	["L'esaminatore di guida", "Ha bocciato tua madre nell'89", "Ha bocciato anche te"],
 	["Il gatto dello zio Gino", "Ha ereditato una casa", "Guardava tutti dall'alto"],
 ]
@@ -164,10 +164,10 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.9, "tonemap_exposure": 1.1, "glow_intensity": 1.0, "glow_bloom": 0.2, "glow_hdr_threshold": 0.8,
-		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.012, "fog_sky_affect": 0.6}, {
+	make_env({"ambient_light_energy": 0.45, "tonemap_exposure": 0.72, "glow_intensity": 0.6, "glow_bloom": 0.05, "glow_hdr_threshold": 1.3,
+		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.006, "fog_sky_affect": 0.4}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
-		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 1.3})
+		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.2, -0.6, 0.7).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.92, 0.75), "light_energy": 1.2, "shadow_enabled": true})
@@ -177,6 +177,7 @@ func _build_level() -> void:
 	_build_gates()
 	cam = make_camera(60.0, 200.0)
 	cam.position = Vector3(0, 1.45, 0.9)
+	cam.rotation_degrees = Vector3(-7.0, 0, 0)
 	cam.rotation_degrees = Vector3(-6, 0, 0)
 	add_child(cam)
 	if QUALITY >= 1:
@@ -199,7 +200,7 @@ void fragment() {
 	float a = texture(n1, uv + TIME * vec2(0.004, 0.002)).r;
 	float b = texture(n1, uv * 2.3 - TIME * vec2(0.003, 0.001)).r;
 	float d = a * 0.7 + b * 0.3;
-	ALBEDO = mix(vec3(0.85, 0.83, 0.92), vec3(1.0, 0.98, 0.95), smoothstep(0.3, 0.75, d));
+	ALBEDO = mix(vec3(0.62, 0.62, 0.74), vec3(0.92, 0.9, 0.88), smoothstep(0.3, 0.75, d));
 	ROUGHNESS = 1.0;
 	NORMAL_MAP = vec3(0.5 + (a - b) * 0.6, 0.5 + (b - 0.5) * 0.6, 1.0);
 }
@@ -242,7 +243,7 @@ void vertex() {
 
 
 func _build_counter() -> void:
-	var marble := Forme.mat("marmo", "marmo", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
+	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.86, 0.85, 0.84), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
 	var glass := Forme.mat("vetro_sportello", "", {"albedo_color": Color(0.9, 0.95, 1.0, 0.12), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.05})
 	var paper := Forme.mat("carta", "", {"albedo_color": Color(0.98, 0.96, 0.9), "roughness": 0.9})
@@ -291,7 +292,7 @@ func _build_counter() -> void:
 	add_child(ml)
 	# il braccio col timbro
 	stamp_arm = Node3D.new()
-	stamp_arm.position = Vector3(0.28, 1.2, 0.35)
+	stamp_arm.position = Vector3(0.5, 1.2, 0.25)
 	add_child(stamp_arm)
 	var wood := Forme.mat("manico_timbro", "legno", {"albedo_color": Color(0.6, 0.4, 0.25), "roughness": 0.4})
 	var rub := Forme.mat("gomma_timbro", "", {"albedo_color": Color(0.7, 0.1, 0.1)})
@@ -548,7 +549,7 @@ func _animate(delta: float) -> void:
 			leaving.remove_at(i)
 	stamp_t = maxf(0.0, stamp_t - delta)
 	var down := 1.0 if stamp_t > 0.1 else stamp_t / 0.1
-	stamp_arm.position = Vector3(0.28, 1.2 - 0.13 * down, 0.35)
+	stamp_arm.position = Vector3(0.5, 1.2 - 0.13 * down, 0.25)
 	fire.light_energy = 3.0 + sin(t * 13.0) * 0.6 + sin(t * 7.0) * 0.4
 	gate_l.light_energy = 3.0 + sin(t * 1.5) * 0.3
 	cam.position = Vector3(sin(t * 0.4) * 0.01, 1.45 + sin(t * 0.9) * 0.01, 0.9)
