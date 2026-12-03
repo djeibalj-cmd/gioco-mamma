@@ -191,7 +191,7 @@ func _build_car() -> void:
 	add_child(car)
 	var plastic := Forme.mat("plastica_cruscotto", "", {"albedo_color": Color(0.2, 0.2, 0.21), "roughness": 0.75})
 	var plastic2 := Forme.mat("plastica_grigia", "", {"albedo_color": Color(0.32, 0.32, 0.34), "roughness": 0.6})
-	var body := Forme.mat("carrozzeria", "", {"albedo_color": Color(0.85, 0.85, 0.88), "metallic": 0.5, "roughness": 0.25, "clearcoat_enabled": true})
+	var body := Forme.mat("carrozzeria_scuola", "", {"albedo_color": Color(0.7, 0.1, 0.09), "metallic": 0.2, "roughness": 0.35, "clearcoat_enabled": true})
 	var chrome := Forme.mat("cromo", "", {"albedo_color": Color(0.85, 0.85, 0.87), "metallic": 1.0, "roughness": 0.18})
 	var glass_m := Forme.mat("parabrezza", "", {"albedo_color": Color(0.8, 0.9, 1.0, 0.08), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.05, "metallic": 0.3})
 	dash_root = Node3D.new()
