@@ -636,7 +636,7 @@ func _laptop(c: Vector2, s: float) -> void:
 	for j in 2:
 		for i in 3:
 			var tr := Rect2(scr.position + Vector2(6 + i * 51, 6 + j * 46) * s, Vector2(46, 41) * s)
-			var tc := [Color(0.35, 0.3, 0.25), Color(0.05, 0.05, 0.06), Color(0.45, 0.7, 0.95), Color(0.5, 0.45, 0.4), Color(0.25, 0.25, 0.3), Color(0.4, 0.33, 0.3)][j * 3 + i]
+			var tc: Color = [Color(0.35, 0.3, 0.25), Color(0.05, 0.05, 0.06), Color(0.45, 0.7, 0.95), Color(0.5, 0.45, 0.4), Color(0.25, 0.25, 0.3), Color(0.4, 0.33, 0.3)][j * 3 + i]
 			draw_rect(tr, tc)
 			if j * 3 + i != 1:
 				draw_circle(tr.get_center() + Vector2(0, -2) * s, 8 * s, Color(0.95, 0.75, 0.62))
