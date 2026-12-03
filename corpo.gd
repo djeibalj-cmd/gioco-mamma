@@ -32,7 +32,8 @@ func _init(k: String = "figlio") -> void:
 
 
 func _ready() -> void:
-	var mamma := kind == "mamma"
+	var mamma := kind == "mamma" or kind == "zia"
+	var zia := kind == "zia"
 	hip_y = 0.87 if mamma else 0.93
 	rag = Ragazza.new()
 	rag.variant = kind
@@ -59,6 +60,16 @@ func _ready() -> void:
 		var prof := Forme.pts([[0.0, 0.07], [0.145, 0.07], [0.163, 0.0], [0.17, -0.07], [0.158, -0.13], [0.12, -0.175], [0.0, -0.185]])
 		Forme.mi(hips, Forme.lathe("pantaloni_bacino_mamma", prof, 32), legs_m, Vector3(0, 0, 0.018), Vector3.ZERO, Vector3(1.0, 1.0, 0.7))
 		hand_slipper = slipper(null)
+		if zia:
+			# la zia: calze velate scure, scarpe nere col tacchetto e la borsetta (l'arma) al posto della ciabatta
+			legs_m = Forme.mat("gonna_zia", "velluto", {"albedo_color": Color(0.06, 0.055, 0.065), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9),
+				"normal_scale": 0.4, "roughness": 0.85, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.5})
+			ankle_m = Forme.mat("calze_zia", "", {"albedo_color": Color(0.32, 0.24, 0.22), "roughness": 0.4, "metallic_specular": 0.6})
+			shoe_m = Forme.mat("scarpe_zia", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
+			sole_m = Forme.mat("suola_zia", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.6})
+			hand_slipper.queue_free()
+			hand_slipper = make_borsetta()
+			add_child(hand_slipper)
 	else:
 		legs_m = Forme.mat("jeans_figlio", "jeans", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5)})
 		shoe_m = Forme.mat("scarpe_ginnastica", "", {"albedo_color": Color(0.92, 0.92, 0.9), "roughness": 0.5})
@@ -89,7 +100,7 @@ func _process(delta: float) -> void:
 
 
 func _update(delta: float) -> void:
-	var mamma := kind == "mamma"
+	var mamma := kind == "mamma" or kind == "zia"
 	# passo e frequenza: la mamma fa passi corti e veloci
 	var target_amt := clampf(speed / (4.0 if not mamma else 3.6), 0.0, 1.0)
 	run_amt = lerpf(run_amt, target_amt, 1.0 - exp(-delta * 8.0)) if delta > 0.0 else target_amt
@@ -149,7 +160,10 @@ func _update(delta: float) -> void:
 	# la ciabatta in mano segue la mano destra
 	if hand_slipper != null:
 		var h: Node3D = rag.hands[0]
-		hand_slipper.transform = rag.transform * h.transform * Transform3D(Basis.from_euler(Vector3(1.3, 0.0, 0.2)), Vector3(0.0, 0.08, 0.03))
+		var grip := Transform3D(Basis.from_euler(Vector3(1.3, 0.0, 0.2)), Vector3(0.0, 0.08, 0.03))
+		if kind == "zia":
+			grip = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.02, 0.0))
+		hand_slipper.transform = rag.transform * h.transform * grip
 
 
 # ------------------------------------------------------------ mesh
@@ -210,3 +224,21 @@ func _between(n: Node3D, a: Vector3, b: Vector3) -> void:
 	var x := y.cross(ref).normalized()
 	var z := x.cross(y).normalized()
 	n.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
+
+
+# La borsetta della zia: pelle di coccodrillo (finta), manico, fermaglio d'oro. Pesa come un mattone.
+static func make_borsetta() -> Node3D:
+	var n := Node3D.new()
+	var croc := Forme.mat("borsetta_coccodrillo", "pelle", {"albedo_color": Color(0.32, 0.1, 0.12), "uv1_scale": Vector3(4, 4, 4), "roughness": 0.35, "clearcoat_enabled": true, "clearcoat": 0.7})
+	var gold := Forme.mat("fermaglio_oro", "", {"albedo_color": Color(0.95, 0.75, 0.3), "metallic": 1.0, "roughness": 0.25})
+	var body := Node3D.new()
+	body.position = Vector3(0, -0.17, 0)
+	n.add_child(body)
+	Forme.mi(body, Forme.box(0.27, 0.19, 0.1), croc)
+	Forme.mi(body, Forme.cyl(0.05, 0.05, 0.27, 16), croc, Vector3(0, 0.095, 0), Vector3(0, 0, 90), Vector3(1.0, 1.0, 1.0))
+	Forme.mi(body, Forme.box(0.05, 0.035, 0.012), gold, Vector3(0, 0.07, 0.056))
+	var strap := TorusMesh.new()
+	strap.inner_radius = 0.075
+	strap.outer_radius = 0.088
+	Forme.mi(body, strap, croc, Vector3(0, 0.15, 0), Vector3(90, 0, 0), Vector3(1.0, 1.0, 1.25))
+	return n

@@ -89,7 +89,7 @@ func _init() -> void:
 	level_num = 9
 	level_name = "L'ESAME DI GUIDA"
 	level_time = 60.0
-	next_scene = "res://aldila3d.tscn"
+	next_scene = "res://eredita3d.tscn"
 	music_file = "musica_patente.ogg"
 	music_db = -14.0
 	gap_min = 2.2

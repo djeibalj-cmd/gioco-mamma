@@ -589,6 +589,16 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["smile"] = 0.2
 			p["r"] = [Vector3(-0.28, 0.42, -0.25), Vector3(-0.2, -1.0, -0.3), Vector3(0.0, -1.0, 0.0), "PIATTA"]
 			p["l"] = [Vector3(0.28, 0.42, -0.25), Vector3(0.2, -1.0, -0.3), Vector3(0.0, -1.0, 0.0), "PIATTA"]
+		"porta":
+			# porta qualcosa davanti al petto con tutte e due le mani (livello 10: l'eredita'), mentre corre
+			var bob := 0.015 * sin(run_phase * 2.0) * run_amt
+			p["look"] = 0.0
+			p["lean"] = 0.06 + 0.12 * run_amt
+			p["eye"] = Vector3(0.0, 1.0, 3.0)
+			p["smile"] = 0.2
+			p["open"] = 0.15 * run_amt
+			p["r"] = [Vector3(-0.17, 0.9 + bob, 0.34), Vector3(0.15, 0.1, 1.0), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [Vector3(0.17, 0.9 + bob, 0.34), Vector3(-0.15, 0.1, 1.0), Vector3(-1.0, 0.0, 0.0), "PRESA"]
 		"abbraccia":
 			# braccia aperte: "vieni qua"
 			var w := 0.5 + 0.5 * sin(mt * 2.0)
@@ -872,6 +882,10 @@ func _apply_variant(skin: Material) -> void:
 		if standing:
 			hair_col = Color(0.2, 0.115, 0.065)  # castano caldo, capelli lunghi e curati
 			top_col = Color(0.56, 0.38, 0.55)    # maglioncino lilla con lo scollo a V
+	elif variant == "zia":
+		hair_col = Color(0.3, 0.2, 0.34)         # cotonatura con la tinta viola "riflessi melanzana"
+		top_col = Color(0.07, 0.065, 0.075)      # lutto stretto (ma con le perle)
+		tint = Color(1.0, 0.88, 0.82)
 	elif variant == "selezionatrice":
 		hair_col = Color(0.2, 0.13, 0.08)        # castano chiaro, raccolto
 		top_col = Color(0.95, 0.94, 0.92)        # camicetta di seta bianca (sotto il blazer)
@@ -912,12 +926,12 @@ func _apply_variant(skin: Material) -> void:
 		prof = Forme.pts([[0.0, yb], [0.15 * k, yb], [0.15 * k, yb + 0.07], [0.136 * k, yb + 0.17], [0.143 * k, yb + 0.26], [0.162 * k, yb + 0.35],
 			[0.168 * k, yb + 0.42], [0.166 * k, yb + 0.47], [0.142 * k, yb + 0.505], [0.08 * k, yt - 0.004], [0.0, yt]])
 		depth = (bb.size.z / bb.size.x) * 1.05
-		if variant != "mamma":
+		if variant != "mamma" and variant != "zia":
 			# il busto di Giulia sotto la maglia sporgerebbe: al suo posto solo il collo
 			bust_mi.visible = false
 			Forme.mi(torso, Forme.cyl(0.046, 0.05, 0.13, 20), my_skin, Vector3(0.0, yt + 0.03, D.COLLO.z), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
 	var top: MeshInstance3D
-	if standing and variant == "mamma":
+	if standing and (variant == "mamma" or variant == "zia"):
 		# la mamma in piedi: il maglioncino segue la forma vera del busto (seno, vita, fianchi),
 		# appena staccato dalla pelle, con lo scollo a V che lascia vedere il decollete'
 		bust_mi.mesh = _bosom(bust_mi.mesh, 0.034)
@@ -951,6 +965,26 @@ func _apply_variant(skin: Material) -> void:
 		for i in (0 if standing else 4):
 			var x := (-0.03 + float(i) * 0.022) * hb.size.x * 6.0
 			Forme.mi(head, Forme.sphere(0.0045, 8), drop, hc + Vector3(x * 0.1, hb.size.y * 0.2 - float(i % 2) * 0.012, hb.size.z * 0.47), Vector3.ZERO, Vector3(1.0, 1.4, 0.7), false)
+	elif variant == "zia":
+		# la zia Carmela: cotonatura alta e riccia (tinta viola), occhiali, perle, orecchini d'oro
+		for i in 22:
+			var a := float(i) / 22.0 * TAU * 2.0
+			var el := 0.25 + 0.5 * float(i % 4) / 3.0
+			var d := Vector3(cos(a) * cos(el), sin(el), sin(a) * cos(el))
+			if d.z > 0.5 and d.y < 0.62:
+				continue        # la fronte resta libera
+			var p := hc + Vector3(d.x * hb.size.x * 0.55, d.y * hb.size.y * 0.55 + hb.size.y * 0.1, d.z * hb.size.z * 0.52 - hb.size.z * 0.05)
+			Forme.mi(head, Forme.sphere(1.0, 12), hair, p, Vector3.ZERO, Vector3.ONE * hb.size.x * 0.24)
+		Forme.mi(head, Forme.sphere(1.0, 24), hair, hc + Vector3(0, hb.size.y * 0.3, -hb.size.z * 0.06), Vector3.ZERO, Vector3(hb.size.x * 0.6, hb.size.y * 0.48, hb.size.z * 0.56))
+		_mom_glasses(head, hb)
+		var gold := Forme.mat("orecchini_zia", "", {"albedo_color": Color(0.95, 0.75, 0.3), "metallic": 1.0, "roughness": 0.25})
+		for sx in [-1.0, 1.0]:
+			var ex: float = sx * hb.size.x * 0.5
+			Forme.mi(head, Forme.sphere(0.012, 10), gold, hc + Vector3(ex, -hb.size.y * 0.12, -hb.size.z * 0.02))
+		var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
+		for i in 17:
+			var a := PI * (0.12 + 0.76 * float(i) / 16.0)
+			Forme.mi(torso, Forme.sphere(0.0095, 8), pearl, Vector3(cos(a) * r * 0.55, yt - 0.035 - sin(a) * 0.06, bb.get_center().z + sin(a) * r * 0.55 * (bb.size.z / bb.size.x) * 1.15 + 0.012), Vector3.ZERO, Vector3.ONE, false)
 	elif standing:
 		# in piedi (livello 5): capelli lunghi sciolti, castani, con la riga di lato
 		hair_mi.visible = true

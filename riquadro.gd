@@ -29,6 +29,7 @@ const WIN_LINES := {
 	"call": "Sopravvissuto alla call.\nPoteva essere una mail.",
 	"patente": "PROMOSSO\n(per disperazione)",
 	"aldila": "Posto fisso.\nEterno. Finalmente.",
+	"eredita": "Hai ereditato:\nuna dentiera e un gatto.",
 }
 const LOSE_LINES := {
 	"cameriere": "Il panino e' caduto.\nCome i tuoi sogni.",
@@ -41,6 +42,7 @@ const LOSE_LINES := {
 	"call": "Licenziato in diretta.\n14 testimoni.",
 	"patente": "Bocciato.\nCome papa'. Sei volte.",
 	"aldila": "Dio ti ha rimandato\ndalla mamma.",
+	"eredita": "La zia si e' presa tutto.\nAnche la tua dignita'.",
 }
 
 
@@ -161,6 +163,12 @@ func _draw() -> void:
 			_traffic_light(Vector2(150, 470), 1.0)
 			_sticker(Vector2(1130, 240), 0.1, "Buca protetta\ndalla\nSoprintendenza", Color(0.95, 0.95, 0.95), Color(0.75, 0.1, 0.1), 19)
 			_stamp(Vector2(1130, 470), 0.18, "FOGLIO ROSA", Color(1, 0.5, 0.65))
+		"eredita":
+			_boss_bar("ZIA CARMELA, la Vipera del Testamento", Color(0.6, 0.2, 0.85))
+			_handbag(Vector2(155, 330), 1.1, sin(t * 3.0) * 0.25)
+			_sticker(Vector2(150, 480), -0.1, "\"Lo zio voleva\ncosi'\" (fonte:\nlei)", Color(0.95, 0.85, 1.0), Color(0.3, 0.05, 0.35), 19)
+			_sticker(Vector2(1130, 250), 0.1, "Eredita':\n1 dentiera d'oro\n1 gatto\n0 soldi", Color(0.1, 0.1, 0.12), Color(1.0, 0.85, 0.3), 19)
+			_stamp(Vector2(1130, 480), 0.2, "CHI PRIMA ARRIVA", Color(0.8, 0.5, 1.0))
 		"aldila":
 			_sticker(Vector2(145, 215), -0.1, "Sportello anime\nchiuso 12-15\n(dal 1300)", Color(0.98, 0.94, 0.8), Color(0.45, 0.3, 0.05), 19)
 			_ghost(Vector2(150, 460 + sin(t * 1.5) * 8.0), 1.1)
@@ -191,6 +199,8 @@ func _level_icon(c: Vector2) -> void:
 			_traffic_light(c, 0.85)
 		"aldila":
 			_ghost(c, 1.0)
+		"eredita":
+			_handbag(c, 0.95, sin(t * 3.0) * 0.2)
 
 
 # ------------------------------------------------------------ elementi base
@@ -571,16 +581,15 @@ func _slipper(c: Vector2, s: float, spin: float) -> void:
 
 
 # barra del boss in alto, come nei videogiochi
-func _boss_bar() -> void:
+func _boss_bar(nm: String = "LA MAMMA, Distruttrice di Ciabatte", bar_col: Color = Color(0.85, 0.08, 0.1)) -> void:
 	var r := Rect2(390, 22, 500, 22)
 	var fs := 16
-	var nm := "LA MAMMA, Distruttrice di Ciabatte"
 	var sz := font_b.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	draw_string(font_b, Vector2(640 - sz.x * 0.5, 16), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 0.85, 0.6))
 	draw_rect(r.grow(3), Color(0, 0, 0, 0.7))
 	draw_rect(r, Color(0.25, 0.05, 0.05))
 	var fill := Rect2(r.position, Vector2(r.size.x * (0.985 + 0.015 * sin(t * 6.0)), r.size.y))
-	draw_rect(fill, Color(0.85, 0.08, 0.1))
+	draw_rect(fill, bar_col)
 	draw_rect(Rect2(r.position, Vector2(fill.size.x, 7)), Color(1, 0.4, 0.4, 0.6))
 	for i in 9:
 		draw_line(Vector2(r.position.x + (i + 1) * 50.0, r.position.y), Vector2(r.position.x + (i + 1) * 50.0, r.end.y), Color(0, 0, 0, 0.35), 2)
@@ -591,6 +600,20 @@ func _boss_bar() -> void:
 
 
 # ------------------------------------------------------------ livelli 6-10
+
+# la borsetta della zia (coccodrillo finto, fermaglio d'oro), che dondola
+func _handbag(c: Vector2, s: float, rot: float) -> void:
+	draw_set_transform(c, rot, Vector2.ONE * s)
+	draw_arc(Vector2(0, -38), 30, PI, TAU, 24, Color(0.25, 0.06, 0.09), 9.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-58, -30), Vector2(58, -30), Vector2(66, 40), Vector2(-66, 40)]), Color(0.45, 0.12, 0.16))
+	for i in 5:
+		for j in 3:
+			draw_circle(Vector2(-44 + i * 22 + (j % 2) * 11, -14 + j * 18), 6.0, Color(0.36, 0.09, 0.13))
+	draw_colored_polygon(PackedVector2Array([Vector2(-58, -30), Vector2(58, -30), Vector2(48, 2), Vector2(-48, 2)]), Color(0.38, 0.1, 0.14))
+	draw_rect(Rect2(-11, -6, 22, 14), Color(0.98, 0.78, 0.3))
+	draw_rect(Rect2(-11, -6, 22, 4), Color(1, 0.95, 0.7))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 
 func _eagle(c: Vector2, s: float) -> void:
 	var flap := sin(t * 6.0) * 0.5

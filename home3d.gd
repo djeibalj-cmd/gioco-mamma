@@ -24,10 +24,16 @@ const LEVELS := [
 	["IL FUNERALE", "Lo zio Gino e' morto. Non ridere. Non ridere. NON RIDERE.", "3D"],
 	["LA CALL DI LAVORO", "Riunione col capo, microfono acceso, mamma in linea.", "3D"],
 	["L'ESAME DI GUIDA", "L'esaminatore ha bocciato anche sua madre.", "3D"],
+	["L'EREDITA'", "Il boss: la zia Carmela. Arraffa l'eredita' prima di lei.", "3D"],
 	["L'ALDILA'", "Sei morto. Lei chiama lo stesso.", "3D"],
+	["???", "In arrivo.", ""],
+	["???", "In arrivo.", ""],
+	["???", "In arrivo.", ""],
+	["???", "In arrivo.", ""],
 ]
 const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",
-	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://aldila3d.tscn"]
+	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://eredita3d.tscn",
+	"res://aldila3d.tscn", "", "", "", ""]         # "" = livello segnaposto (scheda "IN ARRIVO")
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
 const BOMB_O := Vector3(-500.0, 0.0, 0.0)     # lo scantinato della scelta livelli, lontano dalle montagne
@@ -595,7 +601,8 @@ func _build_ui() -> void:
 
 func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var data: Array = LEVELS[i]
-	var locked := i >= unlocked
+	var soon := str(SCENES[i]) == ""
+	var locked := i >= unlocked or soon
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
 	if locked:
@@ -612,7 +619,7 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	tl.clip_text = false
 	if locked:
 		_lock_icon(b, Vector2(sz.x - 30, 14))
-		_label(b, "BLOCCATO", Vector2(0, sz.y - (24.0 if small else 30.0)), Vector2(sz.x, 22), font_bold, 12 if small else 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
+		_label(b, "IN ARRIVO" if soon else "BLOCCATO", Vector2(0, sz.y - (24.0 if small else 30.0)), Vector2(sz.x, 22), font_bold, 12 if small else 13, Color(0.75, 0.75, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
 	b.pressed.connect(func(): _start_level(i))
 
 

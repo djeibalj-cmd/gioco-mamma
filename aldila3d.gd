@@ -35,7 +35,7 @@ const GOOD := [
 	"Teneva i sacchetti dentro un sacchetto",
 	"Diceva 'buongiorno' in ascensore",
 ]
-const NAMES := ["Pasquale", "Assunta", "Ciro", "Graziella", "Brenda", "Kevin", "Gennaro", "Loredana", "Ivano", "Sharon", "Tiziano", "Rosaria", "Denis", "Carmela", "Ottavio"]
+const NAMES := ["Pasquale", "Assunta", "Ciro", "Graziella", "Brenda", "Kevin", "Gennaro", "Loredana", "Ivano", "Sharon", "Tiziano", "Rosaria", "Denis", "Ottavio"]
 # anime speciali: ritornano personaggi dei livelli prima
 const SPECIAL := [
 	["Zio Gino", "Ha lasciato tutto al gatto", "Si pettinava il riporto da 40 anni"],
@@ -43,6 +43,7 @@ const SPECIAL := [
 	["Dott. Capone (il tuo capo)", "Riunioni che potevano essere mail", "Diceva 'siamo una famiglia'"],
 	["L'esaminatore di guida", "Ha bocciato tua madre nell'89", "Ha bocciato anche te"],
 	["Il gatto dello zio Gino", "Ha ereditato una casa", "Guardava tutti dall'alto"],
+	["La zia Carmela", "Borsettate a un nipote", "Diceva 'lo zio voleva cosi''"],
 ]
 
 
@@ -137,7 +138,7 @@ var display: Label3D
 
 
 func _init() -> void:
-	level_num = 10
+	level_num = 11
 	level_name = "L'ALDILA'"
 	level_time = 70.0
 	next_scene = ""

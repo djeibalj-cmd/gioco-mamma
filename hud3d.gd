@@ -175,6 +175,8 @@ const TEMI := {
 		"title": Color(0.98, 0.98, 0.95), "outline": Color(0.55, 0.04, 0.04), "accent": Color(0.85, 0.15, 0.15), "line": Color(1, 0.85, 0.2, 0.8)},
 	"aldila": {"pat": 9, "c1": Color(0.24, 0.25, 0.45), "c2": Color(0.42, 0.36, 0.52), "frame": 0, "edge": Color(1.0, 0.85, 0.45), "band": 0, "glow": Color(0.15, 0.12, 0.05),
 		"title": Color(1.0, 0.93, 0.62), "outline": Color(0.3, 0.2, 0.05), "accent": Color(0.85, 0.65, 0.2), "line": Color(1.0, 0.9, 0.55, 0.85)},
+	"eredita": {"pat": 5, "c1": Color(0.08, 0.03, 0.1), "c2": Color(0.18, 0.06, 0.2), "frame": 0, "edge": Color(0.85, 0.6, 1.0), "band": 1, "glow": Color(0.05, 0.0, 0.08),
+		"title": Color(0.95, 0.8, 1.0), "outline": Color(0.2, 0.02, 0.25), "accent": Color(0.6, 0.25, 0.85), "line": Color(0.85, 0.6, 1.0, 0.8)},
 	"win": {"pat": 6, "c1": Color(0.02, 0.2, 0.08), "c2": Color(0.06, 0.36, 0.14), "frame": 3, "edge": Color(1.0, 0.85, 0.3), "band": 0, "glow": Color(0.08, 0.12, 0.02),
 		"title": Color(1, 1, 1), "outline": Color(0.0, 0.2, 0.06), "accent": Color(0.18, 0.72, 0.3), "line": Color(1.0, 0.85, 0.3, 0.85)},
 	"lose": {"pat": 7, "c1": Color(0.2, 0.015, 0.025), "c2": Color(0.36, 0.035, 0.045), "frame": 3, "edge": Color(1.0, 0.25, 0.2), "band": 0, "glow": Color(0.1, 0.0, 0.0),
