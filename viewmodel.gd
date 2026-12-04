@@ -9,10 +9,10 @@ const A := preload("res://anatomia.gd")
 const GOOGLY_EYES := true            # occhietti sul panino (false = panino serio)
 const TRAY_R := 0.216
 const TRAY_TOP := 0.005              # altezza del piano del vassoio
-const HAND_DIR := Vector3(0.67, 0.0, 0.74)          # direzione dal centro del vassoio verso il polso (lunghezza ~1)
-const WRIST := Vector3(0.67, 0.0, 0.74) * 0.178 + Vector3(0, -0.022, 0)   # polso, nel sistema del vassoio: sotto il vassoio, attaccato al piano
-const PALM_C := Vector3(0.67, 0.0, 0.74) * 0.108 + Vector3(0, -0.02, 0)   # centro del palmo, appoggiato sotto il vassoio
-const ELBOW := Vector3(0.45, -0.37, -0.2)      # gomito, nel sistema della camera (fuori schermo)
+const HAND_DIR := Vector3(0.9, 0.0, 0.44)          # direzione dal centro del vassoio verso il polso (lunghezza ~1)
+const WRIST := Vector3(0.9, 0.0, 0.44) * 0.178 + Vector3(0, -0.022, 0)   # polso, nel sistema del vassoio: sotto il vassoio, attaccato al piano
+const PALM_C := Vector3(0.9, 0.0, 0.44) * 0.108 + Vector3(0, -0.02, 0)   # centro del palmo, appoggiato sotto il vassoio
+const ELBOW := Vector3(0.62, -0.33, -0.48)     # gomito, nel sistema della camera (fuori schermo a destra): l'avambraccio con l'orologio attraversa il basso dello schermo
 
 var tray_pos := Vector3(0.05, -0.16, -0.52)   # centro del vassoio rispetto alla camera
 var level_deg := 22.0                           # tiene il vassoio in piano anche se la testa guarda in basso
