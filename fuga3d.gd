@@ -24,7 +24,7 @@ const SPEED1 := 10.58           # alla fine (era 9.2: +15%)
 const JUMP_T := 0.62
 const JUMP_H := 0.62
 const SPAWN_AHEAD := 58.0
-const OBST_MORE := 1.25          # quanti ostacoli in piu' rispetto alla prima versione (1.25 = +25%)
+const OBST_MORE := 1.45          # quanti ostacoli in piu' rispetto alla prima versione (1.45 = +45%, file piu' vicine)
 const START_ADV := 60.0
 const SAVE_PATH := "user://save.cfg"
 const BLUE := Color(0.35, 0.55, 1.0)
@@ -263,10 +263,16 @@ func _spawn(diff: float) -> void:
 		var z := -next_row
 		var lanes := [0, 1, 2]
 		lanes.shuffle()
-		var blocked := 1 if rng.randf() > 0.35 + diff * 0.3 else 2
+		# meno corsie vuote: spesso due corsie bloccate, e file intere da SALTARE (una corsia ha un ostacolo basso)
+		var r := rng.randf()
+		var blocked := 2
+		if r < 0.2 - diff * 0.12:
+			blocked = 1
+		elif r > 0.72 - diff * 0.17:
+			blocked = 3
 		# equita': se questa fila arriva subito dopo la precedente (meno di ~0.9 s di corsa), la corsia
-		# libera deve essere raggiungibile con un solo spostamento da una corsia libera della fila prima
-		if blocked == 2:
+		# libera (o quella da saltare) deve essere raggiungibile con un solo spostamento da quella della fila prima
+		if blocked >= 2:
 			var ok: Array = [0, 1, 2]
 			if next_row - prev_row < lerpf(SPEED0, SPEED1, diff) * 0.9:
 				ok = []
@@ -279,7 +285,8 @@ func _spawn(diff: float) -> void:
 			lanes.append(keep)          # le prime due vengono bloccate, l'ultima resta libera
 		var free_now: Array = [0, 1, 2]
 		for i in blocked:
-			var low := rng.randf() < 0.3
+			# fila intera: la corsia "keep" ha sempre un ostacolo basso da saltare
+			var low := (blocked == 3 and i == 2) or (i < 2 and rng.randf() < 0.4)
 			# con due corsie bloccate, una delle due e' sempre saltabile oppure resta una corsia libera
 			var kind: String = OBST_LOW[rng.randi() % OBST_LOW.size()] if low else OBST_HIGH[rng.randi() % OBST_HIGH.size()]
 			var o: Node3D = Strada.build_obstacle(kind, rng)
@@ -294,7 +301,7 @@ func _spawn(diff: float) -> void:
 				obst_lights.append(l)
 		prev_free = free_now if not free_now.is_empty() else [lanes[2]]
 		prev_row = next_row
-		# distanza tra le file: divisa per 1.25 rispetto all'inizio (era 17 -> 12): il 25% di ostacoli in piu'
+		# distanza tra le file: divisa per OBST_MORE rispetto all'inizio (era 17 -> 12)
 		next_row += (lerpf(17.0, 12.0, diff) + rng.randf_range(-1.5, 2.0)) / OBST_MORE
 
 

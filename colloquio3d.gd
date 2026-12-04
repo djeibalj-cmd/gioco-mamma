@@ -38,16 +38,16 @@ const SWEAT_RAMP := 8.0          # ...piu' questo alla fine
 const SWEAT_ANSIA := 3.0         # in piu' con la mamma al 100% di ansia
 const SWEAT_QUESTION := 1.8      # in piu' mentre una domanda aspetta risposta (ognuna)
 const WIPE_RATE := 36.0          # sudore tolto al secondo col fazzoletto sulla fronte
-const CAUGHT_HIT := 13.0         # impressione persa quando ti becca col fazzoletto
-const CAUGHT_DRAIN := 9.0        # ...e al secondo finche' continui
+const CAUGHT_HIT := 17.0         # impressione persa quando ti becca col fazzoletto
+const CAUGHT_DRAIN := 12.0       # ...e al secondo finche' continui
 const GOOD_IMP := 5.0
 const BAD_IMP := 16.0
 const LATE_IMP := 18.0
 const MOM_HEARD_IMP := 6.0
-const WARN_EASY := 0.8          # durata del segnale "sta per guardarti" all'inizio...
-const WARN_HARD := 0.45          # ...e alla fine
-const DISTRACT_MIN := 2.4        # durata delle sue distrazioni (secondi, all'inizio)...
-const DISTRACT_MAX := 3.2
+const WARN_EASY := 0.5          # durata del segnale "sta per guardarti" all'inizio...
+const WARN_HARD := 0.3           # ...e alla fine
+const DISTRACT_MIN := 2.1        # durata delle sue distrazioni (secondi, all'inizio)...
+const DISTRACT_MAX := 2.8
 const DISTRACT_SHRINK := 0.8     # ...quanto si accorciano alla fine
 const DISTRACT_FLOOR := 1.9      # mai sotto (le pose hanno bisogno di ~0.5 s per arrivare)
 const IQ_TIME0 := 5.2            # secondi per rispondere alla selezionatrice (inizio / fine)
@@ -393,8 +393,8 @@ func _update_sweat(delta: float, diff: float) -> void:
 	sweat = clampf(sweat, 0.0, 100.0)
 	hud.set_meter2(sweat)
 	# beccato col fazzoletto in faccia mentre ti guarda
-	var visible_wipe := wipe > 0.55
-	var looking: bool = sel.attention > 0.6
+	var visible_wipe := wipe > 0.4          # ti becca anche a meta' gesto
+	var looking: bool = sel.attention > 0.45   # ...e appena alza lo sguardo
 	if visible_wipe and looking:
 		impression -= CAUGHT_DRAIN * delta
 		if not caught:
@@ -449,7 +449,7 @@ func _update_her(delta: float, diff: float) -> void:
 func _start_attention(diff: float) -> void:
 	phase = "attenta"
 	phase_t = 0.0
-	phase_len = rng.randf_range(1.6, 2.2)
+	phase_len = rng.randf_range(2.0, 2.8)
 	warned = false
 	if not iq_waiting:
 		_ask_interview(diff)

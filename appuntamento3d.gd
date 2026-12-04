@@ -341,10 +341,10 @@ func _update_play(delta: float) -> void:
 
 func _update_giulia(delta: float, diff: float) -> void:
 	phase_t += delta
-	var down := look_amt > 0.5
+	var down := look_amt > 0.35   # basta abbassare un po' lo sguardo per farsi beccare
 	if phase == "attenta":
 		if down:
-			interest -= (18.0 + 12.0 * diff) * delta
+			interest -= (24.0 + 14.0 * diff) * delta
 			if not caught:
 				caught = true
 				giulia.talking = false
@@ -354,12 +354,12 @@ func _update_giulia(delta: float, diff: float) -> void:
 				hud.notice("TI HA BECCATO!")
 				shake = maxf(shake, 0.4)
 		else:
-			interest += 2.6 * delta
+			interest += 2.0 * delta
 		if phase_t >= phase_len:
 			_start_distraction(diff)
 	else:
 		interest -= 0.5 * delta
-		if not warned and phase_t >= phase_len - 0.9:
+		if not warned and phase_t >= phase_len - 0.45:
 			warned = true
 			giulia.set_mode("ascolta")
 			hud.notice("GIULIA STA PER GUARDARTI!")
@@ -370,10 +370,10 @@ func _update_giulia(delta: float, diff: float) -> void:
 func _start_attention(diff: float) -> void:
 	phase = "attenta"
 	phase_t = 0.0
-	phase_len = rng.randf_range(2.6, 3.8) + diff * 0.8
+	phase_len = rng.randf_range(3.2, 4.4) + diff * 0.8
 	caught = false
 	warned = false
-	if look_amt > 0.5:
+	if look_amt > 0.35:
 		# ti trova gia' col naso nel telefono
 		return
 	if interest > 72.0 and rng.randf() < 0.3:
@@ -402,7 +402,7 @@ func _start_distraction(diff: float) -> void:
 		"capelli":
 			phase_len = 2.9 - diff * 0.3
 		_:
-			phase_len = rng.randf_range(3.0, 3.8) - diff * 0.6
+			phase_len = rng.randf_range(2.4, 3.2) - diff * 0.6
 	warned = false
 	giulia.talking = false
 	her_voice.stop()
@@ -493,7 +493,7 @@ func _mom_reacts(good: bool, timeout: bool, slot: int) -> void:
 			phase = "attenta"
 			phase_t = 0.0
 			phase_len = 2.4
-			caught = look_amt > 0.5
+			caught = look_amt > 0.35
 			warned = false
 			giulia.talking = false
 			giulia.set_mode("offesa")

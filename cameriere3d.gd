@@ -21,7 +21,7 @@ const STEP_LEN := 0.72         # lunghezza del passo (per il dondolio della test
 const EYE_H := 1.62
 const FOV := 70.0
 const CAM_PITCH := -18.0       # testa un po' china a guardare il vassoio
-const FALL_X := 0.165          # oltre questa distanza dal centro il panino cade (era 0.15: +10% di margine, livello piu' facile)
+const FALL_X := 0.19           # oltre questa distanza dal centro il panino cade (era 0.165: piu' margine, livello piu' facile)
 const MAX_TILT := 22.0
 const ACC := 0.75              # quanto scivola il panino quando inclini
 const SAVE_PATH := "user://save.cfg"
@@ -237,8 +237,8 @@ func _update_play(delta: float) -> void:
 		return
 	shock_timer -= delta
 	if shock_timer <= 0.0:
-		_shock(rng.randf_range(0.11, 0.2) * (1.0 + diff * 0.6), "Un cliente ti urta!")
-		shock_timer = rng.randf_range(3.0, 5.0) - 1.5 * diff
+		_shock(rng.randf_range(0.08, 0.15) * (1.0 + diff * 0.4), "Un cliente ti urta!")
+		shock_timer = rng.randf_range(3.6, 5.6) - 1.2 * diff
 	_update_call(delta, diff)
 
 
