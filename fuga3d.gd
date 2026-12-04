@@ -19,13 +19,13 @@ const LEVEL_TIME := 50.0
 const MODULES := 9
 const EYE_H := 1.66
 const FOV_BASE := 72.0
-const SPEED0 := 7.82            # metri al secondo all'inizio (era 6.8: +15%)
-const SPEED1 := 10.58           # alla fine (era 9.2: +15%)
+const SPEED0 := 8.4             # metri al secondo all'inizio (era 7.82)
+const SPEED1 := 11.6            # alla fine (era 10.58)
 const JUMP_T := 0.62
 const JUMP_H := 0.62
 const SPAWN_AHEAD := 58.0
-const OBST_MORE := 1.45          # quanti ostacoli in piu' rispetto alla prima versione (1.45 = +45%, file piu' vicine)
-const START_ADV := 60.0
+const OBST_MORE := 1.65          # quanti ostacoli in piu' rispetto alla prima versione (1.65 = +65%, file piu' vicine)
+const START_ADV := 48.0
 const SAVE_PATH := "user://save.cfg"
 const BLUE := Color(0.35, 0.55, 1.0)
 
@@ -244,7 +244,7 @@ func _update_play(delta: float) -> void:
 		_start_escape()
 		return
 	var diff := clampf(t_play / LEVEL_TIME, 0.0, 1.0)
-	adv = minf(100.0, adv + (2.6 - 1.2 * diff) * delta)
+	adv = minf(100.0, adv + (1.9 - 1.0 * diff) * delta)
 	_spawn(diff)
 	_check_obstacles()
 	if state != S.PLAY:
@@ -327,7 +327,7 @@ func _check_obstacles() -> void:
 
 func _hit(o: Node3D) -> void:
 	o.set_meta("hit", true)
-	adv -= 26.0
+	adv -= 32.0
 	stumble = 0.7
 	shake = 1.0
 	Forme.sfx(self, "ahia.wav", -3.0, rng.randf_range(0.95, 1.08))
@@ -473,7 +473,7 @@ func _ask(diff: float) -> void:
 		answers.append(cur_q["a"][order[i]])
 	hud.show_question(str(cur_q["q"]), answers)
 	hud.set_mood("preoccupata" if ansia > 60.0 else "normale")
-	q_limit = lerpf(7.0, 4.5, diff)
+	q_limit = lerpf(5.6, 3.6, diff)
 	q_timer = q_limit
 	waiting = true
 	ring.stop()
@@ -490,25 +490,25 @@ func _answer(slot: int) -> void:
 func _mom_reacts(good: bool, timeout: bool, slot: int) -> void:
 	hud.mark_answer(slot, good)
 	if good:
-		ansia = maxf(0.0, ansia - 15.0)
+		ansia = maxf(0.0, ansia - 12.0)
 		hud.set_mood("felice")
 		Forme.sfx(self, "giusto.wav", -7.0)
 		_say("felice", 2)
 		hud.react(MainScript.GOOD_REACTIONS[rng.randi() % MainScript.GOOD_REACTIONS.size()], true)
 	else:
 		if timeout:
-			ansia += 25.0
+			ansia += 30.0
 			hud.set_mood("scioccata")
 			_say("scioccata", 2)
 			hud.react("PRONTO?? CI SEI?? MADONNA MIA...", false)
 		else:
-			ansia += 22.0
+			ansia += 27.0
 			hud.set_mood("arrabbiata")
 			Forme.sfx(self, "sbagliato.wav", -8.0)
 			_say("arrabbiata", 3)
 			hud.react(MainScript.BAD_REACTIONS[rng.randi() % MainScript.BAD_REACTIONS.size()], false)
 		# l'urlo nell'orecchio ti fa sobbalzare: rallenti e la polizia guadagna terreno
-		adv -= 12.0 if not timeout else 15.0
+		adv -= 16.0 if not timeout else 20.0
 		stumble = maxf(stumble, 0.45)
 		shake = maxf(shake, 0.7)
 		hud.notice("La mamma urla: perdi il passo!")

@@ -1303,4 +1303,5 @@ const EN := {
 	"Vinci un livello col controller.": "Win a level with a controller.",
 	"Bolletta telefonica": "Phone bill",
 	"Passa un'ora in chiamata con la mamma.": "Spend an hour on the phone with mom.",
+	"Leggi il decreto: questi vanno all'INFERNO": "Read the decree: these go to HELL",
 }

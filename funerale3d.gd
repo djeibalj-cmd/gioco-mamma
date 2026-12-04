@@ -123,10 +123,10 @@ func _init() -> void:
 	next_scene = "res://call3d.tscn"
 	music_file = "musica_funerale.ogg"
 	music_db = -12.0
-	q_slow = 6.5
-	q_fast = 3.8
-	gap_min = 1.6
-	gap_max = 2.8
+	q_slow = 5.2
+	q_fast = 3.0
+	gap_min = 1.2
+	gap_max = 2.2
 	intro_text = "Lo zio Gino e' morto. Sei in seconda fila, vestito scuro.\nIn chiesa succedono cose assurde. NON DEVI RIDERE.\n\nW / A / S / D    premi il tasto che compare, per trattenerti\nI / O / P    rispondi alla mamma (sottovoce)\n\nSe la barra della risata si riempie: scoppi a ridere.\nResisti 60 secondi."
 	win_text = "Funerale finito senza ridere.\nLo zio Gino sarebbe fiero di te.\nIl gatto ha ereditato tutto lo stesso."
 	ansia_lose_text = "La mamma e' entrata in chiesa urlando il tuo nome.\nIl prete ha interrotto la messa per salutarla."
@@ -571,7 +571,7 @@ func _event() -> void:
 	qte.t = 0.0
 	qte_on = true
 	var diff := clampf(t_play / level_time, 0.0, 1.0)
-	qte_lim = lerpf(1.8, 1.05, diff)
+	qte_lim = lerpf(1.3, 0.75, diff)
 	qte_t = qte_lim
 	Forme.sfx(self, "tic.wav", -8.0, 1.3)
 
@@ -638,10 +638,10 @@ func _qte_done(ok: bool) -> void:
 	qte.t = 0.0
 	qte_show = 0.9
 	if ok:
-		laugh += 5.0
+		laugh += 8.0
 		Forme.sfx(self, "giusto.wav", -14.0, 1.4)
 	else:
-		laugh += 30.0
+		laugh += 38.0
 		snort = 1.0
 		turn = 1.0
 		shake = 1.0
@@ -660,7 +660,7 @@ func _laugh_check() -> void:
 func _level_key(k: int) -> void:
 	if not qte_on:
 		if k in KEYS_QTE:
-			laugh += 3.0   # agitarsi a vuoto fa ridere uguale
+			laugh += 6.0   # agitarsi a vuoto fa ridere uguale
 			_laugh_check()
 		return
 	if k in KEYS_QTE:
@@ -670,7 +670,7 @@ func _level_key(k: int) -> void:
 func _on_mom_bad(_timeout: bool) -> void:
 	# il telefono in chiesa: tutti si girano
 	turn = 1.0
-	laugh += 10.0
+	laugh += 15.0
 	_laugh_check()
 
 
@@ -684,8 +684,8 @@ func _update_level(delta: float, diff: float) -> void:
 		ev_timer -= delta
 		if ev_timer <= 0.0:
 			_event()
-			ev_timer = rng.randf_range(2.2, 3.4) - diff * 1.0
-	laugh = maxf(0.0, laugh - delta * 2.2)
+			ev_timer = rng.randf_range(1.6, 2.6) - diff * 0.8
+	laugh = maxf(0.0, laugh - delta * 1.2)
 	hud.set_meter(laugh)
 	hud.set_stress(maxf(ansia / 100.0, clampf((laugh - 50.0) / 50.0, 0.0, 1.0)))
 

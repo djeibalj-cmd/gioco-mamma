@@ -127,6 +127,7 @@ var souls: Array[Node3D] = []      # coda: la prima e' allo sportello
 var cur: Dictionary = {}
 var soul_t := 0.0
 var soul_lim := 6.0
+const INCIPIT := 1.0             # secondi per leggere il decreto prima della prima anima
 var ira := 0.0
 var sorted_n := 0
 var number := 1
@@ -493,7 +494,9 @@ func _after_hud() -> void:
 
 
 func _on_start() -> void:
-	_new_soul()
+	# 1 secondo di incipit: prima della prima anima si legge il decreto (chi va all'inferno)
+	hud.notice("Leggi il decreto: questi vanno all'INFERNO")
+	get_tree().create_timer(INCIPIT, false).timeout.connect(_next_after_stamp)
 
 
 func _new_soul() -> void:

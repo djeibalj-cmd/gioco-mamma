@@ -42,6 +42,7 @@ const ROOMS := [
 ]
 
 static var M := {}
+static var APPESI: Array[Node3D] = []     # oggetti appesi ai muri (scendono col muro)
 
 
 static func materials() -> void:
@@ -65,6 +66,8 @@ static func materials() -> void:
 	M["noce"] = Forme.mat("noce_casa", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(1.2, 1.2, 1.2), "clearcoat_enabled": true, "clearcoat": 0.3, "clearcoat_roughness": 0.4})
 	M["rovere_mobile"] = Forme.mat("rovere_mobile", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.4, 1.4, 1.4), "albedo_color": Color(1.05, 1.0, 0.95)})
 	M["laccato"] = Forme.mat("laccato_bianco", "", {"albedo_color": Color(0.93, 0.92, 0.89), "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.4})
+	M["stipite"] = Forme.mat("stipite_scuro", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(0.42, 0.26, 0.15), "roughness": 0.45})
+	M["soglia"] = Forme.mat("soglia_scura", "noce", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3), "albedo_color": Color(0.32, 0.19, 0.1), "roughness": 0.4})
 	M["laccato_verde"] = Forme.mat("laccato_verde", "", {"albedo_color": Color(0.5, 0.62, 0.55), "roughness": 0.35})
 	M["divano"] = Forme.mat("divano", "tessuto_divano", {"uv1_triplanar": true, "uv1_scale": Vector3(2.2, 2.2, 2.2)})
 	M["poltrona"] = Forme.mat("poltrona", "velluto", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3), "albedo_color": Color(0.55, 0.32, 0.18)})
@@ -107,6 +110,7 @@ static func materials() -> void:
 # info: rects (collisioni), walls (muri che si abbassano), hides (nascondigli), phone, tv
 static func build(root: Node3D, quality: int) -> Dictionary:
 	materials()
+	APPESI.clear()
 	var info := {"rects": [], "walls": [], "hides": [], "lights": []}
 	_floors(root)
 	_outside(root)
@@ -119,7 +123,106 @@ static func build(root: Node3D, quality: int) -> Dictionary:
 	_storage(root, info)
 	_hall(root, info)
 	_lights(root, info, quality)
+	_attach_to_walls(root, info)
+	_outlines(root)
 	return info
+
+
+# ------------------------------------------------------------ contorni neri
+
+# Bordino nero attorno a ogni oggetto della casa (stile fumetto), per staccarli dal pavimento e tra loro.
+# E' un secondo disegno della mesh "gonfiata" di qualche pixel con le facce davanti scartate
+# (inverted hull): resta visibile solo il bordo. Larghezza costante in pixel, a qualsiasi distanza.
+# Si usa material_overlay (per istanza), cosi' i materiali condivisi con gli altri livelli non cambiano.
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque, skip_vertex_transform;
+uniform float px = 2.0;
+uniform bool from_center = false;
+uniform vec4 col : source_color = vec4(0.03, 0.025, 0.02, 1.0);
+void vertex() {
+	vec3 d = from_center ? VERTEX : NORMAL;
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+	vec3 vd = mat3(MODELVIEW_MATRIX) * d;
+	vec4 clip = PROJECTION_MATRIX * v;
+	vec2 cd = (PROJECTION_MATRIX * vec4(vd, 0.0)).xy;
+	float l = length(cd);
+	if (l > 1e-6) {
+		clip.xy += cd / l * px * (VIEWPORT_SIZE.y / 720.0) * clip.w * 2.0 / VIEWPORT_SIZE;
+	}
+	POSITION = clip;
+	VERTEX = v.xyz;
+}
+void fragment() {
+	ALBEDO = col.rgb;
+}
+"""
+static var _out_mats := {}
+
+static func _outline_mat(from_center: bool) -> ShaderMaterial:
+	if not _out_mats.has(from_center):
+		var sh := Shader.new()
+		sh.code = OUTLINE_SHADER
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("from_center", from_center)
+		_out_mats[from_center] = m
+	return _out_mats[from_center]
+
+
+static func _outlines(root: Node3D) -> void:
+	var todo: Array[Node] = [root]
+	while not todo.is_empty():
+		var n: Node = todo.pop_back()
+		todo.append_array(n.get_children())
+		if not (n is MeshInstance3D):
+			continue
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or mi.mesh is QuadMesh or mi.mesh is PlaneMesh:
+			continue
+		var sz := mi.get_aabb().size * mi.global_transform.basis.get_scale() if mi.is_inside_tree() else mi.get_aabb().size * mi.transform.basis.get_scale()
+		# niente bordo su pavimenti, finiture dei muri, tappeti, vetri: solo oggetti con un po' di volume
+		if minf(sz.x, minf(sz.y, sz.z)) < 0.02:
+			continue
+		if sz.y < 0.06 and maxf(sz.x, sz.z) > 2.0:
+			continue
+		var mat := mi.material_override if mi.material_override else mi.mesh.surface_get_material(0)
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		mi.material_overlay = _outline_mat(mi.mesh is BoxMesh or mi.mesh is CylinderMesh)
+
+
+# Quadri, orologi, specchi, pensili, piastrelle: le cose APPESE (registrate con _hang) diventano figlie
+# del muro piu' vicino: quando il muro si abbassa per far vedere il giocatore, scendono con lui e non
+# restano sospese in aria. I mobili appoggiati a terra (credenza, attaccapanni, piante) restano dove sono.
+static func _attach_to_walls(root: Node3D, info: Dictionary) -> void:
+	var walls: Array = info["walls"]
+	for n in APPESI:
+		var p: Vector3 = n.position
+		var best: Dictionary = {}
+		var best_d := T * 0.5 + 0.4     # le maniglie dei pensili sporgono di ~0.4 m dal muro
+		for w in walls:
+			var horiz: bool = w["horiz"]
+			var d := absf((p.z if horiz else p.x) - float(w["c"]))
+			var along := p.x if horiz else p.z
+			if d < best_d and along >= float(w["a0"]) - 0.05 and along <= float(w["a1"]) + 0.05:
+				best_d = d
+				best = w
+		if best.is_empty():
+			push_warning("casa3d: oggetto appeso lontano dai muri " + str(p))
+			continue
+		var wn: Node3D = best["node"]
+		root.remove_child(n)
+		wn.add_child(n)
+		n.position = p - wn.position
+		n.set_meta("appeso", true)
+	APPESI.clear()
+
+
+# segna un oggetto come appeso al muro (vedi _attach_to_walls)
+static func _hang(n: Node3D) -> Node3D:
+	APPESI.append(n)
+	return n
 
 
 static func room_at(p: Vector2) -> String:
@@ -142,10 +245,6 @@ static func _floors(root: Node3D) -> void:
 		var rr: Rect2 = r[1]
 		var m: Material = M[r[2]]
 		Forme.mi(root, Forme.box(rr.size.x, 0.04, rr.size.y), m, Vector3(rr.position.x + rr.size.x * 0.5, -0.02, rr.position.y + rr.size.y * 0.5), Vector3.ZERO, Vector3.ONE, false)
-	# soglie di marmo sotto le porte (si vedono i cambi di pavimento)
-	var marmo := Forme.mat("soglia_marmo", "", {"albedo_color": Color(0.9, 0.88, 0.84), "roughness": 0.2})
-	for g in [[4.05, Z_NORD], [6.2, Z_NORD], [9.85, Z_NORD], [12.7, Z_NORD]]:
-		Forme.mi(root, Forme.box(0.9, 0.012, T + 0.02), marmo, Vector3(g[0], 0.004, g[1]), Vector3.ZERO, Vector3.ONE, false)
 
 
 static func _outside(root: Node3D) -> void:
@@ -289,16 +388,28 @@ static func _door_frame(node: Node3D, horiz: bool, fixed: float, s0: float, s1: 
 	var lc := Vector3(mid, dh + (H - dh) * 0.5, fixed) if horiz else Vector3(fixed, dh + (H - dh) * 0.5, mid)
 	var ls := Vector3(length, H - dh, T) if horiz else Vector3(T, H - dh, length)
 	Forme.mi(node, Forme.box(ls.x, ls.y, ls.z), M["muro_nudo"], lc)
-	# stipiti e traverso (coprifilo) su entrambi i lati
-	var cw := 0.07
+	# CORNICE DELLA PORTA ben visibile: stipiti e traverso in legno scuro, larghi, che sporgono dal muro.
+	# Gli stipiti hanno anche un pezzo basso FISSO (non scende col muro): quando il muro si abbassa
+	# per far vedere il giocatore, la porta resta segnata da due pilastrini scuri e dalla soglia.
+	var cw := 0.12
+	var fixed_root := node.get_parent() as Node3D
 	for e in [s0, s1]:
 		var ed: float = e
 		var sc := Vector3(ed, dh * 0.5, fixed) if horiz else Vector3(fixed, dh * 0.5, ed)
-		var ss := Vector3(cw, dh, T + 0.04) if horiz else Vector3(T + 0.04, dh, cw)
-		Forme.mi(node, Forme.box(ss.x, ss.y, ss.z), M["laccato"], sc)
-	var tc := Vector3(mid, dh + 0.035, fixed) if horiz else Vector3(fixed, dh + 0.035, mid)
-	var ts := Vector3(length + cw, 0.07, T + 0.04) if horiz else Vector3(T + 0.04, 0.07, length + cw)
-	Forme.mi(node, Forme.box(ts.x, ts.y, ts.z), M["laccato"], tc)
+		var ss := Vector3(cw, dh, T + 0.08) if horiz else Vector3(T + 0.08, dh, cw)
+		Forme.mi(node, Forme.box(ss.x, ss.y, ss.z), M["stipite"], sc)
+		if not outer and fixed_root != null:
+			var ph := STUB + 0.04
+			var pc := Vector3(ed, ph * 0.5, fixed) if horiz else Vector3(fixed, ph * 0.5, ed)
+			Forme.mi(fixed_root, Forme.box(ss.x + 0.006, ph, ss.z + 0.006), M["stipite"], pc)
+	var tc := Vector3(mid, dh + 0.05, fixed) if horiz else Vector3(fixed, dh + 0.05, mid)
+	var ts := Vector3(length + cw, 0.1, T + 0.08) if horiz else Vector3(T + 0.08, 0.1, length + cw)
+	Forme.mi(node, Forme.box(ts.x, ts.y, ts.z), M["stipite"], tc)
+	# soglia scura sul pavimento: si capisce subito dove si passa
+	if not outer and fixed_root != null:
+		var gc := Vector3(mid, 0.008, fixed) if horiz else Vector3(fixed, 0.008, mid)
+		var gs := Vector3(length - cw * 0.5, 0.016, T + 0.22) if horiz else Vector3(T + 0.22, 0.016, length - cw * 0.5)
+		Forme.mi(fixed_root, Forme.box(gs.x, gs.y, gs.z), M["soglia"], gc, Vector3.ZERO, Vector3.ONE, false)
 
 
 # finestra su un muro esterno: vetro, telaio, davanzale, panorama dietro
@@ -461,6 +572,7 @@ static func _picture_on(root: Node3D, c: Vector3, rot_y: float, m: Material, siz
 	n.position = c
 	n.rotation_degrees.y = rot_y
 	root.add_child(n)
+	_hang(n)
 	Forme.mi(n, Forme.box(size.x + 0.08, size.y + 0.08, 0.03), M["noce"], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(n, Forme.quad(size.x, size.y), m, Vector3(0, 0, 0.017), Vector3.ZERO, Vector3.ONE, false)
 
@@ -482,7 +594,7 @@ static func _kitchen(root: Node3D, info: Dictionary) -> void:
 		Forme.mi(root, Forme.box(0.012, 0.7, len_k / float(nd) - 0.02), M["laccato_verde"], Vector3(x - 0.305, 0.47, zz), Vector3.ZERO, Vector3.ONE, false)
 		Forme.mi(root, Forme.box(0.02, 0.016, 0.14), M["inox"], Vector3(x - 0.32, 0.78, zz), Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(root, Forme.box(0.64, 0.04, len_k + 0.02), Forme.mat("piano_cucina", "lastre", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.55, 0.52, 0.5), "roughness": 0.25}), Vector3(x - 0.02, 0.88, zc))
-	Forme.mi(root, Forme.box(0.02, 0.62, len_k), M["subway"], Vector3(W - T * 0.5 - 0.012, 1.21, zc), Vector3.ZERO, Vector3.ONE, false)
+	_hang(Forme.mi(root, Forme.box(0.02, 0.62, len_k), M["subway"], Vector3(W - T * 0.5 - 0.012, 1.21, zc), Vector3.ZERO, Vector3.ONE, false))
 	# lavello in acciaio con il rubinetto, piatti da lavare
 	var sk := Vector3(x - 0.02, 0.9, 7.2)
 	Forme.mi(root, Forme.box(0.46, 0.01, 0.75), M["inox"], sk, Vector3.ZERO, Vector3.ONE, false)
@@ -501,10 +613,10 @@ static func _kitchen(root: Node3D, info: Dictionary) -> void:
 	Forme.mi(root, Forme.cyl(0.125, 0.125, 0.012, 24), Sala.M["sugo"], st + Vector3(0.1, 0.21, -0.14), Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(root, Forme.lathe("moka", Forme.pts([[0.0, 0.0], [0.05, 0.0], [0.04, 0.08], [0.05, 0.16], [0.03, 0.2], [0.0, 0.2]]), 8), M["inox"], st + Vector3(-0.12, 0.02, 0.15))
 	# pensili
-	Forme.mi(root, Forme.box(0.35, 0.7, len_k), M["laccato"], Vector3(W - 0.24, 1.9, zc))
+	_hang(Forme.mi(root, Forme.box(0.35, 0.7, len_k), M["laccato"], Vector3(W - 0.24, 1.9, zc)))
 	for k in nd:
 		var zz := z0 + 0.3 + float(k) * (len_k / float(nd))
-		Forme.mi(root, Forme.box(0.02, 0.012, 0.14), M["inox"], Vector3(W - 0.42, 1.62, zz), Vector3.ZERO, Vector3.ONE, false)
+		_hang(Forme.mi(root, Forme.box(0.02, 0.012, 0.14), M["inox"], Vector3(W - 0.42, 1.62, zz), Vector3.ZERO, Vector3.ONE, false))
 	_block(info, W - 0.65, z0, W, z1, 0.9)
 	# frigorifero alto nell'alcova accanto alla porta del ripostiglio
 	var fr := Vector3(W - 0.4, 0, Z_NORD + 0.45)
@@ -536,8 +648,8 @@ static func _kitchen(root: Node3D, info: Dictionary) -> void:
 	_block(info, 9.55, 8.05, 9.95, 8.55, 0.9)
 	_hide(info, "tavolo", Vector2(10.8, 9.25), Vector2(10.8, 8.3), "sotto il tavolo", false)
 	# orologio da cucina e calendario
-	Forme.mi(root, Forme.cyl(0.16, 0.16, 0.03, 32), M["laccato"], Vector3(X_CUCINA + 0.08, 1.95, 9.8), Vector3(0, 0, 90))
-	Forme.mi(root, Forme.cyl(0.14, 0.14, 0.01, 32), Forme.mat("quadrante_cucina", "orologio", {}), Vector3(X_CUCINA + 0.1, 1.95, 9.8), Vector3(0, 0, -90), Vector3.ONE, false)
+	_hang(Forme.mi(root, Forme.cyl(0.16, 0.16, 0.03, 32), M["laccato"], Vector3(X_CUCINA + 0.08, 1.95, 9.8), Vector3(0, 0, 90)))
+	_hang(Forme.mi(root, Forme.cyl(0.14, 0.14, 0.01, 32), Forme.mat("quadrante_cucina", "orologio", {}), Vector3(X_CUCINA + 0.1, 1.95, 9.8), Vector3(0, 0, -90), Vector3.ONE, false))
 	_picture_on(root, Vector3(X_CUCINA + 0.075, 1.5, 6.6), 90.0, Forme.mat("calendario", "menu", {}), Vector2(0.3, 0.45))
 	Sala._plant(root, Vector3(8.45, 0, 10.55), 0.75, 9)
 	_block(info, 8.25, 10.35, 8.65, 10.75, 1.0)
@@ -635,12 +747,12 @@ static func _bathroom(root: Node3D, info: Dictionary) -> void:
 	var lav := Vector3(7.7, 0, 3.4)
 	Forme.mi(root, Forme.box(0.45, 0.16, 0.6), M["ceramica"], lav + Vector3(0, 0.82, 0))
 	Forme.mi(root, Forme.box(0.4, 0.7, 0.55), M["laccato"], lav + Vector3(0, 0.4, 0))
-	Forme.mi(root, Forme.box(0.02, 0.8, 0.6), M["specchio"], lav + Vector3(0.18, 1.55, 0), Vector3.ZERO, Vector3.ONE, false)
+	_hang(Forme.mi(root, Forme.box(0.02, 0.8, 0.6), M["specchio"], lav + Vector3(0.18, 1.55, 0), Vector3.ZERO, Vector3.ONE, false))
 	Forme.mi(root, Forme.cyl(0.03, 0.03, 0.12, 10), Forme.mat("sapone", "", {"albedo_color": Color(0.9, 0.5, 0.6), "roughness": 0.3}), lav + Vector3(-0.05, 0.96, 0.2))
 	_block(info, 7.45, 3.1, 7.94, 3.7, 0.9)
 	# cesto dei panni e lavatrice? no: tappetino e asciugamani
 	Forme.mi(root, Forme.box(0.6, 0.012, 0.4), Forme.mat("tappetino_bagno", "velluto", {"albedo_color": Color(0.3, 0.5, 0.7), "uv1_triplanar": true, "uv1_scale": Vector3(8, 8, 8)}), Vector3(5.9, 0.006, 1.15), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(root, Forme.box(0.05, 0.5, 0.35), Forme.mat("asciugamano", "lino", {"albedo_color": Color(0.95, 0.75, 0.8), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)}), Vector3(5.1, 1.2, 2.6))
+	_hang(Forme.mi(root, Forme.box(0.05, 0.5, 0.35), Forme.mat("asciugamano", "lino", {"albedo_color": Color(0.95, 0.75, 0.8), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)}), Vector3(5.1, 1.2, 2.6)))
 
 
 # ------------------------------------------------------------ cameretta
@@ -751,7 +863,7 @@ static func _hall(root: Node3D, info: Dictionary) -> void:
 	Forme.mi(root, Forme.box(0.12, 0.05, 0.18), M["laccato"], con + Vector3(-0.2, 0.845, 0))
 	Forme.mi(root, Forme.box(0.05, 0.05, 0.17), M["laccato"], con + Vector3(-0.2, 0.88, 0), Vector3(0, 0, 20))
 	Forme.mi(root, Forme.lathe("ciotola_chiavi", Forme.pts([[0.0, 0.0], [0.05, 0.0], [0.1, 0.05], [0.0, 0.05]]), 20), M["porcellana"], con + Vector3(0.25, 0.82, 0))
-	Forme.mi(root, Forme.box(0.03, 0.8, 0.6), M["specchio"], Vector3(2.8, 1.5, Z_NORD + 0.08), Vector3(0, 90, 0), Vector3.ONE, false)
+	_hang(Forme.mi(root, Forme.box(0.03, 0.8, 0.6), M["specchio"], Vector3(2.8, 1.5, Z_NORD + 0.08), Vector3(0, 90, 0), Vector3.ONE, false))
 	_block(info, 2.28, Z_NORD + 0.06, 3.32, Z_NORD + 0.4, 0.85)
 	for k in 3:
 		_picture_on(root, Vector3(5.8 + k * 1.3, 1.65, Z_SUD - 0.075), 180.0, [M["quadro3"], M["poster2"], M["quadro"]][k], Vector2(0.4, 0.5))

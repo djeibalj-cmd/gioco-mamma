@@ -9,7 +9,8 @@ const A := preload("res://anatomia.gd")
 const GOOGLY_EYES := true            # occhietti sul panino (false = panino serio)
 const TRAY_R := 0.216
 const TRAY_TOP := 0.005              # altezza del piano del vassoio
-const WRIST := Vector3(0.1, -0.032, 0.11)   # polso, nel sistema del vassoio
+const HAND_DIR := Vector3(0.67, 0.0, 0.74)          # direzione dal centro del vassoio verso il polso (lunghezza ~1)
+const WRIST := Vector3(0.67, 0.0, 0.74) * 0.236 + Vector3(0, -0.03, 0)   # polso, nel sistema del vassoio (appena fuori dal palmo)
 const ELBOW := Vector3(0.5, -0.44, -0.18)      # gomito, nel sistema della camera (fuori schermo)
 
 var tray_pos := Vector3(0.05, -0.16, -0.52)   # centro del vassoio rispetto alla camera
@@ -48,15 +49,34 @@ func _ready() -> void:
 	var prof := Forme.pts([[0.0, 0.0], [0.19, 0.0], [0.205, 0.004], [0.212, 0.015], [TRAY_R, 0.021], [0.21, 0.022], [0.2, 0.009], [0.19, TRAY_TOP], [0.0, TRAY_TOP]])
 	Forme.mi(tray_rig, Forme.lathe("vassoio", prof, 64), steel)
 
-	# --- mano: palmo sotto il vassoio, pollice sopra il bordo
-	Forme.mi(tray_rig, Forme.sphere(1.0, 20), skin, Vector3(0.06, -0.03, 0.06), Vector3(0, 35, 0), Vector3(0.045, 0.022, 0.075))
-	var th0 := Vector3(0.205, -0.012, 0.13)
-	var th1 := Vector3(0.172, 0.03, 0.108)
-	var th2 := Vector3(0.13, 0.024, 0.072)
-	_segment(Forme.mi(tray_rig, Forme.capsule(0.0125, 0.06), skin), th0, th1, 0.0125)
-	_segment(Forme.mi(tray_rig, Forme.capsule(0.011, 0.06), skin), th1, th2, 0.011)
+	# --- mano: palmo sotto il bordo del vassoio, quattro dita sotto il piano,
+	# pollice che parte dal lato del palmo e si chiude sopra il bordo. Tutti i pezzi
+	# si toccano/compenetrano: nessuna parte staccata.
+	var u := HAND_DIR                                   # dal centro del vassoio verso il braccio
+	var v := u.cross(Vector3.UP).normalized() * -1.0    # lato del pollice (mano destra, palmo in su)
+	var palm_c := u * 0.172 + Vector3(0, -0.026, 0)
+	var palm := Forme.mi(tray_rig, Forme.sphere(1.0, 24), skin)
+	_aim(palm, palm_c, u, Vector3(0.043, 0.019, 0.06))
+	# dita: dal bordo anteriore del palmo verso il centro, appoggiate sotto il vassoio
+	for i in 4:
+		var off := -0.027 + 0.018 * i
+		var fl: float = [0.05, 0.062, 0.066, 0.06][i]
+		var r: float = [0.0085, 0.0095, 0.0098, 0.0095][i]
+		var f0 := palm_c - u * 0.045 + v * off + Vector3(0, 0.008, 0)
+		var f1 := f0 - u * fl + Vector3(0, 0.006, 0)
+		f1.y = minf(f1.y, -r - 0.001)
+		_segment(Forme.mi(tray_rig, Forme.capsule(r, 0.06), skin), f0, f1, r)
+	# pollice: base dentro il palmo, gira attorno al bordo e finisce sopra il piano
+	var th0 := palm_c + v * 0.03 + u * 0.012
+	var rd := Vector3(th0.x, 0, th0.z).normalized()
+	var th1 := rd * (TRAY_R + 0.014) + Vector3(0, -0.006, 0)
+	var th2 := rd * (TRAY_R - 0.004) + Vector3(0, 0.036, 0)
+	var th3 := rd * (TRAY_R - 0.04) + Vector3(0, 0.019, 0)
+	_segment(Forme.mi(tray_rig, Forme.capsule(0.013, 0.06), skin), th0, th1, 0.013)
+	_segment(Forme.mi(tray_rig, Forme.capsule(0.0125, 0.06), skin), th1, th2, 0.0125)
+	_segment(Forme.mi(tray_rig, Forme.capsule(0.0112, 0.06), skin), th2, th3, 0.0112)
 	var nail_n := Forme.mi(tray_rig, Forme.sphere(1.0, 12), nail)
-	_aim(nail_n, th2 + (th1 - th2).normalized() * 0.006 + Vector3(0, 0.0085, 0), th2 - th1, Vector3(0.0075, 0.003, 0.009))
+	_aim(nail_n, th3 + (th2 - th3).normalized() * 0.006 + Vector3(0, 0.0095, 0), th3 - th2, Vector3(0.0075, 0.003, 0.009))
 
 	# --- avambraccio (si allunga tra gomito fisso e polso che segue il vassoio)
 	forearm = Forme.mi(self, A.avambraccio(1.0, 0.037, 0.0265, 0.76), skin)      # avambraccio vero: ventre muscolare, polso piatto

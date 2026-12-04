@@ -397,27 +397,59 @@ func _spawn() -> void:
 			o["red_t"] = 0.0
 			var pole := Forme.mat("palo_semaforo", "", {"albedo_color": Color(0.15, 0.17, 0.15), "metallic": 0.6, "roughness": 0.5})
 			var paint := Forme.mat("vernice_strada", "", {})
-			Forme.mi(n, Forme.cyl(0.07, 0.08, 3.4, 10), pole, Vector3(ROAD_W + 0.4, 1.7, 0))
-			Forme.mi(n, Forme.box(0.34, 0.95, 0.3), pole, Vector3(ROAD_W + 0.4, 3.6, 0))
+			Forme.mi(n, Forme.cyl(0.08, 0.09, 5.6, 10), pole, Vector3(ROAD_W + 0.4, 2.8, 0))
+			# braccio sopra la corsia: il secondo semaforo e' proprio davanti al guidatore
+			Forme.mi(n, Forme.box(ROAD_W + 0.4 - 1.5, 0.1, 0.1), pole, Vector3((ROAD_W + 0.4 + 1.5) * 0.5, 5.45, 0))
 			var lights: Array = []
-			for k in 3:
-				var col: Color = [Color(1, 0.15, 0.1), Color(1, 0.75, 0.1), Color(0.2, 1.0, 0.35)][k]
-				var lm := StandardMaterial3D.new()
-				lm.albedo_color = col * 0.25
-				lm.emission_enabled = true
-				lm.emission = col
-				lm.emission_energy_multiplier = 0.05
-				Forme.mi(n, Forme.sphere(0.1, 12), lm, Vector3(ROAD_W + 0.4, 3.9 - k * 0.3, 0.16), Vector3.ZERO, Vector3.ONE, false)
-				lights.append(lm)
+			var glows: Array = []
+			for head in [Vector3(ROAD_W + 0.4, 3.75, 0), Vector3(1.75, 4.75, 0)]:
+				var hc: Vector3 = head
+				# cassetta nera con il bordo bianco (si stacca dal cielo e dai palazzi)
+				Forme.mi(n, Forme.box(0.62, 1.62, 0.32), Forme.mat("bordo_semaforo", "", {"albedo_color": Color(0.95, 0.95, 0.92), "roughness": 0.6}), hc + Vector3(0, 0, -0.02))
+				Forme.mi(n, Forme.box(0.5, 1.5, 0.34), pole, hc)
+				for k in 3:
+					var col: Color = [Color(1, 0.12, 0.08), Color(1, 0.72, 0.05), Color(0.15, 1.0, 0.3)][k]
+					var lm: StandardMaterial3D = o.get("mat_%d" % k, null)
+					if lm == null:
+						lm = StandardMaterial3D.new()
+						lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+						lm.albedo_color = col * 0.22
+						lm.emission_enabled = true
+						lm.emission = col
+						o["mat_%d" % k] = lm
+						lights.append(lm)
+					var lp := hc + Vector3(0, 0.45 - k * 0.45, 0.17)
+					Forme.mi(n, Forme.sphere(0.17, 16), lm, lp, Vector3.ZERO, Vector3(1, 1, 0.5), false)
+					# visiera sopra ogni luce
+					Forme.mi(n, Forme.box(0.4, 0.03, 0.2), pole, lp + Vector3(0, 0.2, 0.08), Vector3(-15, 0, 0), Vector3.ONE, false)
+				var gl := OmniLight3D.new()
+				gl.position = hc + Vector3(0, 0, 0.6)
+				Forme.put(gl, {"omni_range": 4.0, "light_energy": 2.5, "shadow_enabled": false, "omni_attenuation": 1.4})
+				n.add_child(gl)
+				glows.append(gl)
 			o["lights"] = lights
+			o["glows"] = glows
 			Forme.mi(n, Forme.box(ROAD_W, 0.004, 0.4), paint, Vector3(ROAD_W / 2.0, 0.003, 0.3), Vector3.ZERO, Vector3.ONE, false)
 			_set_light(o, 0)
 		"buca":
 			o["x"] = [1.75, 1.75, 0.6, 2.6][rng.randi() % 4]
 			var hole := Forme.mat("buca", "asfalto", {"albedo_color": Color(0.25, 0.24, 0.24), "uv1_scale": Vector3(0.5, 0.5, 0.5)})
 			var water := Forme.mat("acqua_buca", "", {"albedo_color": Color(0.3, 0.32, 0.3), "roughness": 0.02, "metallic": 0.3})
-			Forme.mi(n, Forme.cyl(0.75, 0.6, 0.06, 20), hole, Vector3(o["x"], 0.0, 0), Vector3.ZERO, Vector3(1, 1, 0.7), false)
-			Forme.mi(n, Forme.cyl(0.55, 0.55, 0.01, 20), water, Vector3(o["x"], 0.02, 0), Vector3.ZERO, Vector3(1, 1, 0.7), false)
+			# cratere: bordo d'asfalto rotto e rialzato, pareti che scendono scure, fondo quasi nero con
+			# l'acqua sporca. Visto dal posto di guida sembra profondo (la strada non si puo' bucare davvero).
+			var lip := Forme.mat("bordo_buca", "asfalto", {"albedo_color": Color(0.55, 0.53, 0.5), "uv1_scale": Vector3(0.6, 0.6, 0.6)})
+			var wall_m := Forme.mat("parete_buca", "asfalto", {"albedo_color": Color(0.09, 0.085, 0.08), "uv1_scale": Vector3(0.5, 0.5, 0.5)})
+			var deep := Forme.mat("fondo_buca", "", {"albedo_color": Color(0.015, 0.015, 0.015), "roughness": 1.0})
+			var bx := Vector3(o["x"], 0.0, 0)
+			# bordo: anello rialzato e frastagliato
+			Forme.mi(n, Forme.lathe("bordo_buca", Forme.pts([[0.62, 0.0], [1.0, 0.0], [0.93, 0.07], [0.84, 0.1], [0.74, 0.08], [0.62, 0.04]]), 24), lip, bx, Vector3.ZERO, Vector3(1, 1, 0.75))
+			for k in 7:
+				var ca := TAU * float(k) / 7.0 + rng.randf() * 0.4
+				Forme.mi(n, Forme.box(rng.randf_range(0.14, 0.26), rng.randf_range(0.05, 0.1), rng.randf_range(0.1, 0.2)), lip, bx + Vector3(cos(ca) * 0.95, 0.04, sin(ca) * 0.72), Vector3(rng.randf_range(-15, 15), rad_to_deg(ca), rng.randf_range(-15, 15)))
+			# pareti scure che scendono verso il centro
+			Forme.mi(n, Forme.lathe("parete_buca", Forme.pts([[0.66, 0.046], [0.55, 0.025], [0.42, 0.012], [0.0, 0.012]]), 24), wall_m, bx, Vector3.ZERO, Vector3(1, 1, 0.75), false)
+			Forme.mi(n, Forme.cyl(0.44, 0.44, 0.004, 24), deep, bx + Vector3(0, 0.016, 0), Vector3.ZERO, Vector3(1, 1, 0.75), false)
+			Forme.mi(n, Forme.cyl(0.3, 0.3, 0.004, 20), water, bx + Vector3(0.05, 0.02, 0.02), Vector3.ZERO, Vector3(1, 1, 0.75), false)
 			# cartello: la buca e' un bene storico
 			var wood := Forme.mat("cartello_buca", "", {"albedo_color": Color(1, 1, 1)})
 			var leg := Forme.mat("palo_semaforo", "", {})
@@ -495,7 +527,10 @@ func _set_light(o: Dictionary, phase: int) -> void:
 	var lights: Array = o["lights"]
 	var on := 2 if phase == 0 or phase == 3 else (1 if phase == 1 else 0)
 	for k in 3:
-		(lights[k] as StandardMaterial3D).emission_energy_multiplier = 6.0 if k == on else 0.05
+		(lights[k] as StandardMaterial3D).emission_energy_multiplier = 16.0 if k == on else 0.12
+	var col: Color = [Color(1, 0.15, 0.08), Color(1, 0.7, 0.1), Color(0.2, 1.0, 0.35)][on]
+	for g in o.get("glows", []):
+		(g as OmniLight3D).light_color = col
 
 
 func _error(txt: String, line: String) -> void:
