@@ -108,8 +108,12 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 
 - **Zip 13**: dentista e assistente interi in piedi (con le gambe, fermi, mani sugli attrezzi, niente più "volo"); angelo del purgatorio rifatto come un vero angelo (tunica, ali di piume, aureola, pergamena) in cima a una scaletta di pietra.
 
-- **Zip 14** (ultimo): inferno (13) con parete di roccia infernale grezza scavata (non piu' cilindro), massi di basalto con crepe di lava al posto dei telefoni (grandi all'inizio, tanti piccoli nel III girone), lumini piu' grandi.
-  **IN ATTESA**: l'utente vuole aggiungere alla fine dell'inferno un BOSS da combattere, LUCIFERO. I dettagli li da' lui: chiediglieli, non inventare.
+- **Zip 14**: inferno (13) con parete di roccia infernale grezza scavata (non piu' cilindro), massi di basalto con crepe di lava al posto dei telefoni (grandi all'inizio, tanti piccoli nel III girone), lumini piu' grandi.
+- **Zip 15** (ultimo):
+  - BOSS LUCIFERO alla fine dell'inferno (`lucifero3d.gd`, scena `lucifero3d.tscn`): arena su piattaforma nella lava, prima persona, rotolata, la mamma manda ciabatte dal cielo a ogni risposta giusta, si tirano a Lucifero (in testa fa piu' male). Attacchi: schiacciata, spazzata, palla di fuoco, ruggito (fase 2), salto + meteore + picchiata. 3 tentativi (`Commedia.tentativi`), a 0 si rifà l'inferno.
+  - PURGATORIO RIFATTO da zero: parkour in prima persona su una montagna a spirale (vedi PASSAGGIO_CONSEGNE).
+  - **IL PROSSIMO ZIP E' IL 16.**
+  **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

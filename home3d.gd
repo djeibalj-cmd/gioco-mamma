@@ -29,7 +29,7 @@ const LEVELS := [
 	["L'ALDILA'", "Sei morto. Lei chiama lo stesso.", "3D"],
 	["IL DENTISTA", "Bocca aperta, trapano acceso. E lei chiama.", "3D"],
 	["INFERNO", "La Divina Chiamata, I. Cadi nei gironi. Lei chiama.", "3D"],
-	["PURGATORIO", "La Divina Chiamata, II. Indovinelli sulla montagna.", "3D"],
+	["PURGATORIO", "La Divina Chiamata, II. Parkour sulla montagna.", "3D"],
 	["PARADISO", "La Divina Chiamata, III. Lassu' ti aspetta lei.", "3D"],
 ]
 const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",

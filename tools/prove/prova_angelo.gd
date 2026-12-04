@@ -20,7 +20,7 @@ func _process(_d):
 		cam = Camera3D.new(); add_child(cam); cam.fov = 45
 		for n in sc.find_children("*", "CanvasLayer", true, false): n.visible = false
 	if f >= 62:
-		var r: Node3D = sc.angel_root
+		var r: Node3D = sc.angelo
 		var c := r.global_transform * Vector3(0, 2.0, 0)
 		var eye: Vector3
 		if f < 75: eye = r.global_transform * Vector3(0.0, 1.4, 3.2)

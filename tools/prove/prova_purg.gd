@@ -1,44 +1,222 @@
 extends Node
+# SOLO TEST: purgatorio parkour (teletrasporti + tasti simulati, per le foto: muro, appeso, pugni, frana, crollo, bivio, vetta)
+var L
 var f := 0
-var sc
+var out := OS.get_environment("OUT")
+var tp: Camera3D
+var steps: Array = []
+var wait := 0
+
 func _ready():
-	sc = load("res://purgatorio3d.tscn").instantiate()
-	add_child(sc)
-func _tap(k: int):
-	var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = true; Input.parse_input_event(e)
-	var e2 := InputEventKey.new(); e2.keycode = k; e2.physical_keycode = k; e2.pressed = false; Input.parse_input_event(e2)
-func _shot(nome: String):
-	get_viewport().get_texture().get_image().save_png(OS.get_environment("OUT") + "/" + nome + ".png")
-	print("SALVATA ", nome)
-func _good():
-	_tap([KEY_A, KEY_S, KEY_D][sc.good_slot])
-func _vai(k: int):
-	sc.cornice = k; sc.cam.transform = sc._cam_at(k); sc._place_angel(k); sc._new_riddle()
+	L = load("res://purgatorio3d.tscn").instantiate()
+	add_child(L)
+
+func _shot(n):
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, n])
+	print("SHOT ", n, " pstate=", L.pstate, " pos=", L.pl.global_position, " p_tolte=", L.p_tolte, " err=", L.errori)
+
+func key(k, down):
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = down
+	Input.parse_input_event(e)
+
+func tap(k):
+	key(k, true)
+	key(k, false)
+
+func _third(on: bool, pos: Vector3, look: Vector3):
+	if tp == null:
+		tp = Camera3D.new()
+		tp.fov = 60
+		tp.far = 900
+		L.add_child(tp)
+	tp.current = on
+	if not on:
+		L.cam.current = true
+		return
+	tp.global_position = pos
+	tp.look_at(look)
+
+func tappa(kind, n := 0) -> Array:
+	var c := 0
+	for tt in L.tappe:
+		if tt[0] == kind:
+			if c == n:
+				return tt
+			c += 1
+	return []
+
+func put_before(th, y, back, rad_off := 0.0):
+	var r: float = L._rc(y) + rad_off
+	var tth: float = th - back / r
+	L.pl.global_position = L._pt(tth, r, y + 0.05)
+	L.pl.velocity = Vector3.ZERO
+	L.yaw = PI - tth
+	L.pitch = 0.0
+	L.pstate = "terra"
+
 func _process(_d):
 	f += 1
-	if f == 15: _shot("pur_intro")
-	if f == 20: _tap(KEY_ENTER)
-	if f == 60: _shot("pur_enigma")
-	if f == 62: _good()
-	if f == 72: _shot("pur_giusto")
-	if f == 190: _shot("pur_cornice2")
-	if f == 195: _vai(3)
-	if f == 200: _tap(KEY_A)
-	if f == 205: _tap(KEY_SPACE)
-	if f == 240: _tap(KEY_SPACE)
-	if f == 275: _tap(KEY_S)
-	if f == 280: _tap(KEY_SPACE)
-	if f == 300: _shot("pur_fiume")
-	if f == 318: _tap(KEY_A)
-	if f == 320: _tap(KEY_SPACE)
-	if f == 357: _tap(KEY_D)
-	if f == 360: _tap(KEY_SPACE)
-	if f == 395: _tap(KEY_SPACE)
-	if f == 430: _tap(KEY_A)
-	if f == 432: _tap(KEY_SPACE)
-	if f == 470: _shot("pur_fiume_ok")
-	if f == 480: print("cornice dopo fiume ", sc.cornice, " fase ", sc.phase, " fall ", sc.fall)
-	if f == 520: _vai(6)
-	if f == 540: _good()
-	if f == 690: _shot("pur_fine")
-	if f == 695: get_tree().quit()
+	if f == 3:
+		L._start()
+		L.ansia = 0
+	if f < 10:
+		return
+	if L.state == 1:
+		L.ansia = 0.0
+		L.t_play = minf(L.t_play, 60.0)
+	if f == 15:
+		L.hud.visible = false
+		var mu = tappa("muro", 0)
+		put_before(mu[1], mu[2], 1.3)
+	if f == 25:
+		_shot("10_davanti_muro")
+		key(KEY_W, true)
+	if f == 27:
+		tap(KEY_SPACE)
+	if f == 33:
+		tap(KEY_E)
+	if f == 36:
+		key(KEY_W, false)
+	if f == 40:
+		_shot("11_appeso")
+	if f == 41:
+		_third(true, L.hang_edge + Vector3.UP.cross(L.hang_n).normalized() * 1.3 + L.hang_n * 0.5 + Vector3(0, 0.15, 0), L.hang_edge + L.hang_n * 0.25 - Vector3(0, 0.15, 0))
+	if f == 42:
+		_shot("12_appeso_3p")
+	if f == 43:
+		_third(true, L.hang_edge + L.hang_n * 1.5 + Vector3(0, -0.6, 0) + Vector3.UP.cross(L.hang_n).normalized() * 0.4, L.hang_edge)
+	if f == 44:
+		_shot("13_appeso_3p_alto")
+		_third(false, Vector3.ZERO, Vector3.ZERO)
+		tap(KEY_SPACE)
+	if f == 46:
+		_shot("14a_sale_1p")
+	if f == 50:
+		_shot("14_sale")
+	if f == 75:
+		_shot("15_salito")
+		if OS.get_environment("SOLO_MANI") != "":
+			get_tree().quit()
+	# pugni
+	if f == 80:
+		var pu = tappa("pugni", 0)
+		put_before(pu[1], pu[2], 1.5, 0.0)
+	if f == 82:
+		L.yaw = PI - pu_th() + 0.0
+	if f >= 82 and f < 200:
+		var p0 = L.pugni[0]
+		var ph := fmod(L.t / float(p0["per"]) + float(p0["ph"]), 1.0)
+		if wait == 0 and ph > 0.65 and ph < 0.7:
+			wait = 1
+			_shot("20_pugno_trema")
+		elif wait == 1 and ph > 0.83 and ph < 0.86:
+			wait = 2
+			_shot("21_pugno_fuori")
+			_third(true, (p0["node"] as Node3D).global_position + Vector3(0, 2.5, 0) + L._pt(pu_th(), 1.0, 0).normalized() * 6.0 + Vector3(0, 0, 0), (p0["node"] as Node3D).global_position)
+		elif wait == 2:
+			wait = 3
+			_shot("22_pugno_3p")
+			_third(false, Vector3.ZERO, Vector3.ZERO)
+	if f == 200:
+		wait = 0
+		var fr = tappa("frana", 0)
+		var r: float = L._rc(fr[2])
+		L.pl.global_position = L._pt(fr[1] + 4.0 / r, r, fr[2] + 1.0)
+		L.yaw = PI - fr[1] - 4.0 / r
+		L.pitch = 0.1
+		L.frane[0]["t"] = 0.0
+	if f == 230:
+		_shot("30_frana")
+	if f == 245:
+		_shot("31_frana2")
+	# crollo
+	if f == 260:
+		var cr = tappa("crollo", 0)
+		var c0 = L.crolli[0]
+		var o: Vector3 = (c0["body"] as Node3D).global_position
+		L.pl.global_position = Vector3(o.x, o.y + 0.6, o.z)
+		L.pitch = -0.6
+	if f == 270:
+		_shot("40_crollo_trema")
+	if f == 290:
+		_shot("41_crollo_cade")
+	if f == 300:
+		var bv = L.bivi[0]
+		var t1: float = bv["t1"]
+		var rr: float = L._rc(float(bv["y"]))
+		L.pl.global_position = L._pt(t1 - 6.0 / rr, rr, float(bv["y"]) + 0.05)
+		L.yaw = PI - t1 + 6.0 / rr
+		L.pitch = 0.2
+	if f == 310:
+		L.hud.visible = true
+		_shot("49_bivio_lontano")
+		L.hud.visible = false
+	# bivio
+	if f == 320:
+		var bv = L.bivi[0]
+		var lane := (int(bv["good"]) + 1) % 3
+		var rr: float = float(bv["r_in"]) + float(bv["lane_w"]) * (lane + 0.5)
+		var t1: float = bv["t1"]
+		L.pl.global_position = L._pt(t1 - 1.6 / rr, rr, float(bv["y"]) + 0.05)
+		L.yaw = PI - t1
+		L.pitch = 0.25
+		L.pstate = "terra"
+	if f == 335:
+		L.hud.visible = true
+		_shot("50_bivio")
+		L.hud.visible = false
+		key(KEY_W, true)
+	if f == 337:
+		tap(KEY_SPACE)
+	if f == 343:
+		tap(KEY_E)
+	if f == 346:
+		key(KEY_W, false)
+	if f == 350:
+		_shot("51_bivio_sbagliato")
+	if f == 370:
+		_shot("52_bivio_cade")
+	if f == 900:
+		var bv = L.bivi[0]
+		var lane: int = int(bv["good"])
+		var rr: float = float(bv["r_in"]) + float(bv["lane_w"]) * (lane + 0.5)
+		var t1: float = bv["t1"]
+		L.pl.global_position = L._pt(t1 - 1.6 / rr, rr, float(bv["y"]) + 0.05)
+		L.pl.velocity = Vector3.ZERO
+		L.yaw = PI - t1
+		L.pitch = 0.25
+		L.pstate = "terra"
+	if f == 570:
+		_shot("53_bivio_nuova")
+		key(KEY_W, true)
+	if f == 572:
+		tap(KEY_SPACE)
+	if f == 578:
+		tap(KEY_E)
+	if f == 581:
+		key(KEY_W, false)
+	if f == 585:
+		tap(KEY_SPACE)
+	if f == 615:
+		_shot("54_bivio_giusto")
+		_third(true, L.angelo.global_position + L._pt(L.bivi[1]["t1"], 1, 0).normalized() * 5 + Vector3(0, 2, 0), L.angelo.global_position + Vector3(0, 1.5, 0))
+	if f == 760:
+		_shot("55_angelo")
+		_third(false, Vector3.ZERO, Vector3.ZERO)
+	# vetta
+	if f == 630:
+		var r: float = L._rm(L.top_y) - 2.0
+		L.pl.global_position = Vector3(r, L.top_y + 0.5, 0)
+		L.yaw = PI * 0.5
+	if f == 640:
+		_shot("60_vetta")
+		print("top_y=", L.top_y, " rm=", L._rm(L.top_y), " state=", L.state)
+	if f == 760:
+		_shot("61_vinto")
+		get_tree().quit()
+
+func pu_th():
+	return tappa("pugni", 0)[1] + 0.5 / L._rc(tappa("pugni", 0)[2])

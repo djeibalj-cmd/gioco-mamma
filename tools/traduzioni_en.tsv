@@ -1714,7 +1714,7 @@ Eccoti. Finalmente. Siediti. No, stai in piedi. Rispondimi.	There you are. Final
 Vieni qua.	Come here.
 Grazie per aver giocato!\nSe il gioco vi piace, arriveranno nuovi livelli. Gratis.	Thanks for playing!\nIf you like the game, new levels will come. For free.
 La Divina Chiamata, I. Cadi nei gironi. Lei chiama.	The Divine Calling, I. Fall through the circles. She calls.
-La Divina Chiamata, II. Indovinelli sulla montagna.	The Divine Calling, II. Riddles on the mountain.
+La Divina Chiamata, II. Parkour sulla montagna.	The Divine Calling, II. Parkour on the mountain.
 La Divina Chiamata, III. Lassu' ti aspetta lei.	The Divine Calling, III. She waits for you up there.
 Uscito dall'Inferno.\nOdore di fumo: 100%	Out of Hell.\nSmoke smell: 100%
 7 P cancellate.\nLa fronte e' pulita.	7 P's erased.\nForehead clean.
@@ -1726,7 +1726,7 @@ Lasciate ogni\nspunta blu\no voi ch'entrate	Abandon all\nblue ticks\nye who ente
 Guida:\nNonno Virgilio\n(morto nel 1987)	Guide:\nGrandpa Virgil\n(died 1987)
 GIRONE VIP	VIP CIRCLE
 Ogni P un peccato.\nOgni peccato\nuna telefonata\npersa.	Every P a sin.\nEvery sin\na missed\ncall.
-Pensa.\nNon e' un\nconsiglio.	Think.\nIt's not\na suggestion.
+Salta.\nNon e' un\nconsiglio.	Jump.\nIt's not\na suggestion.
 PRIMA DEL TRAMONTO	BEFORE SUNSET
 LA MAMMA, come Beatrice	MOM, like Beatrice
 Nove cieli.\nUna mamma.\nNessuna scusa.	Nine heavens.\nOne mom.\nNo excuses.
@@ -1847,3 +1847,111 @@ ti muovi (destra: guardi)	move (right: look)
 rotoli	roll
 tiri la ciabatta	throw the slipper
 la mamma	mom
+# --- purgatorio parkour (livello 14)
+Livello 1: cosa portavi sul vassoio tra i tavoli?	Level 1: what did you carry on the tray between the tables?
+Un panino	A sandwich
+Una torta	A cake
+Il caffe'	The coffee
+Livello 2: come si chiamava la ragazza dell'appuntamento?	Level 2: what was your date's name?
+Giorgia	Giorgia
+Martina	Martina
+Livello 3: da chi scappavi di notte?	Level 3: who were you running from at night?
+Dai carabinieri	The carabinieri
+Dalla zia Carmela	Aunt Carmela
+Da un cane	A dog
+Livello 4: con cosa ti asciugavi la fronte al colloquio?	Level 4: what did you wipe your forehead with at the interview?
+Il fazzoletto	The handkerchief
+La cravatta	The tie
+Il curriculum	The CV
+Livello 5: cosa aveva in mano la mamma mentre ti inseguiva?	Level 5: what was Mom holding while she chased you?
+La ciabatta	The slipper
+Il mestolo	The ladle
+Livello 6: quanto vuoto c'era sotto il cavo del funambolo?	Level 6: how much empty air was under the tightrope?
+800 metri	800 meters
+80 metri	80 meters
+8 metri	8 meters
+Livello 7: di chi era il funerale?	Level 7: whose funeral was it?
+Dello zio Gino	Uncle Gino's
+Della zia Pina	Aunt Pina's
+Del gatto	The cat's
+Livello 7: chi ha ereditato tutto alla fine?	Level 7: who inherited everything in the end?
+Livello 8: quale tasto accendeva il microfono nella call?	Level 8: which key turned the mic on in the call?
+SPAZIO	SPACE
+Livello 9: chi attraversava la strada all'esame di guida?	Level 9: who crossed the road during the driving test?
+Le anatre	The ducks
+Le galline	The hens
+Una mucca	A cow
+Livello 10: con cosa ti picchiava la zia Carmela?	Level 10: what did Aunt Carmela hit you with?
+La borsetta	Her handbag
+Il bastone	A cane
+Una ciabatta	A slipper
+Livello 11: che lavoro facevi nell'aldila'?	Level 11: what was your job in the afterlife?
+Smistavo le anime	Sorting souls
+Il portinaio	Doorman
+L'angelo custode	Guardian angel
+Livello 12: quanto costava l'otturazione dal dentista?	Level 12: how much did the filling cost at the dentist?
+380 euro	380 euros
+80 euro	80 euros
+Gratis	Free
+Livello 13: cosa aveva infilzato Lucifero sul forchettone?	Level 13: what did Lucifer have skewered on his big fork?
+Una polpetta	A meatball
+Una salsiccia	A sausage
+Livello 13: cosa raccoglievi cadendo nel pozzo?	Level 13: what did you collect while falling down the pit?
+I lumini	The candles
+Le monete	Coins
+Le anime	Souls
+Livello 13: cosa ti mandava la mamma per battere Lucifero?	Level 13: what did Mom send you to beat Lucifer?
+Le ciabatte	Slippers
+Le lasagne	Lasagna
+Le preghiere	Prayers
+QUOTA	ALTITUDE
+LUMINI x %d	CANDLES x %d
+Aggrappati alla sporgenza con la risposta giusta	Grab the ledge with the right answer
+Sei uscito dall'Inferno ai piedi della montagna del Purgatorio.\nIn cima c'e' l'Eden. Ci si arriva a piedi. Saltando.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi a una sporgenza (in aria, davanti al bordo)   poi SPAZIO  sali\nQ  lumino: ai bivi ti indica la risposta giusta\nI / O / P  rispondi alla mamma\n\nFrane, pugni a molla, lastre che crollano. NESSUN CHECKPOINT:\nse cadi, cadi davvero. Arriva in cima prima del tramonto.	You came out of Hell at the foot of the mountain of Purgatory.\nEden is at the top. You get there on foot. Jumping.\n\nW A S D  walk      SHIFT  run      SPACE  jump\nE  grab a ledge (in the air, in front of the edge)   then SPACE  climb up\nQ  candle: at the forks it shows the right answer\nI / O / P  answer Mom\n\nLandslides, spring punches, crumbling slabs. NO CHECKPOINTS:\nif you fall, you really fall. Reach the top before sunset.
+Sei in cima. Il giardino dell'Eden.\nVirgilio: \"Io qui mi fermo. Da qui in su ti accompagna tua madre.\nCioe', ti aspetta. Lassu'. Con le mani sui fianchi.\"	You're at the top. The Garden of Eden.\nVirgil: \"This is where I stop. From here on your mother takes you.\nI mean, she's waiting. Up there. Hands on her hips.\"
+La mamma ha chiamato l'angelo portinaio.\nTi hanno rimandato giu' con un biglietto:\n\"Prima richiama tua madre.\"	Mom called the doorman angel.\nThey sent you back down with a note:\n\"Call your mother back first.\"
+Dove sei? Sento il vento.	Where are you? I can hear wind.
+In montagna, mamma	In the mountains, Mom
+Appeso a una roccia	Hanging off a rock
+Sto cadendo	I'm falling
+Non sudare, che poi prendi freddo.	Don't sweat, or you'll catch a cold.
+Si', mamma, vado piano	Yes, Mom, I'm taking it slow
+Sto facendo parkour	I'm doing parkour
+Sudo come un maiale	I'm sweating like a pig
+Cos'e' questo parkour? E' pericoloso?	What's this parkour? Is it dangerous?
+E' una passeggiata, mamma	It's a stroll, Mom
+Molto pericoloso	Very dangerous
+Non lo so nemmeno io	I don't even know
+Hai le scarpe buone? Quelle che ti ho comprato io?	Do you have the good shoes? The ones I bought you?
+Si', proprio quelle	Yes, those exact ones
+Sono scalzo	I'm barefoot
+Le ho perse all'Inferno	I lost them in Hell
+Tua cugina e' salita in funivia. Perche' tu no?	Your cousin took the cable car up. Why didn't you?
+Era rotta, mamma	It was broken, Mom
+Qui non c'e' la funivia	There's no cable car here
+Perche' sono scemo	Because I'm an idiot
+Ti ho messo un panino nello zaino. Mangialo!	I put a sandwich in your backpack. Eat it!
+Grazie mamma, dopo	Thanks Mom, later
+Non ho lo zaino	I don't have a backpack
+L'ha preso un'anima	A soul took it
+Quando arrivi in cima mandami una foto.	Send me a photo when you get to the top.
+Non so se si puo' fotografare un angelo	Not sure you can photograph an angel
+Non c'e' campo	There's no signal
+Su, figliolo. Si sale. E se cadi... ricominci da dove atterri. Qui non si torna indietro col menu.	Come on, son. Up we go. And if you fall... you start again from wherever you land. No going back through the menu here.
+Il lumino serve ai bivi	Candles are for the forks
+Non hai lumini: li raccoglievi all'Inferno	You have no candles: you collected them in Hell
+Il lumino illumina la risposta giusta	The candle lights up the right answer
+E  aggrappati	E  grab on
+SALTA + E  per aggrapparti	JUMP + E  to grab on
+Che volo! %d metri piu' giu'	What a fall! %d meters down
+SPAZIO  sali      S  ti lasci	SPACE  climb      S  let go
+PUM! Pugno a molla!	POW! Spring punch!
+Frana! Ti ha travolto un masso!	Landslide! A boulder flattened you!
+SBAGLIATO! La sporgenza si stacca...	WRONG! The ledge breaks off...
+GIUSTO! Una P si cancella dalla fronte	RIGHT! A P fades from your forehead
+Ripescato dall'angelo nocchiero. Si riparte dalla spiaggia.	Fished out by the ferryman angel. Back to the beach.
+Ce l'hai fatta. Guarda giu'. Ora guarda su: lassu' c'e' lei.	You made it. Look down. Now look up: she's up there.
+Sporgenze sbagliate: %d	Wrong ledges: %d
+Il sole e' tramontato.\nIn Purgatorio, di notte, non si sale.\nLa mamma: \"Te l'avevo detto di partire presto.\"	The sun has set.\nIn Purgatory, nobody climbs at night.\nMom: \"I told you to leave early.\"
+cammini (destra: guardi)	walk (right: look)
+ti aggrappi / sali	grab / climb

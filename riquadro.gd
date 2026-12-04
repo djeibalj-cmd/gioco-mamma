@@ -190,7 +190,7 @@ func _draw() -> void:
 		"purgatorio":
 			_sticker(Vector2(145, 215), -0.1, "Ogni P un peccato.\nOgni peccato\nuna telefonata\npersa.", Color(0.92, 0.94, 1.0), Color(0.2, 0.25, 0.45), 18)
 			_big_p(Vector2(150, 470), 1.0)
-			_sticker(Vector2(1130, 240), 0.1, "Pensa.\nNon e' un\nconsiglio.", Color(0.15, 0.18, 0.3), Color(0.95, 0.95, 1.0), 20)
+			_sticker(Vector2(1130, 240), 0.1, "Salta.\nNon e' un\nconsiglio.", Color(0.15, 0.18, 0.3), Color(0.95, 0.95, 1.0), 20)
 			_stamp(Vector2(1130, 470), 0.18, "PRIMA DEL TRAMONTO", Color(1.0, 0.7, 0.4))
 		"paradiso":
 			_boss_bar("LA MAMMA, come Beatrice", Color(1.0, 0.82, 0.3))
