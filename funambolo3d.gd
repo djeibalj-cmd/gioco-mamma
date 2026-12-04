@@ -11,7 +11,7 @@ const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 const EYE_H := 1.68
 const CAM_PITCH := -13.0
-const MAX_LEAN := 0.56         # radianti (~32 gradi): oltre si cade
+const MAX_LEAN := 0.5          # radianti (~29 gradi): oltre si cade (era 0.56)
 const CTRL := 3.3              # quanto conta A / D
 const DAMP := 1.0
 
@@ -598,8 +598,8 @@ func _update_level(delta: float, diff: float) -> void:
 	gust_t -= delta
 	if gust_t <= 0.0 and gust_warn <= 0.0 and gust_on <= 0.0:
 		gust_dir = 1.0 if rng.randf() < 0.5 else -1.0
-		gust_pow = rng.randf_range(0.9, 1.25) * (1.0 + diff * 0.45)
-		gust_warn = 0.9
+		gust_pow = rng.randf_range(1.0, 1.4) * (1.0 + diff * 0.55)
+		gust_warn = 0.7
 		hud.notice(tr("RAFFICA DI VENTO  ") + (">>>" if gust_dir > 0.0 else "<<<"))
 	if gust_warn > 0.0:
 		gust_warn -= delta
@@ -610,14 +610,14 @@ func _update_level(delta: float, diff: float) -> void:
 		gust_on -= delta
 		wind = gust_dir * gust_pow * sin(clampf(gust_on / 0.5, 0.0, 1.0) * PI * 0.5)
 		if gust_on <= 0.0:
-			gust_t = rng.randf_range(4.0, 6.5) - diff * 1.8
+			gust_t = rng.randf_range(3.4, 5.6) - diff * 1.8
 	eagle_t -= delta
 	if eagle_t <= 0.0 and not eagle_on:
 		_launch_eagle()
-		eagle_t = rng.randf_range(10.0, 14.0) - diff * 3.0
+		eagle_t = rng.randf_range(8.0, 12.0) - diff * 3.0
 	# pendolo rovesciato: piu' sei storto piu' cadi, A / D ti raddrizzano
 	var k := 1.7 + diff * 0.9
-	var noise := drift.get_noise_1d(t_play * 1.0) * (0.55 + diff * 0.4)
+	var noise := drift.get_noise_1d(t_play * 1.0) * (0.65 + diff * 0.5)
 	lean_v += (k * sin(lean) + dir * CTRL + wind + noise) * delta
 	lean_v *= 1.0 - DAMP * delta
 	lean += lean_v * delta

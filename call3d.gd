@@ -284,10 +284,10 @@ func _init() -> void:
 	next_scene = "res://patente3d.tscn"
 	music_file = "musica_call.ogg"
 	music_db = -15.0
-	q_slow = 8.0
-	q_fast = 5.0
-	gap_min = 3.0
-	gap_max = 5.0
+	q_slow = 7.0
+	q_fast = 4.2
+	gap_min = 2.4
+	gap_max = 4.0
 	intro_text = "Riunione col capo, quattordici persone collegate. E la mamma chiama.\n\nM    accendi / spegni il microfono\n1 / 2 / 3    rispondi al capo  (col microfono ACCESO)\nI / O / P    rispondi alla mamma  (col microfono SPENTO)\n\nSe la mamma parla col microfono acceso, la sentono tutti.\nSopravvivi a 70 secondi di call."
 	win_text = "Riunione finita. Poteva essere una mail.\nIl capo: \"Ottimo lavoro ragazzi,\nvenerdi' ne facciamo un'altra. Di tre ore.\""
 	ansia_lose_text = "La mamma ha trovato il link ed e' entrata in call.\nHa chiesto al capo se ti da' da mangiare.\nIl capo ha detto di no."
@@ -564,7 +564,7 @@ func _boss_ask(diff: float) -> void:
 	for i in 3:
 		answers.append(boss_cur["a"][boss_order[i]])
 	hud.show_question2(str(boss_cur["q"]), answers)
-	boss_limit = lerpf(7.5, 4.8, diff)
+	boss_limit = lerpf(6.5, 4.0, diff)
 	boss_timer = boss_limit
 	boss_waiting = true
 	boss_talk_t = 2.2
@@ -591,8 +591,8 @@ func _boss_answer(slot: int) -> void:
 		hud.set_meter(shame)
 	else:
 		hud.say("Capo", ["Ne parliamo in privato.", "Interessante. Sei licenziabile.", "Silenzio imbarazzato...", "Mettiamolo a verbale."][rng.randi() % 4], Color(0.7, 0.85, 1.0))
-		_shame(15.0)
-	boss_gap = rng.randf_range(2.4, 4.0)
+		_shame(18.0)
+	boss_gap = rng.randf_range(2.0, 3.2)
 	get_tree().create_timer(0.7, false).timeout.connect(_boss_clear)
 
 
@@ -609,7 +609,7 @@ func _update_level(delta: float, diff: float) -> void:
 		if boss_timer <= 0.0:
 			boss_waiting = false
 			hud.say("Capo", "...pronto? C'e' qualcuno? Ti sei bloccato?", Color(0.7, 0.85, 1.0))
-			_shame(20.0)
+			_shame(24.0)
 			boss_gap = rng.randf_range(2.0, 3.0)
 			hud.clear_question2()
 	else:

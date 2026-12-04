@@ -147,8 +147,8 @@ func _init() -> void:
 	next_scene = ""
 	music_file = "musica_aldila.ogg"
 	music_db = -12.0
-	gap_min = 2.6
-	gap_max = 4.2
+	gap_min = 2.1
+	gap_max = 3.4
 	intro_text = "Sei morto. Ti hanno messo allo Sportello Anime: smisti chi arriva.\nAll'inferno chi ha un peccato del DECRETO DIVINO, gli altri in paradiso.\nIl decreto cambia. E la mamma chiama lo stesso.\n\nA    PARADISO          D    INFERNO\nI / O / P    rispondi alla mamma\n\nNon far arrabbiare Dio. Turno di 70 secondi."
 	win_text = "Turno finito. Dio ti ha promosso Capo Sportello.\nLa mamma: \"Visto? Anche da morto hai trovato\nil posto fisso. Era ora.\""
 	ansia_lose_text = "La mamma ha trovato il numero del Paradiso.\nHa parlato con Dio per tre ore.\nOra e' Dio che non risponde piu' alla mamma."
@@ -535,7 +535,7 @@ func _new_soul() -> void:
 	ui.stamp = 0
 	ui.show_card = true
 	display.text = "%05d" % number
-	soul_lim = lerpf(6.5, 3.6, diff)
+	soul_lim = lerpf(5.5, 3.0, diff)
 	soul_t = soul_lim
 	Forme.sfx(self, "campanello.wav", -8.0)
 
@@ -552,7 +552,7 @@ func _sort(to_hell: bool) -> void:
 		ira = maxf(0.0, ira - 7.0)
 		Forme.sfx(self, "giusto.wav", -12.0, 1.2)
 	else:
-		ira += 16.0
+		ira += 19.0
 		hud.notice("SBAGLIATO! DIO TI GUARDA")
 		Forme.sfx(self, "tuono.wav", -2.0)
 		hud.say("Dio", ["Ma che fai?", "Ti rimando sulla Terra, eh.", "Anche Pietro si sbagliava, ma meno.", "Questa la scrivo nel registro."][rng.randi() % 4], Color(1.0, 0.9, 0.5))
@@ -604,7 +604,7 @@ func _update_level(delta: float, diff: float) -> void:
 		soul_t -= delta
 		ui.wait = clampf(soul_t / soul_lim, 0.0, 1.0)
 		if soul_t <= 0.0:
-			ira += 12.0
+			ira += 15.0
 			hud.set_meter(ira)
 			hud.notice("L'ANIMA SI LAMENTA COL RESPONSABILE")
 			soul_t = soul_lim * 0.6

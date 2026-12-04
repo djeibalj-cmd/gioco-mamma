@@ -123,10 +123,10 @@ func _init() -> void:
 	next_scene = "res://call3d.tscn"
 	music_file = "musica_funerale.ogg"
 	music_db = -12.0
-	q_slow = 7.5
-	q_fast = 4.5
-	gap_min = 2.0
-	gap_max = 3.4
+	q_slow = 6.5
+	q_fast = 3.8
+	gap_min = 1.6
+	gap_max = 2.8
 	intro_text = "Lo zio Gino e' morto. Sei in seconda fila, vestito scuro.\nIn chiesa succedono cose assurde. NON DEVI RIDERE.\n\nW / A / S / D    premi il tasto che compare, per trattenerti\nI / O / P    rispondi alla mamma (sottovoce)\n\nSe la barra della risata si riempie: scoppi a ridere.\nResisti 60 secondi."
 	win_text = "Funerale finito senza ridere.\nLo zio Gino sarebbe fiero di te.\nIl gatto ha ereditato tutto lo stesso."
 	ansia_lose_text = "La mamma e' entrata in chiesa urlando il tuo nome.\nIl prete ha interrotto la messa per salutarla."
@@ -571,7 +571,7 @@ func _event() -> void:
 	qte.t = 0.0
 	qte_on = true
 	var diff := clampf(t_play / level_time, 0.0, 1.0)
-	qte_lim = lerpf(2.1, 1.25, diff)
+	qte_lim = lerpf(1.8, 1.05, diff)
 	qte_t = qte_lim
 	Forme.sfx(self, "tic.wav", -8.0, 1.3)
 
@@ -638,10 +638,10 @@ func _qte_done(ok: bool) -> void:
 	qte.t = 0.0
 	qte_show = 0.9
 	if ok:
-		laugh += 4.0
+		laugh += 5.0
 		Forme.sfx(self, "giusto.wav", -14.0, 1.4)
 	else:
-		laugh += 26.0
+		laugh += 30.0
 		snort = 1.0
 		turn = 1.0
 		shake = 1.0
@@ -670,7 +670,7 @@ func _level_key(k: int) -> void:
 func _on_mom_bad(_timeout: bool) -> void:
 	# il telefono in chiesa: tutti si girano
 	turn = 1.0
-	laugh += 8.0
+	laugh += 10.0
 	_laugh_check()
 
 
@@ -684,7 +684,7 @@ func _update_level(delta: float, diff: float) -> void:
 		ev_timer -= delta
 		if ev_timer <= 0.0:
 			_event()
-			ev_timer = rng.randf_range(2.6, 4.0) - diff * 1.0
+			ev_timer = rng.randf_range(2.2, 3.4) - diff * 1.0
 	laugh = maxf(0.0, laugh - delta * 2.2)
 	hud.set_meter(laugh)
 	hud.set_stress(maxf(ansia / 100.0, clampf((laugh - 50.0) / 50.0, 0.0, 1.0)))

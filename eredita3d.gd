@@ -103,10 +103,10 @@ func _init() -> void:
 	next_scene = "res://aldila3d.tscn"
 	music_file = "musica_eredita.ogg"
 	music_db = -9.0
-	q_slow = 7.5
-	q_fast = 5.0
-	gap_min = 3.0
-	gap_max = 5.5
+	q_slow = 6.5
+	q_fast = 4.3
+	gap_min = 2.5
+	gap_max = 4.5
 	intro_text = "Lo zio Gino ha lasciato tutto \"a chi arriva prima\".\nLa zia Carmela e' gia' in giardino. Con la borsetta.\n\nWASD / frecce  corri      SHIFT  spintone (le fa mollare quello che porta)\nE  molla l'oggetto      I / O / P  rispondi alla mamma\n\nPorta l'eredita' nel TUO baule: arriva a 150.000 euro prima di lei.\nTra 110 secondi arriva il notaio."
 	win_text = "La zia Carmela e' seduta sul prato.\n\"Era mio il servizio buono...\"\nIl notaio ha detto che il gatto ti preferisce."
 	ansia_lose_text = "La mamma ha chiamato la zia Carmela\nper chiederle perche' non rispondi.\nOra sono alleate."
@@ -935,7 +935,7 @@ func _zia_state(s: String) -> void:
 
 
 func _zia_speed() -> float:
-	var s := 4.25 + 0.45 * float(phase - 1)
+	var s := 4.55 + 0.5 * float(phase - 1)
 	if my_score > zia_score + 20:
 		s += 0.35                       # se stai vincendo di molto si arrabbia (e corre)
 	if not zia_item.is_empty():
@@ -1001,7 +1001,7 @@ func _update_zia(delta: float) -> void:
 				thrown = true
 				_throw_bomb()
 			if zia_t > 0.9:
-				throw_cd = rng.randf_range(2.6, 4.2) if phase == 2 else rng.randf_range(1.6, 2.8)
+				throw_cd = rng.randf_range(2.2, 3.6) if phase == 2 else rng.randf_range(1.3, 2.4)
 				_zia_state("chase" if zia_item.is_empty() else "deliver")
 		"stun":
 			if zia_t > 1.5:

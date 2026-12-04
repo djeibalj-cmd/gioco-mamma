@@ -48,8 +48,8 @@ var ansia := 0.0
 var waiting := false
 var q_timer := 0.0
 var q_limit := 7.0
-var q_slow := 7.0                  # tempo per rispondere all'inizio...
-var q_fast := 4.0                  # ...e alla fine del livello
+var q_slow := 6.0                  # tempo per rispondere all'inizio...
+var q_fast := 3.4                  # ...e alla fine del livello
 var gap_timer := 2.4
 var gap_min := 1.2
 var gap_max := 2.2
@@ -57,9 +57,9 @@ var cur_q: Dictionary = {}
 var order: Array = []
 var deck: Array = []
 var deck_lv: Array = []
-var good_drop := 15.0
-var bad_rise := 22.0
-var timeout_rise := 25.0
+var good_drop := 12.0
+var bad_rise := 26.0
+var timeout_rise := 30.0
 
 
 func _ready() -> void:

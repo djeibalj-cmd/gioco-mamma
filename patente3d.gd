@@ -14,7 +14,7 @@ const GD := preload("res://giulia_dati.gd")
 const MOD_L := 30.0
 const MODULES := 7
 const ROAD_W := 3.5            # mezza carreggiata
-const CRUISE := 10.5           # m/s
+const CRUISE := 11.5           # m/s (era 10.5)
 const MAX_ERR := 3
 const DRIVER := Vector3(-0.36, 1.2, 0.32)
 
@@ -105,8 +105,8 @@ func _init() -> void:
 	next_scene = "res://eredita3d.tscn"
 	music_file = "musica_patente.ogg"
 	music_db = -14.0
-	gap_min = 2.2
-	gap_max = 3.6
+	gap_min = 1.8
+	gap_max = 3.0
 	intro_text = "L'esame per la patente. L'esaminatore ha bocciato anche tua madre.\nE lei ti chiama in vivavoce. Ovviamente.\n\nA / D  oppure  ← →    sterzi\nS  oppure  SPAZIO    freni (l'auto accelera da sola)\nI / O / P    rispondi alla mamma\n\nSemafori, buche, anatre, auto in doppia fila. Tre errori: bocciato."
 	win_text = "PROMOSSO! (per disperazione)\nL'esaminatore: \"Vada, prima che cambi idea.\"\nLa mamma: \"Bravo! Sabato mi porti al mercato.\""
 	ansia_lose_text = "La mamma ha chiamato l'esaminatore.\nSono andati a prendersi un caffe' insieme.\nTu sei bocciato, ovviamente."
@@ -654,7 +654,7 @@ func _update_level(delta: float, diff: float) -> void:
 	# ostacoli
 	if dist > next_spawn:
 		_spawn()
-		next_spawn = dist + rng.randf_range(20.0, 30.0) - diff * 6.0
+		next_spawn = dist + rng.randf_range(16.0, 25.0) - diff * 6.0
 	_update_obstacles(delta)
 	# l'esaminatore commenta
 	exam_t -= delta

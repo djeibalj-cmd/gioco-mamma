@@ -58,6 +58,15 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
   - Livello 4 ti becca piu' facilmente: fazzoletto visibile da 0.4 (era 0.55), lei se ne accorge da attenzione 0.45 (era 0.6); avviso 0.5 -> 0.3 s (era 0.8 -> 0.45); lei ti guarda 2.0-2.8 s (era 1.6-2.2), distrazioni 2.1-2.8 s (era 2.4-3.2); `CAUGHT_HIT` 13 -> 17, `CAUGHT_DRAIN` 9 -> 12.
   - Livello 5 dura di piu': stanchezza della mamma ~40% piu' lenta (`FAT_RUN` 1.7 -> 1.2, `FAT_WALK` 0.55 -> 0.4, `FAT_THROW` 1.6 -> 1.15, `FAT_GOOD` 2.5 -> 1.8).
 
+- RITOCCHI DEL 2026-12-04, livelli 6-11 PIU' DIFFICILI (a sensazione, senza bot):
+  - Comune (`livello_base.gd`): tempo per rispondere alla mamma 7.0 -> 4.0 s diventa 6.0 -> 3.4 s; ansia: risposta giusta -12 (era -15), sbagliata +26 (era +22), nessuna risposta +30 (era +25). Domande piu' ravvicinate nei livelli 7-11 (`gap_min/gap_max` circa -20%), `q_slow/q_fast` dei livelli 7, 8, 10 circa -15%.
+  - 6 funambolo: `MAX_LEAN` 0.56 -> 0.5; raffiche piu' forti (1.0-1.4 x(1+0.55 diff), era 0.9-1.25 x(1+0.45 diff)), avviso 0.7 s (era 0.9), piu' frequenti (3.4-5.6 s, era 4.0-6.5); aquile ogni 8-12 s (era 10-14); oscillazione naturale 0.65+0.5 diff (era 0.55+0.4).
+  - 7 funerale: tempo per il tasto 1.8 -> 1.05 s (era 2.1 -> 1.25); risata +30 se sbagli (era 26), +5 anche se riesci (era 4), +10 se la mamma fa una figuraccia (era 8); eventi ogni 2.2-3.4 s (era 2.6-4.0).
+  - 8 call: tempo per rispondere al capo 6.5 -> 4.0 s (era 7.5 -> 4.8); risposta sbagliata +18 figuracce (era 15), nessuna risposta +24 (era 20); domande del capo ogni 2.0-3.2 s (era 2.4-4.0).
+  - 9 patente: `CRUISE` 10.5 -> 11.5 m/s; ostacoli ogni 16-25 m (era 20-30).
+  - 10 eredita': zia piu' veloce (4.55 + 0.5 per fase, era 4.25 + 0.45); lanci di bomboniere piu' frequenti (fase 2: 2.2-3.6 s, fase 3: 1.3-2.4 s; era 2.6-4.2 / 1.6-2.8).
+  - 11 aldila': tempo per smistare 5.5 -> 3.0 s (era 6.5 -> 3.6); ira di Dio +19 se sbagli (era 16), +15 se l'anima aspetta troppo (era 12).
+
 ## Architettura del livello 3
 - `fuga3d.gd`: stati `INTRO, PLAY, CAUGHT, ESCAPED, OVER`. Corsa verso -Z (`dist`, `runner_z`), 3 corsie `Strada.LANES`, salto (`JUMP_T`, `JUMP_H`; si saltano solo gli ostacoli con meta `low`). Velocita' da `SPEED0` a `SPEED1`. `adv` = vantaggio 0..100 (urto -26, risposta sbagliata -12, nessuna risposta -15, recupero ~2.6/s). `police_gap` = distanza dell'auto che insegue (4.5 m con vantaggio 0, 30 m con 100); sirena piu' forte quando e' vicina. Domande: `QUESTIONS` + `LEVEL_QUESTIONS[2]` (due volte, escono piu' spesso).
 - `strada3d.gd`: `build_module(k, quality)` modulo di 10 m (palazzi, finestre con persiane, balconi, porte, saracinesche, bar, 2 lampioni con una sola ombra, pozzanghere come Decal, panni stesi che ondeggiano, voltone ogni 5 moduli). `build_obstacle(kind, rng)`: meta `low`, `depth`, `lights`. `build_police_car()`: auto generica (niente scritte/stemmi dei Carabinieri veri, apposta), meta `lights` = [luce, mesh accesa, mesh spenta, lato].
