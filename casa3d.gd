@@ -124,72 +124,72 @@ static func build(root: Node3D, quality: int) -> Dictionary:
 	_hall(root, info)
 	_lights(root, info, quality)
 	_attach_to_walls(root, info)
-	_outlines(root)
 	return info
 
 
 # ------------------------------------------------------------ contorni neri
 
-# Bordino nero attorno a ogni oggetto della casa (stile fumetto), per staccarli dal pavimento e tra loro.
-# E' un secondo disegno della mesh "gonfiata" di qualche pixel con le facce davanti scartate
-# (inverted hull): resta visibile solo il bordo. Larghezza costante in pixel, a qualsiasi distanza.
-# Si usa material_overlay (per istanza), cosi' i materiali condivisi con gli altri livelli non cambiano.
-const OUTLINE_SHADER := """
+# Bordini neri attorno a TUTTI gli oggetti della casa (stile fumetto), per staccarli dal pavimento e
+# tra loro. E' un passaggio a schermo intero sulla camera: dove la profondita' salta (bordo di un
+# oggetto davanti a un altro) o dove l'orientamento della superficie cambia di colpo (spigoli, base
+# di un mobile sul pavimento) disegna una linea scura. Prende anche i personaggi e gli spigoli dei muri.
+# Le texture (venature, piastrelle) non fanno linee: conta solo la forma. Spessore costante in pixel.
+const CONTORNI_SHADER := """
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_opaque, skip_vertex_transform;
-uniform float px = 2.0;
-uniform bool from_center = false;
-uniform vec4 col : source_color = vec4(0.03, 0.025, 0.02, 1.0);
+render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform sampler2D depth_tex : hint_depth_texture, repeat_disable, filter_nearest;
+uniform sampler2D normal_tex : hint_normal_roughness_texture, repeat_disable, filter_nearest;
+uniform float px = 2.0;            // spessore (pixel a 720p; scala con la risoluzione)
+uniform float depth_k = 0.045;     // salto di profondita' relativo che fa linea
+uniform float normal_k = 0.72;     // sotto questo coseno tra normali vicine fa linea
+uniform vec4 col : source_color = vec4(0.02, 0.015, 0.01, 1.0);
+
 void vertex() {
-	vec3 d = from_center ? VERTEX : NORMAL;
-	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	vec3 vd = mat3(MODELVIEW_MATRIX) * d;
-	vec4 clip = PROJECTION_MATRIX * v;
-	vec2 cd = (PROJECTION_MATRIX * vec4(vd, 0.0)).xy;
-	float l = length(cd);
-	if (l > 1e-6) {
-		clip.xy += cd / l * px * (VIEWPORT_SIZE.y / 720.0) * clip.w * 2.0 / VIEWPORT_SIZE;
-	}
-	POSITION = clip;
-	VERTEX = v.xyz;
+	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);
 }
+
+float lin(vec2 uv, mat4 inv_proj) {
+	float d = texture(depth_tex, uv).r;
+	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, d, 1.0);
+	return -v.z / v.w;
+}
+
 void fragment() {
+	vec2 o = px * (VIEWPORT_SIZE.y / 720.0) / VIEWPORT_SIZE;
+	float z = lin(SCREEN_UV, INV_PROJECTION_MATRIX);
+	vec3 n = texture(normal_tex, SCREEN_UV).xyz * 2.0 - 1.0;
+	float e = 0.0;
+	vec2 offs[4] = vec2[](vec2(o.x, 0.0), vec2(-o.x, 0.0), vec2(0.0, o.y), vec2(0.0, -o.y));
+	for (int i = 0; i < 4; i++) {
+		vec2 uv = SCREEN_UV + offs[i];
+		float zn = lin(uv, INV_PROJECTION_MATRIX);
+		// solo il lato piu' lontano dello spigolo diventa nero: la linea sta FUORI dall'oggetto davanti
+		if (z - zn > depth_k * zn + 0.015) e = 1.0;
+		vec3 nn = texture(normal_tex, uv).xyz * 2.0 - 1.0;
+		if (dot(n, nn) < normal_k && abs(z - zn) < 0.5) e = max(e, 0.85);
+	}
+	if (z > 55.0) e = 0.0;
 	ALBEDO = col.rgb;
+	ALPHA = e * col.a;
 }
 """
-static var _out_mats := {}
-
-static func _outline_mat(from_center: bool) -> ShaderMaterial:
-	if not _out_mats.has(from_center):
-		var sh := Shader.new()
-		sh.code = OUTLINE_SHADER
-		var m := ShaderMaterial.new()
-		m.shader = sh
-		m.set_shader_parameter("from_center", from_center)
-		_out_mats[from_center] = m
-	return _out_mats[from_center]
 
 
-static func _outlines(root: Node3D) -> void:
-	var todo: Array[Node] = [root]
-	while not todo.is_empty():
-		var n: Node = todo.pop_back()
-		todo.append_array(n.get_children())
-		if not (n is MeshInstance3D):
-			continue
-		var mi: MeshInstance3D = n
-		if mi.mesh == null or mi.mesh is QuadMesh or mi.mesh is PlaneMesh:
-			continue
-		var sz := mi.get_aabb().size * mi.global_transform.basis.get_scale() if mi.is_inside_tree() else mi.get_aabb().size * mi.transform.basis.get_scale()
-		# niente bordo su pavimenti, finiture dei muri, tappeti, vetri: solo oggetti con un po' di volume
-		if minf(sz.x, minf(sz.y, sz.z)) < 0.02:
-			continue
-		if sz.y < 0.06 and maxf(sz.x, sz.z) > 2.0:
-			continue
-		var mat := mi.material_override if mi.material_override else mi.mesh.surface_get_material(0)
-		if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
-			continue
-		mi.material_overlay = _outline_mat(mi.mesh is BoxMesh or mi.mesh is CylinderMesh)
+# da chiamare sulla camera del livello (mamma3d): aggiunge il passaggio dei contorni
+static func contorni(cam: Camera3D) -> void:
+	var sh := Shader.new()
+	sh.code = CONTORNI_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.extra_cull_margin = 16384.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(0, 0, -1.0)
+	cam.add_child(mi)
 
 
 # Quadri, orologi, specchi, pensili, piastrelle: le cose APPESE (registrate con _hang) diventano figlie

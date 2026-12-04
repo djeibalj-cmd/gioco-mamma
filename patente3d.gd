@@ -311,6 +311,7 @@ func _build_car() -> void:
 		mi.material_override = skin
 		hand.add_child(mi)
 		hand.transform = Transform3D(hb.scaled(Vector3.ONE * 1.12), gp - hb * (Ragazza.GRIP * 1.12))
+		hand.set_meta("gp", gp)
 		wheel.add_child(hand)
 		hands.append(hand)
 		var fa := Forme.mi(dash_root, A.avambraccio(0.36, 0.04, 0.033, 0.88, 0.6), sleeve)     # manica della felpa con le grinze
@@ -364,7 +365,27 @@ func _between(n: Node3D, a: Vector3, b: Vector3) -> void:
 
 
 func _update_arms() -> void:
-	# avambracci dal gomito (fermo) al polso (che gira col volante)
+	# mani: il pugno resta sulla corona (stessa presa) ma il polso e' DRITTO, in linea con
+	# l'avambraccio che arriva dal gomito; si riorienta a ogni fotogramma mentre il volante gira.
+	var inv := dash_root.global_transform.affine_inverse()
+	for k in hands.size():
+		var hand: Node3D = hands[k]
+		var gp: Vector3 = hand.get_meta("gp")
+		var wt := inv * wheel.global_transform              # dallo spazio del volante a quello del cruscotto
+		var g := wt * gp
+		var tan := (wt.basis * Vector3(cos(atan2(gp.x, -gp.z)), 0.0, sin(atan2(gp.x, -gp.z)))).normalized()
+		var ax := (wt.basis * Vector3.UP).normalized()      # asse del piantone, verso il guidatore
+		var el: Vector3 = arms[k][2]
+		var f := (g - el).normalized()
+		var yv := (f - tan * f.dot(tan)).normalized()
+		var xv := tan
+		var zv := xv.cross(yv)
+		if zv.dot(-ax) < 0.0:                               # palmo verso il volante, dorso verso il guidatore
+			xv = -xv
+			zv = -zv
+		var hb := Basis(xv, yv, zv).scaled(Vector3.ONE * 1.12)
+		var local := Transform3D(hb, g - hb * Ragazza.GRIP)
+		hand.global_transform = dash_root.global_transform * local
 	for k in hands.size():
 		var hand: Node3D = hands[k]
 		var wr := dash_root.to_local(hand.global_transform * Vector3(0, -0.01, -0.005))

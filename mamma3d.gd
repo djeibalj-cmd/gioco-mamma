@@ -284,6 +284,7 @@ func _build_camera() -> void:
 	cam = Camera3D.new()
 	Forme.put(cam, {"fov": CAM_FOV, "near": 0.1, "far": 60.0, "current": true})
 	add_child(cam)
+	Casa.contorni(cam)          # bordini neri attorno a mobili, oggetti e personaggi
 	_update_camera(1.0, true)
 
 
