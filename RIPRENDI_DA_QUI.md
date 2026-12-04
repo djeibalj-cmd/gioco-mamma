@@ -16,7 +16,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
    2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
    3. **invialo all'utente**.
    L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
-   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 13 → il prossimo è il 14.**
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 14 → il prossimo è il 15.**
    - Comando (dalla cartella del repository; sostituisci N):
      ```
      sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
@@ -69,7 +69,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
   - `Forme.mi`, `rbox`, `lathe`, `sfx`, `tex`. Le texture si caricano da `assets/tex/<nome>_a.jpg`, `_n.png` e `_o.png` (R = AO, G = ruvidità).
 - **Passata di realismo**:
   - `Forme.mat` aggiunge da solo un micro-dettaglio (`_dettaglio`) ai materiali senza texture. Per escluderne uno: `"liscio": true`.
-  - Texture nuove in `tools/texture_realismo.py` (`dettaglio`, `prato`, `alluminio_opaco`).
+  - Texture nuove in `tools/texture_realismo.py` (`dettaglio`, `prato`, `alluminio_opaco`, `roccia_infernale`, `masso_lavico`).
   - Ambienti: luce ambiente bassa, contrasto ~1.1, ombre morbide, nebbia leggera. Ambiente alto con cielo chiaro = immagine piatta; nebbia volumetrica = effetto latte.
 - `livello_base.gd`: base comune dei livelli 6-15 (`make_env`, HUD, domande della mamma). I livelli 1-5 hanno il loro ambiente.
 - `ragazza.gd`: personaggi seduti o di busto (Giulia, la mamma, il figlio, la zia).
@@ -100,13 +100,16 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 ## 6. Ultime consegne
 - **Zip 10**: passata di realismo su tutti i livelli (micro-dettaglio, luci e ombre, prato vero nel 10, inferno con roccia vulcanica).
 - **Zip 11**: aldilà (11) meno "lattiginoso".
-- **Zip 12** (ultimo, richiesto dall'utente punto per punto):
+- **Zip 12** (richiesto dall'utente punto per punto):
   - livello 6: tolti i cartelli sulla fune;
   - livello 9: buche più piccole del 20% e **semaforo 3D vero** (cassetta rettangolare, pannello bordato, 3 lenti a cupola con visiera; quando cambia colore si accende SOLO la cupola);
   - livello 8: portatile in **alluminio opaco** vero;
   - scelta livelli pagina 3: **cabina di pilotaggio completa** al posto del vuoto (pannello sopra le teste, interruttori, porta sul corridoio, finestrini, sedili veri, fusoliera attorno al parabrezza), e la **mano della mamma appoggiata sulla spalla** del figlio (prima ci entrava dentro). Sistemata anche la pagina 2.
 
 - **Zip 13**: dentista e assistente interi in piedi (con le gambe, fermi, mani sugli attrezzi, niente più "volo"); angelo del purgatorio rifatto come un vero angelo (tunica, ali di piume, aureola, pergamena) in cima a una scaletta di pietra.
+
+- **Zip 14** (ultimo): inferno (13) con parete di roccia infernale grezza scavata (non piu' cilindro), massi di basalto con crepe di lava al posto dei telefoni (grandi all'inizio, tanti piccoli nel III girone), lumini piu' grandi.
+  **IN ATTESA**: l'utente vuole aggiungere alla fine dell'inferno un BOSS da combattere, LUCIFERO. I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

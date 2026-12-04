@@ -22,9 +22,9 @@ const WALL_BURN := 14.0
 
 # i gironi: [inizio (secondi), nome, cosa dice Virgilio]
 const GIRONI := [
-	[0.0, "I GIRONE - IL LIMBO", "Qui stanno quelli che non rispondevano mai. Ora i telefoni sono grandi come case. E squillano."],
+	[0.0, "I GIRONE - IL LIMBO", "Qui stanno quelli che non rispondevano mai. Ora gli piovono addosso macigni grandi come case. Come i silenzi che facevano."],
 	[14.0, "II GIRONE - LA BUFERA", "Quelli che uscivano la sera invece di richiamare. Il vento li sbatte di qua e di la'. Tieniti!"],
-	[28.0, "III GIRONE - I GOLOSI", "Quelli che lasciavano il piatto a meta'. Ora piovono polpette. Per l'eternita'."],
+	[28.0, "III GIRONE - I GOLOSI", "Quelli che lasciavano il piatto a meta'. Qui piove la pietra lavica: dura come le polpette della nonna. Per l'eternita'."],
 	[42.0, "IV GIRONE - IL VISUALIZZATO", "Quelli che lasciavano la mamma con le due spunte blu. Le spunte ora girano. E tagliano."],
 	[56.0, "V GIRONE - I BUGIARDI", "Quelli che dicevano \"sto arrivando\" ed erano ancora a letto. Le porte qui sono strette. Mira al buco!"],
 ]
@@ -109,7 +109,7 @@ func _init() -> void:
 		{"q": "Dove sei? Si sente un caldo da qui!", "a": ["In un posto caldo, mamma. Tranquilla.", "All'Inferno", "In sauna con gli amici"], "good": 0},
 		{"q": "Ti sei messo la maglietta della salute?", "a": ["Sì mamma, anche qui", "Mamma, è l'Inferno", "Sto bruciando, non serve"], "good": 0},
 		{"q": "Chi è quel signore che parla? Ti fai accompagnare dagli sconosciuti?", "a": ["È il nonno di un amico, mamma", "È Virgilio, un poeta morto", "Non lo so, mi ha preso per mano"], "good": 0},
-		{"q": "Hai mangiato? Lì sotto si mangia?", "a": ["Ho mangiato prima di cadere", "Piovono polpette, mamma", "No"], "good": 0},
+		{"q": "Hai mangiato? Lì sotto si mangia?", "a": ["Ho mangiato prima di cadere", "Piovono sassi, mamma", "No"], "good": 0},
 		{"q": "Perché urli? Cos'è questo rumore?", "a": ["È la TV, mamma", "Sto cadendo in un pozzo infinito", "Stanno torturando uno"], "good": 0},
 		{"q": "Ti ho visto online e non mi hai risposto. Spiegami.", "a": ["Ti stavo per chiamare io", "Ero impegnato a cadere", "Non ero io, era il telefono"], "good": 0},
 		{"q": "A che ora torni? Così butto la pasta.", "a": ["Tra un'oretta, mamma", "Dipende da quanto è profondo", "Mai, probabilmente"], "good": 0},
@@ -120,9 +120,9 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	env = make_env({"ambient_light_energy": 0.5, "tonemap_exposure": 1.0, "glow_intensity": 1.1, "glow_bloom": 0.15, "glow_hdr_threshold": 0.9,
-		"fog_enabled": true, "fog_light_color": Color(0.25, 0.045, 0.0), "fog_density": 0.016, "fog_sky_affect": 1.0,
-		"adjustment_saturation": 1.05, "adjustment_contrast": 1.12, "background_mode": Environment.BG_COLOR, "background_color": Color(0.12, 0.01, 0.0)}, {
+	env = make_env({"ambient_light_energy": 0.3, "tonemap_exposure": 1.0, "glow_intensity": 1.1, "glow_bloom": 0.15, "glow_hdr_threshold": 0.9,
+		"fog_enabled": true, "fog_light_color": Color(0.2, 0.055, 0.025), "fog_density": 0.018, "fog_sky_affect": 1.0,
+		"adjustment_saturation": 0.85, "adjustment_contrast": 1.15, "background_mode": Environment.BG_COLOR, "background_color": Color(0.12, 0.01, 0.0)}, {
 		"sky_top_color": Color(0.3, 0.03, 0.0), "sky_horizon_color": Color(0.5, 0.1, 0.0), "ground_bottom_color": Color(0.2, 0.02, 0.0),
 		"ground_horizon_color": Color(0.5, 0.1, 0.0)})
 	hole_shader = Shader.new()
@@ -133,43 +133,42 @@ uniform vec2 buco = vec2(0.0, 0.0);
 uniform float raggio = 1.0;
 uniform float bordo = 3.7;
 uniform sampler2D roccia : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D vene : source_color, filter_linear_mipmap, repeat_enable;
 varying vec2 p;
 void vertex() { p = VERTEX.xz; }
 void fragment() {
 	float d = distance(p, buco);
 	if (d < raggio || length(p) > bordo) discard;
 	float e = smoothstep(raggio + 0.25, raggio, d);
-	vec3 r = texture(roccia, p * 0.35).rgb * vec3(0.55, 0.32, 0.25);
+	vec3 r = texture(roccia, p * 0.3).rgb * 2.2;
 	ALBEDO = mix(r, vec3(1.0, 0.45, 0.05), e);
-	EMISSION = vec3(1.0, 0.35, 0.02) * e * 4.0;
+	EMISSION = vec3(1.0, 0.35, 0.02) * e * 4.0 + texture(vene, p * 0.3).rgb * 2.0 + r * 0.22;
 	ROUGHNESS = 0.9;
 }
 """
-	# roccia vulcanica scura e ruvida: la luce rossa viene dalle braci e dalla lava, non dalla roccia stessa
-	var rock := Forme.mat("roccia_inferno", "roccia", {"albedo_color": Color(0.5, 0.36, 0.31), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35),
-		"cull_mode": BaseMaterial3D.CULL_FRONT, "emission_enabled": true, "emission": Color(0.25, 0.04, 0.0), "emission_energy_multiplier": 0.22,
-		"normal_scale": 1.6, "roughness": 0.85})
-	var lava := Forme.mat("lava_anello", "", {"albedo_color": Color(1.0, 0.4, 0.05), "emission_enabled": true, "emission": Color(1.0, 0.35, 0.03),
-		"emission_energy_multiplier": 4.0, "cull_mode": BaseMaterial3D.CULL_DISABLED})
-	var ledge := Forme.mat("cornice_inferno", "roccia", {"albedo_color": Color(0.35, 0.2, 0.17), "uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4)})
-	# tubi aperti (senza tappi: sennò il fondo di ogni pezzo copre tutto)
-	var tubo := CylinderMesh.new()
-	Forme.put(tubo, {"top_radius": R_TUNNEL, "bottom_radius": R_TUNNEL, "height": SEG_H, "radial_segments": 28, "rings": 2, "cap_top": false, "cap_bottom": false})
-	var anello := CylinderMesh.new()
-	Forme.put(anello, {"top_radius": R_TUNNEL - 0.04, "bottom_radius": R_TUNNEL - 0.04, "height": 0.25, "radial_segments": 28, "rings": 1, "cap_top": false, "cap_bottom": false})
+	# parete: roccia infernale grezza (bordeaux/cremisi) con vene di lava che brillano da sole
+	var rock := _mat_roccia("parete_inferno", 1.0)
+	var lava := Forme.mat("lava_fessura", "", {"albedo_color": Color(1.0, 0.42, 0.06), "emission_enabled": true, "emission": Color(1.0, 0.36, 0.04),
+		"emission_energy_multiplier": 3.0, "cull_mode": BaseMaterial3D.CULL_DISABLED, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
+	_wall_params()
 	for k in SEG_N:
 		var s := Node3D.new()
 		s.position.y = -float(k) * SEG_H
 		add_child(s)
-		Forme.mi(s, tubo, rock, Vector3(0, -SEG_H * 0.5, 0), Vector3.ZERO, Vector3.ONE, false)
-		# una cornice di roccia con una crepa di lava, e qualche anima seduta sul bordo
-		Forme.mi(s, anello, lava, Vector3(0, -2.0, 0), Vector3.ZERO, Vector3.ONE, false)
-		for j in 5:
-			var a := float(j) / 5.0 * TAU + float(k) * 0.7
-			Forme.mi(s, Forme.rbox(1.2, 0.3, 0.6, 0.1), ledge, Vector3(cos(a), 0, sin(a)) * (R_TUNNEL - 0.25) + Vector3(0, -6.0, 0), Vector3(0, -rad_to_deg(a) + 90.0, 0), Vector3.ONE, false)
+		# il pozzo non e' un cilindro: e' scavato nella montagna, ogni pezzo combacia col successivo
+		Forme.mi(s, _tunnel_mesh(k), rock, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		# una fessura di lava che corre sulla parete, e speroni di roccia sporgenti
+		Forme.mi(s, _fessura_mesh(k), lava, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		for j in 4:
+			var a := float(j) / 4.0 * TAU + float(k) * 0.9 + 0.4
+			var yy := -5.0 - float((j * 3 + k) % 5)
+			var rr := _r_wall(a, float(k) * SEG_H - yy) - 0.15
+			var sp := Forme.mi(s, _rock_mesh((j + k * 4) % ROCK_VARIANTS), _mat_roccia("sperone_inferno", 1.15), Vector3(cos(a), 0, sin(a)) * rr + Vector3(0, yy, 0),
+				Vector3(rng.randf() * 40.0, -rad_to_deg(a), rng.randf() * 30.0), Vector3(0.75, 0.38, 0.6), false)
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var lamp := OmniLight3D.new()
 		lamp.position = Vector3(0, -2.0, 0)
-		Forme.put(lamp, {"light_color": Color(1.0, 0.4, 0.1), "light_energy": 3.5, "omni_range": 8.0, "shadow_enabled": false})
+		Forme.put(lamp, {"light_color": Color(1.0, 0.5, 0.25), "light_energy": 2.6, "omni_range": 8.5, "shadow_enabled": false})
 		s.add_child(lamp)
 		segs.append(s)
 	# braci che salgono
@@ -178,11 +177,207 @@ void fragment() {
 	for k in 40:
 		var e := Forme.mi(self, Forme.sphere(0.03, 6), ember, Vector3(rng.randf_range(-3, 3), rng.randf_range(-40, 0), rng.randf_range(-3, 3)), Vector3.ZERO, Vector3.ONE, false)
 		embers.append(e)
+	# bagliore della lava che sale dal fondo: illumina i massi mentre ti arrivano incontro (non sono sagome nere)
+	var fondo := OmniLight3D.new()
+	Forme.put(fondo, {"light_color": Color(1.0, 0.45, 0.18), "light_energy": 2.2, "omni_range": 18.0, "omni_attenuation": 0.8, "shadow_enabled": false})
+	fondo.position = Vector3(0, -9.0, 0)
+	add_child(fondo)
+	# luce dall'alto di lato (la bocca del pozzo): da' forma ai massi lungo tutta la caduta
+	var cima := SpotLight3D.new()
+	Forme.put(cima, {"light_color": Color(1.0, 0.8, 0.66), "light_energy": 3.0, "spot_range": 85.0, "spot_angle": 32.0, "spot_attenuation": 0.3, "shadow_enabled": false})
+	cima.position = Vector3(2.0, 2.0, 1.2)
+	cima.rotation_degrees = Vector3(-90, 0, 0)
+	add_child(cima)
 	cam = make_camera(78.0, 80.0)
 	cam.rotation_degrees = Vector3(-90, 0, 0)
 	add_child(cam)
 	_build_arms()
 	_build_lucifero()
+
+
+# ------------------------------------------------------------ roccia del pozzo
+
+const ROCK_VARIANTS := 8
+var _wall := []                 # onde che deformano la parete: [ampiezza, n giro, m lungo il pozzo, fase]
+var _rock_cache := {}
+
+
+func _wall_params() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 1300
+	# n e m interi: la parete si ripete esattamente ogni giro e ogni SEG_N*SEG_H metri (niente cuciture)
+	var spec := [[0.30, 1, 2], [0.26, 2, 3], [0.2, 3, 5], [0.14, 4, 7], [0.12, 5, 9], [0.09, 7, 13], [0.07, 9, 17], [0.05, 12, 24], [0.04, 15, 31], [0.03, 19, 40], [0.025, 25, 53]]
+	for w in spec:
+		_wall.append([float(w[0]), float(w[1]) * (1 if r.randf() < 0.5 else -1), float(w[2]), r.randf() * TAU])
+
+
+# raggio della parete all'angolo th, a v metri dall'inizio del giro del pozzo
+func _r_wall(th: float, v: float) -> float:
+	var r := R_TUNNEL + 0.25
+	var k := TAU / (SEG_H * SEG_N)
+	for w in _wall:
+		r += float(w[0]) * sin(float(w[1]) * th + float(w[2]) * k * v + float(w[3]))
+	return r
+
+
+func _tunnel_mesh(seg: int) -> ArrayMesh:
+	var NA := 64
+	var NV := 30
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := []
+	for i in NV + 1:
+		var y := -SEG_H * float(i) / float(NV)
+		var v := float(seg) * SEG_H - y
+		for j in NA + 1:
+			var th := TAU * float(j) / float(NA)
+			var r := _r_wall(th, v)
+			var p := Vector3(cos(th) * r, y, sin(th) * r)
+			# normale: dalle derivate della superficie, rivolta verso il centro del pozzo
+			var e := 0.01
+			var pa := Vector3(cos(th + e) * _r_wall(th + e, v), y, sin(th + e) * _r_wall(th + e, v)) - p
+			var pv := Vector3(cos(th) * _r_wall(th, v + e), y - e, sin(th) * _r_wall(th, v + e)) - p
+			var nrm := pa.cross(pv).normalized()
+			if nrm.dot(Vector3(p.x, 0, p.z)) > 0.0:
+				nrm = -nrm
+			st.set_normal(nrm)
+			# UV: 5 ripetizioni sul giro, una ogni 4 m in altezza (12 m = 3 esatte: combacia col pezzo dopo)
+			st.set_uv(Vector2(5.0 * float(j) / float(NA), v / 4.0))
+			st.add_vertex(p)
+	for i in NV:
+		for j in NA:
+			var a := i * (NA + 1) + j
+			var b := a + NA + 1
+			st.add_index(a)
+			st.add_index(a + 1)
+			st.add_index(b)
+			st.add_index(a + 1)
+			st.add_index(b + 1)
+			st.add_index(b)
+	st.generate_tangents()
+	return st.commit()
+
+
+func _fessura_mesh(seg: int) -> ArrayMesh:
+	# una crepa di lava sottile e storta che taglia la parete (spessa al centro, a punta ai capi)
+	var r := RandomNumberGenerator.new()
+	r.seed = 77 + seg
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for arc in 2:
+		var th0 := r.randf() * TAU
+		var span := r.randf_range(1.2, 2.4)
+		var y0 := -r.randf_range(1.5, 10.0)
+		var n := 40
+		var prev := []
+		for i in n + 1:
+			var f := float(i) / float(n)
+			var th := th0 + span * f
+			var y := y0 + 0.5 * sin(f * 9.0 + float(seg)) + 0.18 * sin(f * 31.0)
+			var w := 0.032 * sin(f * PI) * (0.55 + 0.45 * sin(f * 23.0))
+			var rr := _r_wall(th, float(seg) * SEG_H - y) - 0.03
+			var c := Vector3(cos(th) * rr, y, sin(th) * rr)
+			var cur := [c + Vector3(0, w, 0), c - Vector3(0, w, 0)]
+			if i > 0:
+				for q in [prev[0], prev[1], cur[0], prev[1], cur[1], cur[0]]:
+					st.add_vertex(q)
+			prev = cur
+	return st.commit()
+
+
+func _mat_roccia(key: String, scuro: float) -> StandardMaterial3D:
+	# parete: roccia rossa della montagna; massi e speroni: basalto scuro con chiazze ossidate (si staccano dalla parete)
+	var base := "masso_lavico" if key == "masso_inferno" else "roccia_infernale"
+	var chiaro := 1.4 if base == "masso_lavico" else 1.1
+	var m := Forme.mat(key, base, {"albedo_color": Color(1.0, 0.97, 0.95) * chiaro * scuro, "cull_mode": BaseMaterial3D.CULL_DISABLED,
+		"normal_scale": 1.5, "roughness": 1.0, "vertex_color_use_as_albedo": true})
+	if not m.emission_enabled:
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.5, 0.15)
+		m.emission_texture = Forme.tex(base + "_e.png")
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY     # brillano solo le vene di lava
+		m.emission_energy_multiplier = 2.4
+		if key != "parete_inferno":
+			m.uv1_triplanar = true
+			m.uv1_scale = Vector3(1.15, 1.15, 1.15)
+			m.normal_scale = 2.0
+	return m
+
+
+# masso irregolare: sfera deformata dal rumore, tagliata da qualche faccia piatta (come una roccia spaccata),
+# con l'ombra nelle conche dipinta nei vertici
+func _rock_mesh(variant: int) -> ArrayMesh:
+	if _rock_cache.has(variant):
+		return _rock_cache[variant]
+	var nz := FastNoiseLite.new()
+	nz.seed = 31 + variant * 17
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.9
+	nz.fractal_octaves = 4
+	var r := RandomNumberGenerator.new()
+	r.seed = 500 + variant
+	var cuts := []
+	for i in 4:
+		var d := Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized()
+		cuts.append([d, r.randf_range(0.62, 0.85)])
+	var stretch := Vector3(r.randf_range(0.85, 1.2), r.randf_range(0.75, 1.0), r.randf_range(0.85, 1.2))
+	var RINGS := 30
+	var SEGS := 48
+	var grid := []
+	var by_key := {}
+	for i in RINGS + 1:
+		var row := []
+		var phi := PI * float(i) / float(RINGS)
+		for j in SEGS + 1:
+			var th := TAU * float(j) / float(SEGS)
+			var d := Vector3(sin(phi) * cos(th), cos(phi), sin(phi) * sin(th))
+			var n1 := nz.get_noise_3dv(d * 1.3)
+			var ridge := 1.0 - absf(nz.get_noise_3dv(d * 3.1 + Vector3(9, 9, 9)))
+			var fine := nz.get_noise_3dv(d * 7.5 + Vector3(3, 5, 1))
+			var grit := nz.get_noise_3dv(d * 16.0 + Vector3(7, 2, 8))
+			var h := 0.82 + 0.22 * n1 + 0.08 * ridge + 0.045 * fine + 0.015 * grit
+			var p := d * h * stretch
+			for cdat in cuts:
+				var cn: Vector3 = cdat[0]
+				var off: float = cdat[1]
+				var dd := p.dot(cn)
+				if dd > off:
+					p -= cn * (dd - off) * 0.92
+			row.append(p)
+			by_key[_vkey(p)] = Vector3.ZERO
+		grid.append(row)
+	# normali morbide anche lungo le cuciture della sfera (vertici uguali = stessa normale)
+	for i in RINGS:
+		for j in SEGS:
+			var tri := [[grid[i][j], grid[i + 1][j], grid[i][j + 1]], [grid[i][j + 1], grid[i + 1][j], grid[i + 1][j + 1]]]
+			for t3 in tri:
+				var fn: Vector3 = (t3[1] - t3[0]).cross(t3[2] - t3[0])
+				for q in t3:
+					by_key[_vkey(q)] += fn
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in RINGS:
+		for j in SEGS:
+			# ordine dei vertici: faccia davanti verso l'esterno (sennò Godot gira le normali e il masso esce nero)
+			for q in [grid[i][j], grid[i][j + 1], grid[i + 1][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]:
+				var nn: Vector3 = by_key[_vkey(q)]
+				if nn.dot(q) < 0.0:
+					nn = -nn
+				nn = nn.normalized()
+				# ombra nelle conche (piu' vicine al centro), un po' di basalto scuro qua e la'
+				var cav := clampf((q.length() - 0.62) / 0.35, 0.0, 1.0)
+				var spot := clampf(nz.get_noise_3dv(q * 2.4 + Vector3(4, 1, 7)) * 2.0 + 0.2, 0.0, 1.0)
+				var k := lerpf(0.5, 1.0, cav) * lerpf(1.0, 0.7, spot)
+				st.set_color(Color(k, k * 0.96, k * 0.95))
+				st.set_normal(nn)
+				st.add_vertex(q)
+	var m := st.commit()
+	_rock_cache[variant] = m
+	return m
+
+
+func _vkey(p: Vector3) -> Vector3i:
+	return Vector3i(roundi(p.x * 1000.0), roundi(p.y * 1000.0), roundi(p.z * 1000.0))
 
 
 func _build_arms() -> void:
@@ -317,14 +512,14 @@ func _spawn(g: int, diff: float) -> void:
 	var gap := lerpf(1.6, 0.95, diff)
 	match g:
 		0:
-			_spawn_phone()
-			if diff > 0.08 and rng.randf() < 0.4:
-				_spawn_phone()
+			# pochi massi enormi: si vedono arrivare da lontano, facili da schivare
+			_spawn_massi(2 if diff > 0.08 and rng.randf() < 0.4 else 1, 1.0, 1.4, 0.0)
 		1:
-			_spawn_phone()
+			_spawn_massi(1, 1.05, 1.4, 0.0)
 			gap *= 1.2
 		2:
-			_spawn_polpette(4 + int(diff * 4.0))
+			# la pioggia di sassi: tanti, piu' piccoli
+			_spawn_massi(4 + int(diff * 4.0), 0.42, 0.66, 2.2)
 			gap *= 0.85
 		3:
 			_spawn_spunte()
@@ -346,38 +541,34 @@ func _add_obs(n: Node3D, kind: String, extra: Dictionary) -> void:
 	obs.append(o)
 
 
-func _spawn_phone() -> void:
+func _spawn_massi(k: int, rmin: float, rmax: float, dy_step: float) -> void:
 	var n := Node3D.new()
-	var c := Vector2(rng.randf_range(-1.6, 1.6), rng.randf_range(-1.6, 1.6))
-	var yaw := rng.randf() * PI
-	n.position = Vector3(c.x, 0, c.y)
-	n.rotation.y = yaw
-	var body := Forme.mat("telefono_gigante", "", {"albedo_color": Color(0.06, 0.06, 0.07), "roughness": 0.3, "metallic": 0.5})
-	var scr := Forme.mat("schermo_gigante", "", {"albedo_color": Color(0.1, 0.6, 0.25), "emission_enabled": true, "emission": Color(0.2, 0.9, 0.4), "emission_energy_multiplier": 2.5})
-	Forme.mi(n, Forme.rbox(1.35, 0.2, 2.5, 0.15), body, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(n, Forme.box(1.15, 0.02, 2.1), scr, Vector3(0, 0.11, 0), Vector3.ZERO, Vector3.ONE, false)
-	var l := Label3D.new()
-	Forme.put(l, {"text": "MAMMA\n☎ 47 chiamate perse", "font_size": 64, "pixel_size": 0.006, "modulate": Color(1, 1, 1), "outline_size": 8, "outline_modulate": Color(0, 0.2, 0.05)})
-	l.position = Vector3(0, 0.13, 0)
-	l.rotation_degrees = Vector3(-90, 0, 0)
-	n.add_child(l)
-	_add_obs(n, "phone", {"c": c, "yaw": yaw})
-
-
-func _spawn_polpette(k: int) -> void:
-	var meat := Forme.mat("polpetta_inferno", "carne", {"albedo_color": Color(0.55, 0.28, 0.16), "roughness": 0.8, "uv1_triplanar": true})
-	var sauce := Forme.mat("sugo_inferno", "", {"albedo_color": Color(0.75, 0.08, 0.03), "roughness": 0.25})
 	var balls: Array = []
-	var n := Node3D.new()
 	var dy := 0.0
+	var big := rmin >= 0.9
 	for i in k:
-		var p := Vector2(rng.randf_range(-2.1, 2.1), rng.randf_range(-2.1, 2.1))
-		var r := rng.randf_range(0.4, 0.62)
-		Forme.mi(n, Forme.sphere(r, 14), meat, Vector3(p.x, dy, p.y), Vector3(rng.randf() * 90, rng.randf() * 90, 0), Vector3.ONE, false)
-		Forme.mi(n, Forme.sphere(r * 0.75, 10), sauce, Vector3(p.x, dy + r * 0.45, p.y), Vector3.ZERO, Vector3(1, 0.35, 1), false)
-		balls.append([p, r, dy])
-		dy -= 2.2
-	_add_obs(n, "polpette", {"balls": balls, "hit": []})
+		var r := rng.randf_range(rmin, rmax)
+		var lim := 1.6 if big else 2.1
+		var p := Vector2(rng.randf_range(-lim, lim), rng.randf_range(-lim, lim))
+		# due massi grandi insieme: mai uno sopra l'altro, deve restare un varco
+		for tries in 12:
+			var ok := true
+			for b in balls:
+				if p.distance_to(b[0]) < r + float(b[1]) + 0.9:
+					ok = false
+			if ok:
+				break
+			p = Vector2(rng.randf_range(-lim, lim), rng.randf_range(-lim, lim))
+		var piv := Node3D.new()
+		piv.position = Vector3(p.x, dy, p.y)
+		n.add_child(piv)
+		var mi := Forme.mi(piv, _rock_mesh(rng.randi() % ROCK_VARIANTS), _mat_roccia("masso_inferno", 1.0), Vector3.ZERO,
+			Vector3(rng.randf() * 360.0, rng.randf() * 360.0, rng.randf() * 360.0), Vector3.ONE * r, false)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var spin := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)) * (0.8 if big else 2.0)
+		balls.append([p, r, dy, piv, spin])
+		dy -= dy_step
+	_add_obs(n, "massi", {"balls": balls, "tail": -dy - dy_step if k > 1 else 0.0})
 
 
 func _spawn_spunte() -> void:
@@ -402,12 +593,14 @@ func _spawn_porta(r: float) -> void:
 	m.shader = hole_shader
 	m.set_shader_parameter("buco", hc)
 	m.set_shader_parameter("raggio", r)
-	m.set_shader_parameter("bordo", R_TUNNEL + 0.1)
-	m.set_shader_parameter("roccia", Forme.tex("roccia_a.jpg"))
-	Forme.mi(n, Forme.plane(R_TUNNEL * 2.2, R_TUNNEL * 2.2), m, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	m.set_shader_parameter("bordo", R_TUNNEL + 1.6)
+	m.set_shader_parameter("roccia", Forme.tex("roccia_infernale_a.jpg"))
+	m.set_shader_parameter("vene", Forme.tex("roccia_infernale_e.png"))
+	Forme.mi(n, Forme.plane(R_TUNNEL * 2.9, R_TUNNEL * 2.9), m, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	var l := Label3D.new()
-	Forme.put(l, {"text": "\"STO ARRIVANDO\"", "font_size": 72, "pixel_size": 0.008, "modulate": Color(1, 0.85, 0.4), "outline_size": 12, "outline_modulate": Color(0.2, 0, 0)})
-	var lp := -hc.normalized() * 2.4 if hc.length() > 0.1 else Vector2(0, 2.4)
+	Forme.put(l, {"text": "\"STO ARRIVANDO\"", "font_size": 72, "pixel_size": 0.0045, "modulate": Color(1, 0.85, 0.4), "outline_size": 12, "outline_modulate": Color(0.2, 0, 0)})
+	# la scritta resta dentro il pozzo (la parete irregolare non la deve tagliare)
+	var lp := -hc.normalized() * 1.25 if hc.length() > 0.1 else Vector2(0, 1.25)
 	l.position = Vector3(lp.x, 0.05, lp.y)
 	l.rotation_degrees = Vector3(-90, 0, 0)
 	n.add_child(l)
@@ -421,10 +614,13 @@ func _spawn_lumino() -> void:
 	var fl := Forme.mat("lumino_fiamma", "", {"albedo_color": Color(1, 0.75, 0.3), "emission_enabled": true, "emission": Color(1.0, 0.7, 0.2),
 		"emission_energy_multiplier": 9.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
 	var cup := Forme.mat("lumino_vaso", "", {"albedo_color": Color(0.85, 0.1, 0.1), "roughness": 0.3, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA})
-	Forme.mi(n, Forme.cyl(0.16, 0.13, 0.22, 12), cup, Vector3(0, -0.1, 0), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(n, Forme.sphere(0.12, 10), fl, Vector3(0, 0.08, 0), Vector3.ZERO, Vector3(1, 1.6, 1), false)
+	var lid := Forme.mat("lumino_coperchio", "", {"albedo_color": Color(0.75, 0.6, 0.3), "metallic": 0.9, "roughness": 0.35})
+	# un po' piu' grandi di prima (x1.35): vaso di vetro rosso, bordino dorato, fiamma
+	Forme.mi(n, Forme.cyl(0.22, 0.18, 0.3, 16), cup, Vector3(0, -0.13, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(n, Forme.cyl(0.225, 0.225, 0.035, 16), lid, Vector3(0, 0.03, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(n, Forme.sphere(0.16, 12), fl, Vector3(0, 0.12, 0), Vector3.ZERO, Vector3(1, 1.6, 1), false)
 	var lt := OmniLight3D.new()
-	Forme.put(lt, {"light_color": Color(1, 0.7, 0.3), "light_energy": 1.5, "omni_range": 2.5, "shadow_enabled": false})
+	Forme.put(lt, {"light_color": Color(1, 0.7, 0.3), "light_energy": 1.8, "omni_range": 3.2, "shadow_enabled": false})
 	n.add_child(lt)
 	_add_obs(n, "lumino", {"c": p})
 
@@ -448,13 +644,6 @@ func _move_obstacles(delta: float) -> void:
 					var d := absf(pos.x * sin(a) - pos.y * cos(a))
 					if d < 0.75:
 						_hit("Visualizzato e tagliato!")
-			"phone":
-				n.position.x = o["c"].x + sin(t * 40.0) * 0.03
-				if not o["done"] and y0 < PLANE_Y and y1 >= PLANE_Y:
-					o["done"] = true
-					var dd: Vector2 = (pos - o["c"]).rotated(float(o["yaw"]))
-					if absf(dd.x) < 0.9 and absf(dd.y) < 1.5:
-						_hit("Ti ha preso in pieno un telefono!")
 			"porta":
 				if not o["done"] and y0 < PLANE_Y and y1 >= PLANE_Y:
 					o["done"] = true
@@ -462,15 +651,17 @@ func _move_obstacles(delta: float) -> void:
 						_hit("Bugiardo! Hai sbattuto contro la porta!")
 					else:
 						Forme.sfx(self, "fruscio.wav", -6.0)
-			"polpette":
+			"massi":
 				for b in o["balls"]:
+					var piv: Node3D = b[3]
+					piv.rotation += b[4] * delta
 					var by := y1 + float(b[2])
 					var by0 := y0 + float(b[2])
-					if by0 < PLANE_Y and by >= PLANE_Y and pos.distance_to(b[0]) < float(b[1]) + 0.3:
-						_hit("Polpetta in faccia!")
+					if by0 < PLANE_Y and by >= PLANE_Y and pos.distance_to(b[0]) < float(b[1]) * 0.88 + 0.28:
+						_hit("Ti ha preso in pieno un macigno!" if float(b[1]) >= 0.9 else "Sasso in faccia!")
 			"lumino":
 				n.rotation.y += delta * 2.0
-				if not o["done"] and y0 < PLANE_Y and y1 >= PLANE_Y and pos.distance_to(o["c"]) < 0.8:
+				if not o["done"] and y0 < PLANE_Y and y1 >= PLANE_Y and pos.distance_to(o["c"]) < 0.9:
 					o["done"] = true
 					lumini += 1
 					ui.n = lumini
@@ -478,7 +669,7 @@ func _move_obstacles(delta: float) -> void:
 					Forme.sfx(self, "fiammella.wav", -4.0)
 					hud.notice(tr("+1 LUMINO"))
 					n.visible = false
-		var top: float = y1 + (-8.0 if o["kind"] == "polpette" else 0.0)
+		var top: float = y1 - float(o.get("tail", 0.0)) - (1.5 if o["kind"] == "massi" else 0.0)
 		if top > 6.0:
 			n.queue_free()
 		else:

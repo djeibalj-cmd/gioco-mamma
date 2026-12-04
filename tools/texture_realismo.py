@@ -4,11 +4,15 @@
               (colore quasi bianco che moltiplica il colore del materiale: macchie, polvere, grana;
               normal map con grana fine e piccole ammaccature; ruvidita' che varia del 25%)
   alluminio_opaco  alluminio anodizzato sabbiato dei portatili: tinta uniforme, grana finissima, niente righe
+  roccia_infernale  roccia vulcanica grezza bordeaux/cremisi del pozzo dell'Inferno: creste, crepe, vene di lava
+              (mappa _e.png di emissione), impurita' minerali (zolfo, cenere), cavita' scure
+  masso_lavico  basalto scuro con chiazze ossidate e crepe di lava (massi che cadono nell'Inferno)
   prato       erba vera vista dall'alto (fili, trifoglio, zolle, terra che si vede)
 Uso: python3 tools/texture_realismo.py [nome]
 """
 import os, sys
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from genera_texture import fbm, noise, blur, lerp, c, save  # noqa: E402
@@ -56,6 +60,78 @@ def make_alluminio_opaco():
     save("alluminio_opaco", np.clip(alb, 0, 1), hm, None, rough)
 
 
+def _worley_f2f1(S, npts, rng, warp=None):
+    """distanza dal bordo delle celle di Voronoi (F2 - F1), ripetibile senza cuciture.
+    warp = (dx, dy) spostamenti per pixel: rende le crepe storte e naturali."""
+    pts = rng.random((npts, 2)) * S
+    allp = np.concatenate([pts + np.array([dx, dy]) * S for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    if warp is not None:
+        xx = xx + warp[0]
+        yy = yy + warp[1]
+    f1 = np.full((S, S), 1e9, np.float32)
+    f2 = np.full((S, S), 1e9, np.float32)
+    for px, py in allp:
+        d = np.sqrt((xx - px) ** 2 + (yy - py) ** 2)
+        f2 = np.where(d < f1, f1, np.minimum(f2, d))
+        f1 = np.minimum(f1, d)
+    return f2 - f1
+
+
+def make_masso_lavico():
+    make_roccia_infernale("masso_lavico", 4242,
+                          [(30, 26, 26), (72, 62, 60), (118, 102, 96)], (110, 30, 24), 0.32)
+
+
+def make_roccia_infernale(nome="roccia_infernale", seed=666,
+                          pal=((34, 6, 8), (92, 16, 18), (140, 36, 30)), ossido=None, hot_soglia=0.42):
+    rng = np.random.default_rng(seed)
+    S2 = S
+    # rilievo da parete di montagna: creste "ridged" grandi + medie + grana
+    r1 = 1.0 - np.abs(fbm(S2, S2, 3, 3, 6, rng) * 2.0 - 1.0)
+    r2 = 1.0 - np.abs(fbm(S2, S2, 9, 9, 5, rng) * 2.0 - 1.0)
+    grain = noise(S2, S2, 300, 300, rng)
+    grit = noise(S2, S2, 90, 90, rng)
+    # crepe storte: Voronoi deformato da rumore, poche e irregolari
+    wx = (fbm(S2, S2, 6, 6, 4, rng) - 0.5) * 90.0
+    wy = (fbm(S2, S2, 6, 6, 4, rng) - 0.5) * 90.0
+    cd = _worley_f2f1(S2, 26, rng, (wx, wy))
+    rotte = np.clip((fbm(S2, S2, 5, 5, 3, rng) - 0.35) * 3.0, 0, 1)   # le crepe si interrompono
+    crack = np.clip(1.0 - cd / (3.0 + 4.0 * grit), 0, 1) ** 1.5 * rotte
+    hm = 2.2 * r1 ** 1.6 + 1.2 * r2 ** 1.3 + 0.45 * grit + 0.25 * grain - 0.7 * crack
+    hm = blur(hm, 0.7)
+    h01 = (hm - hm.min()) / (hm.max() - hm.min())
+    # colore: bordeaux cupo nelle conche, cremisi sugli spigoli, basalto scuro a chiazze
+    col = lerp(c(*pal[0]), c(*pal[1]), np.clip(h01 * 1.5 - 0.15, 0, 1))
+    col = lerp(col, c(*pal[2]), np.clip((h01 - 0.66) * 3.2, 0, 1))
+    if ossido is not None:
+        # chiazze ossidate rosso cupo sul basalto (il ferro della roccia cotto dal calore)
+        ox = np.clip((fbm(S2, S2, 6, 6, 4, rng) - 0.5) * 3.5, 0, 1)
+        col = lerp(col, c(*ossido), ox * 0.7)
+    basalt = np.clip((fbm(S2, S2, 4, 4, 5, rng) - 0.55) * 4.0, 0, 1)
+    col = lerp(col, c(36, 24, 24), basalt * 0.7)
+    # impurita': cenere nelle cavita', zolfo in venature sottili, scaglie minerali
+    ash = np.clip((0.4 - h01) * 3.0, 0, 1) * np.clip(grit * 1.8 - 0.5, 0, 1)
+    col = lerp(col, c(80, 68, 64), ash * 0.55)
+    sv = 1.0 - np.abs(fbm(S2, S2, 7, 7, 4, rng) * 2.0 - 1.0)
+    sulf = np.clip((sv - 0.965) * 20.0, 0, 1) * np.clip(h01 * 2 - 0.3, 0, 1)
+    col = lerp(col, c(160, 112, 46), sulf * 0.4)
+    flecks = blur((rng.random((S2, S2)) > 0.997).astype(np.float32), 0.6) * 3.0
+    col = lerp(col, c(190, 160, 140), np.clip(flecks, 0, 1) * 0.45)
+    col = col * (1.0 - 0.8 * crack[..., None])
+    # lava solo in alcune crepe
+    hot = np.clip((fbm(S2, S2, 3, 3, 3, rng) - hot_soglia) * 4.0, 0, 1)
+    lava = np.clip(crack * 1.6 - 0.2, 0, 1) * hot
+    glow = blur(lava, 1.6)
+    col = lerp(col, c(255, 105, 18), np.clip(lava * 1.3, 0, 1) * 0.9)
+    col *= (0.93 + 0.12 * grain)[..., None] * (0.86 + 0.28 * grit)[..., None]
+    ao = np.clip(0.4 + 0.8 * blur(h01, 2.5), 0.3, 1.0) * (1.0 - 0.45 * crack)
+    rough = np.clip(0.9 + 0.08 * (grain - 0.5) - 0.3 * lava, 0.55, 1.0)
+    save(nome, np.clip(col, 0, 1), hm * 3.2, ao, rough)
+    emi = np.stack([np.clip(glow * 1.7, 0, 1), np.clip(glow * 0.55, 0, 1), np.clip(glow * 0.08, 0, 1)], -1)
+    Image.fromarray((emi * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", nome + "_e.png"), optimize=True)
+
+
 def make_prato():
     rng = np.random.default_rng(7)
     base = fbm(S, S, 6, 6, 5, rng)
@@ -101,7 +177,7 @@ def make_prato():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["dettaglio", "prato", "alluminio_opaco"]
+    which = sys.argv[1:] or ["dettaglio", "prato", "alluminio_opaco", "roccia_infernale", "masso_lavico"]
     for n in which:
         globals()["make_" + n]()
         print("fatta", n)

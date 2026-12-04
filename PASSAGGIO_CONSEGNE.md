@@ -196,7 +196,12 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - `Forme.mat` aggiunge da solo un micro-dettaglio (`_dettaglio`) a ogni materiale "a tinta unita": albedo con macchie/usura, normal map fine, ruvidità variabile (texture `assets/tex/dettaglio_*`, triplanare, scala `dettaglio_scala`, default 1.7). Saltato per materiali con texture, unshaded, trasparenti, emissivi, specchi, e con qualità livelli bassa. Per escluderlo su un materiale: `"liscio": true`.
 - `tools/texture_realismo.py` genera `dettaglio_*` e `prato_*` (erba vera, usata dal prato di Eredità, livello 10).
 - `livello_base.make_env` in qualità alta aggiunge SSR e SSIL più forte. Ogni livello ha l'ambiente ritoccato: ambient più basso (le ombre si vedono), contrasto ~1.1, sole con ombre morbide (angular), nebbia leggera. Regola: ambient alto + cielo chiaro = immagine piatta; nebbia volumetrica solo a densità bassissime (sennò latte).
-- Inferno: roccia vulcanica scura, la luce rossa viene dalla lava, saturazione 1.05.
+- Livello 13 (inferno, zip 14), rifatto su richiesta:
+  - parete: texture `roccia_infernale_*` (roccia di montagna grezza bordeaux/cremisi, crepe storte, impurita', mappa `_e.png` con le vene di lava che brillano; `emission_operator = MULTIPLY` OBBLIGATORIO, sennò con ADD si illumina tutto di bianco).
+  - pozzo NON cilindrico: `_tunnel_mesh(k)` con raggio `_r_wall(angolo, v)` = somma di onde con numeri interi (si ripete ogni giro e ogni 96 m: i pezzi combaciano). Speroni di roccia sporgenti, crepa di lava `_fessura_mesh`.
+  - telefoni TOLTI: al loro posto massi (`_spawn_massi`): gironi I-II pochi massi enormi (r 1.0-1.4, mai sovrapposti), girone III tanti sassi piccoli (era la pioggia di polpette). Mesh `_rock_mesh` (8 varianti: sfera deformata + facce spaccate + ombra nelle conche nei colori dei vertici), texture `masso_lavico_*` (basalto scuro, chiazze ossidate, crepe di lava). ATTENZIONE all'ordine dei vertici: se e' girato i massi escono neri.
+  - luci: faro caldo dall'alto (`cima`, SpotLight) che illumina i massi lungo la caduta + bagliore dal fondo; saturazione 0.85.
+  - lumini x1.35 (raccolta entro 0.9). Porte del V girone: lastra con le vene di lava e scritta piu' vicina al centro.
 - Livello 9: semaforo vero (cassetta rettangolare, pannello nero bordato di bianco, lenti a cupola con visiera a mezzo tubo `_visiera_mesh`); acceso si illumina SOLO la cupola (`_set_light`), bagliore piccolo. Buche ridotte del 20% (anche la collisione: 0.92).
 - Livello 8: portatile in alluminio anodizzato opaco (`alluminio_opaco_*`, da `texture_realismo.py`), luce dello schermo debole e lontana dalla tastiera.
 - Livello 6: tolti i cartelli appesi sotto la fune (`_build_signs` non viene più chiamata).
