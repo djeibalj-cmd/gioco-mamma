@@ -49,6 +49,8 @@ const MAPPE := {
 	"funerale3d": {"SU": KEY_W, "SX": KEY_A, "GIU": KEY_S, "DX": KEY_D},
 	# patente: anche i grilletti frenano
 	"patente3d": {"LT": KEY_SPACE, "RT": KEY_SPACE},
+	# Lucifero: A rotola, RT/RB tira la ciabatta
+	"lucifero3d": {"RT": KEY_F, "RB": KEY_F},
 }
 
 # Legenda dei comandi per la schermata di inizio di ogni livello: [[tasti...], testo]
@@ -68,6 +70,7 @@ const LEGENDE := {
 	"inferno3d": [[["STICK"], "ti sposti mentre cadi"], [["X", "Y", "B"], "rispondi alla mamma"]],
 	"purgatorio3d": [[["CROCE"], "rispondi all'angelo (sx/giu'/dx)"], [["LB"], "lumino"], [["A"], "barca"], [["X", "Y", "B"], "la mamma"]],
 	"paradiso3d": [[["STICK"], "voli negli anelli"], [["X", "Y", "B"], "rispondi alla mamma"]],
+	"lucifero3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
 }
 
 const COLORI := {
@@ -81,6 +84,7 @@ var _assi := {}                  # "SX"/"DX"/"SU"/"GIU"/"LT"/"RT" (da stick e gr
 var _croce := {}                 # direzioni tenute dalla croce
 var _rip := {}                   # nome -> [keycode, tempo]
 var _stick := Vector2.ZERO
+var _stick_dx := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -111,6 +115,11 @@ func connesso() -> bool:
 # stick sinistro (con zona morta), Vector2.ZERO se non lo si tocca
 func stick() -> Vector2:
 	return _stick
+
+
+# stick destro (con zona morta): per guardare in prima persona
+func stick_dx() -> Vector2:
+	return _stick_dx
 
 
 # inclinazione orizzontale analogica: 0 se lo stick e' fermo (allora valgono i tasti)
@@ -164,6 +173,10 @@ func _asse(ev: InputEventJoypadMotion) -> void:
 			_stick.y = _zm(v)
 			_soglia("SU", -v)
 			_soglia("GIU", v)
+		JOY_AXIS_RIGHT_X:
+			_stick_dx.x = _zm(v)
+		JOY_AXIS_RIGHT_Y:
+			_stick_dx.y = _zm(v)
 		JOY_AXIS_TRIGGER_LEFT:
 			_soglia("LT", v)
 		JOY_AXIS_TRIGGER_RIGHT:
@@ -255,6 +268,7 @@ func _rilascia_tutto() -> void:
 	_croce.clear()
 	_rip.clear()
 	_stick = Vector2.ZERO
+	_stick_dx = Vector2.ZERO
 
 
 func _process(delta: float) -> void:

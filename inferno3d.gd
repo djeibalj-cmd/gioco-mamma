@@ -102,7 +102,7 @@ func _init() -> void:
 	q_fast = 3.6
 	gap_min = 1.8
 	gap_max = 3.0
-	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino a Lucifero (70 secondi)."
+	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
 	win_text = "Sei passato in mezzo a Lucifero\ne sei uscito dall'altra parte della Terra.\nVirgilio: \"Lui ha detto che salutava tua madre.\nSi conoscono. Non chiedere.\""
 	ansia_lose_text = "La mamma e' scesa all'Inferno a prenderti.\nCon la ciabatta.\nAnche Lucifero si e' nascosto."
 	mom_questions = [
@@ -392,25 +392,26 @@ func _build_arms() -> void:
 
 
 func _build_lucifero() -> void:
-	# in fondo al pozzo: Lucifero, enorme, a bocca aperta. Ci passi dentro.
+	# in fondo al pozzo: la piattaforma di roccia dove aspetta Lucifero (lucifero3d.tscn), circondata dalla lava
 	lucifero = Node3D.new()
 	lucifero.position = Vector3(0, -120, 0)
 	lucifero.visible = false
 	add_child(lucifero)
-	var red := Forme.mat("pelle_lucifero", "pelle", {"albedo_color": Color(0.75, 0.08, 0.05), "emission_enabled": true, "emission": Color(0.3, 0.0, 0.0), "emission_energy_multiplier": 0.5})
-	var black := Forme.mat("bocca_lucifero", "", {"albedo_color": Color(0.0, 0.0, 0.0), "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
+	var rock := _mat_roccia("roccia_fondo", 1.0)
+	var lava := Forme.mat("lava_fondo", "", {"albedo_color": Color(1.0, 0.4, 0.08), "emission_enabled": true, "emission": Color(1.0, 0.38, 0.06),
+		"emission_energy_multiplier": 5.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
+	Forme.mi(lucifero, Forme.cyl(40.0, 40.0, 0.2, 48), lava, Vector3(0, -1.2, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(lucifero, Forme.cyl(9.0, 9.6, 2.0, 40), rock, Vector3(0, 0, 0), Vector3.ZERO, Vector3.ONE, false)
+	# una sagoma con le corna al centro: e' lui
+	var dark := Forme.mat("sagoma_lucifero", "", {"albedo_color": Color(0.02, 0.0, 0.0), "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
 	var eye := Forme.mat("occhio_lucifero", "", {"albedo_color": Color(1, 0.9, 0.3), "emission_enabled": true, "emission": Color(1.0, 0.8, 0.2), "emission_energy_multiplier": 8.0})
-	var horn := Forme.mat("corno_lucifero", "", {"albedo_color": Color(0.9, 0.85, 0.75), "roughness": 0.4})
-	# la faccia guarda in alto (verso di te)
-	Forme.mi(lucifero, Forme.sphere(1.0, 24), red, Vector3.ZERO, Vector3.ZERO, Vector3(6.0, 3.0, 6.5))
-	Forme.mi(lucifero, Forme.sphere(1.0, 20), black, Vector3(0, 2.4, 1.6), Vector3.ZERO, Vector3(2.4, 1.0, 1.7), false)
+	Forme.mi(lucifero, Forme.sphere(1.0, 16), dark, Vector3(0, 1.4, 0), Vector3.ZERO, Vector3(1.3, 0.6, 1.0), false)
 	for sx in [-1.0, 1.0]:
-		Forme.mi(lucifero, Forme.sphere(1.0, 14), eye, Vector3(sx * 2.0, 2.5, -2.2), Vector3.ZERO, Vector3(0.8, 0.4, 0.5), false)
-		Forme.mi(lucifero, Forme.cyl(0.0, 0.7, 3.5, 12), horn, Vector3(sx * 3.2, 3.0, -3.6), Vector3(-35, 0, sx * -25.0))
-	var l := Label3D.new()
-	Forme.put(l, {"text": "SERVIZIO CLIENTI\nATTENDERE PREGO", "font_size": 96, "pixel_size": 0.012, "modulate": Color(1, 0.85, 0.3), "outline_size": 16, "outline_modulate": Color(0.2, 0, 0)})
-	l.position = Vector3(0, 3.3, -4.6)
-	l.rotation_degrees = Vector3(-90, 0, 0)
+		Forme.mi(lucifero, Forme.cyl(0.0, 0.35, 1.6, 8), dark, Vector3(sx * 1.0, 1.9, -0.2), Vector3(-25, 0, sx * -40.0), Vector3.ONE, false)
+		Forme.mi(lucifero, Forme.sphere(0.16, 8), eye, Vector3(sx * 0.35, 2.0, 0.55), Vector3.ZERO, Vector3.ONE, false)
+	var l := OmniLight3D.new()
+	Forme.put(l, {"light_color": Color(1.0, 0.45, 0.1), "light_energy": 6.0, "omni_range": 40.0, "shadow_enabled": false})
+	l.position = Vector3(0, 6, 0)
 	lucifero.add_child(l)
 
 
@@ -698,7 +699,7 @@ func _time_up() -> void:
 	ending_t = 0.0
 	lucifero.visible = true
 	lucifero.position.y = -70.0
-	hud.say("Nonno Virgilio", "Eccolo. Lucifero. Non salutarlo, sennò ti chiede il numero di tua madre.", Commedia.VIRGILIO_COL)
+	hud.say("Nonno Virgilio", "Laggiu', sulla roccia. E' lui. Non salutarlo, senno' ti chiede il numero di tua madre.", Commedia.VIRGILIO_COL)
 
 
 func _animate(delta: float) -> void:
@@ -721,7 +722,13 @@ func _animate(delta: float) -> void:
 		env.adjustment_brightness = 1.0 + hurt * 0.5
 	if ending_t >= 0.0:
 		ending_t += delta
-		lucifero.position.y = minf(lucifero.position.y + delta * 28.0, -2.0)
-		if ending_t > 2.6 and state != S.OVER:
-			Commedia.salva({"lumini": lumini, "bruciature": int(burn), "sbagli": sbagli, "p_rimaste": 7})
-			_finish(true, tr(win_text) + "\n\n" + tr("Lumini raccolti: %d  (nel Purgatorio, tasto E = un aiuto)") % lumini)
+		lucifero.position.y = minf(lucifero.position.y + delta * 30.0, -6.0)
+		# ultimi istanti: si fa buio, poi atterri sulla piattaforma (scena del boss)
+		if env != null:
+			env.adjustment_brightness = lerpf(1.0, 0.0, clampf((ending_t - 1.8) / 0.8, 0.0, 1.0))
+		if ending_t > 2.7 and state == S.ENDING:
+			state = S.OVER
+			Commedia.salva({"lumini": lumini, "bruciature": int(burn), "sbagli": sbagli, "p_rimaste": 7, "tentativi": 3})
+			if music != null:
+				music.stop()
+			get_tree().change_scene_to_file("res://lucifero3d.tscn")

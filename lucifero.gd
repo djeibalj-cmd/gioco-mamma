@@ -1,0 +1,971 @@
+extends Node3D
+# LUCIFERO, il boss in fondo all'Inferno (livello 13, arena in lucifero3d.gd).
+# Tutto costruito col codice: torso muscoloso con la pelle da demone, gambe da caprone (ginocchio in
+# avanti, garretto, zoccoli), corna di montone, ali da pipistrello, coda con la punta a picca.
+# Dettagli ironici: il tridente e' un FORCHETTONE con infilzata una polpetta enorme, sul petto ha il
+# tatuaggio "MAMMA" col cuore, e all'orecchio un auricolare bluetooth (e' sempre in attesa col servizio clienti).
+#
+# Coordinate del corpo (prima della scala BODY_SCALE): piedi a y = 0, guarda verso +Z.
+# Il SUO lato destro e' -X (la mano destra tiene il forchettone).
+# Il livello imposta: anim (play()), walk (0..1), look_at_pos (dove guardare), fase2 (aura di fuoco).
+
+const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
+
+const BODY_SCALE := 3.0
+const PELVIS_Y := 0.98
+const UPPER := 0.32
+const FORE := 0.3
+const THIGH := 0.4
+const SHIN := 0.38
+const META := 0.3
+const TORSO_SCALE := Vector3(1.32, 1.1, 1.26)
+const FORK_LEN := 2.0          # lunghezza del manico
+const FORK_GRIP := 0.92        # dove lo impugna, dal fondo
+
+# durata (s) delle animazioni a velocita' 1
+const DUR := {"idle": 1.0, "walk": 1.0, "slam": 1.7, "sweep": 1.5, "sweep2": 2.3, "fireball": 1.4, "roar": 2.6,
+	"jump": 1.0, "fly": 1.0, "land": 1.1, "hit": 0.45, "death": 3.2, "laugh": 2.0}
+
+var body: Node3D
+var pelvis: Node3D
+var torso: Node3D
+var head: Node3D
+var mats := {}
+var arm_mi := {}               # "r"/"l" -> [braccio, avambraccio, spalla, gomito]
+var hands := {}                # "r"/"l" -> Node3D della mano
+var fingers := {}              # "r"/"l" -> Array di [nodo_base, nodo_medio]
+var legs := {}                 # "r"/"l" -> [coscia, stinco, metatarso, ginocchio, garretto, zoccolo]
+var fork: Node3D
+var fork_glow: StandardMaterial3D
+var tines_tip := Vector3.ZERO
+var wings := {}                # "r"/"l" -> {"bones": [...], "mem": MeshInstance3D}
+var tail_mi: MeshInstance3D
+var tail_tip: MeshInstance3D
+var mouth_glow: MeshInstance3D
+var eyes: Array = []
+var led: MeshInstance3D
+var aura: CPUParticles3D
+var aura_light: OmniLight3D
+var fireball_hand: Node3D
+
+var anim := "idle"
+var anim_t := 0.0              # secondi nell'animazione
+var anim_rate := 1.0
+var walk := 0.0                # 0 = fermo, 1 = cammina
+var walk_ph := 0.0
+var look_at_pos := Vector3.ZERO
+var fase2 := 0.0               # 0 -> 1: aura di fuoco
+var hit_t := 0.0
+var flash_t := 0.0
+var charge := 0.0              # palla di fuoco nella mano sinistra (0..1)
+var air := 0.0                 # 0 = a terra (lo gestisce il livello per il salto)
+var t := 0.0
+
+# posa calcolata a ogni fotogramma
+var _wr := Vector3.ZERO
+var _wl := Vector3.ZERO
+var _fork_dir := Vector3.UP
+var _palm_l := Vector3.FORWARD
+var _l_curl := 0.4
+var _pitch := 0.0
+var _yaw := 0.0
+var _roll := 0.0
+var _crouch := 0.0
+var _head_pitch := 0.0
+var _wing := 0.15
+var _flap := 0.0
+var _mouth := 0.0
+
+
+# ------------------------------------------------------------ costruzione
+
+func _ready() -> void:
+	body = Node3D.new()
+	body.scale = Vector3.ONE * BODY_SCALE
+	add_child(body)
+	_materials()
+	pelvis = Node3D.new()
+	pelvis.position = Vector3(0, PELVIS_Y, 0)
+	body.add_child(pelvis)
+	torso = Node3D.new()
+	pelvis.add_child(torso)
+	_build_torso()
+	_build_head()
+	_build_arms()
+	_build_legs()
+	_build_fork()
+	_build_wings()
+	tail_mi = MeshInstance3D.new()
+	tail_mi.material_override = mats["pelle"]
+	body.add_child(tail_mi)
+	tail_tip = MeshInstance3D.new()
+	tail_tip.material_override = mats["pelle"]
+	body.add_child(tail_tip)
+	_build_aura()
+	look_at_pos = global_position + Vector3(0, 2, 10)
+	_update_pose(0.0)
+
+
+func _materials() -> void:
+	var skin := Forme.mat("pelle_lucifero2", "pelle_demone", {"albedo_color": Color(0.78, 0.66, 0.64), "uv1_triplanar": true, "uv1_scale": Vector3(5.5, 5.5, 5.5), "normal_scale": 1.7,
+		"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.15, "subsurf_scatter_skin_mode": true,
+		"rim_enabled": true, "rim": 0.2, "rim_tint": 0.7})
+	skin.emission_enabled = true
+	skin.emission = Color(1.0, 0.45, 0.1)
+	skin.emission_texture = Forme.tex("pelle_demone_e.png")
+	skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	skin.emission_energy_multiplier = 0.0
+	mats["pelle"] = skin
+	mats["pelo"] = Forme.mat("pelo_lucifero", "pelo_capra", {"albedo_color": Color(0.95, 0.82, 0.75), "uv1_scale": Vector3(4, 2, 1), "normal_scale": 2.0, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.3})
+	mats["pelo_tri"] = Forme.mat("pelo_lucifero_tri", "pelo_capra", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 1.4})
+	mats["corno"] = Forme.mat("corno_lucifero2", "corno", {"uv1_scale": Vector3(2, 1, 1), "normal_scale": 1.2, "clearcoat_enabled": true, "clearcoat": 0.3})
+	mats["artiglio"] = Forme.mat("artiglio_lucifero", "", {"albedo_color": Color(0.05, 0.04, 0.04), "roughness": 0.25, "metallic_specular": 0.8, "liscio": true})
+	mats["zoccolo"] = Forme.mat("zoccolo_lucifero", "corno", {"albedo_color": Color(0.22, 0.18, 0.16), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.4})
+	mats["occhio"] = Forme.mat("occhio_lucifero2", "", {"albedo_color": Color(1.0, 0.85, 0.3), "emission_enabled": true, "emission": Color(1.0, 0.75, 0.15),
+		"emission_energy_multiplier": 6.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
+	mats["nero"] = Forme.mat("pupilla_lucifero", "", {"albedo_color": Color(0.0, 0.0, 0.0), "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
+	mats["bocca"] = Forme.mat("bocca_lucifero2", "", {"albedo_color": Color(0.06, 0.0, 0.0), "emission_enabled": true, "emission": Color(1.0, 0.35, 0.05),
+		"emission_energy_multiplier": 0.0})
+	mats["dente"] = Forme.mat("dente_lucifero", "", {"albedo_color": Color(0.9, 0.85, 0.7), "roughness": 0.3, "liscio": true})
+	var mem := Forme.mat("membrana_ali", "pelle_demone", {"albedo_color": Color(0.32, 0.17, 0.15), "metallic_specular": 0.15, "uv1_triplanar": true, "uv1_scale": Vector3(2.5, 2.5, 2.5),
+		"cull_mode": BaseMaterial3D.CULL_DISABLED, "backlight_enabled": true, "backlight": Color(0.45, 0.08, 0.02), "roughness": 0.7})
+	mats["membrana"] = mem
+	mats["ferro"] = Forme.mat("ferro_forchettone", "acciaio", {"albedo_color": Color(0.22, 0.2, 0.2), "metallic": 0.9, "roughness": 0.45, "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6)})
+	mats["oro"] = Forme.mat("oro_forchettone", "", {"albedo_color": Color(0.85, 0.62, 0.25), "metallic": 1.0, "roughness": 0.28})
+
+
+# arto muscoloso lungo Y, centrato: prof = [[t (0 = fondo, 1 = cima), raggio x, raggio z], ...]
+func _limb(key: String, length: float, prof: Array, sides: int = 22, shag: float = 0.0) -> ArrayMesh:
+	var secs: Array = []
+	var rows := 26
+	for j in rows + 1:
+		var u := float(j) / float(rows)
+		var rx := 0.0
+		var rz := 0.0
+		for k in prof.size() - 1:
+			var a: Array = prof[k]
+			var b: Array = prof[k + 1]
+			if u >= float(a[0]) and u <= float(b[0]):
+				var f := smoothstep(float(a[0]), float(b[0]), u)
+				rx = lerpf(float(a[1]), float(b[1]), f)
+				rz = lerpf(float(a[2]), float(b[2]), f)
+		var endk := lerpf(0.6, 1.0, sqrt(clampf(minf(u, 1.0 - u) / 0.04, 0.0, 1.0)))
+		var ring := PackedVector3Array()
+		for i in sides:
+			var an := TAU * float(i) / float(sides)
+			var sh := 1.0
+			if shag > 0.0:
+				sh += shag * (0.6 * sin(an * 7.0 + u * 13.0) + 0.4 * sin(an * 13.0 - u * 29.0 + 1.3))
+			ring.append(Vector3(cos(an) * rx * endk * sh, (u - 0.5) * length, sin(an) * rz * endk * sh))
+		secs.append(ring)
+	return Forme.loft(key, secs, true, true, 0.25, true)
+
+
+# tubo che si assottiglia lungo un percorso (corna, coda, ossa delle ali)
+func _sweep(key: String, path: Array, radii: Array, sides: int = 14, ridges: float = 0.0) -> ArrayMesh:
+	var secs: Array = []
+	var prev_n := Vector3.ZERO
+	for i in path.size():
+		var p: Vector3 = path[i]
+		var tng: Vector3
+		if i == 0:
+			tng = (path[1] - path[0]).normalized()
+		elif i == path.size() - 1:
+			tng = (path[i] - path[i - 1]).normalized()
+		else:
+			tng = (path[i + 1] - path[i - 1]).normalized()
+		var nrm := prev_n
+		if nrm == Vector3.ZERO or absf(nrm.dot(tng)) > 0.99:
+			nrm = Vector3.UP if absf(tng.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		nrm = (nrm - tng * nrm.dot(tng)).normalized()
+		prev_n = nrm
+		var bin := tng.cross(nrm)
+		var r: float = radii[i]
+		if ridges > 0.0:
+			r *= 1.0 + ridges * pow(0.5 + 0.5 * sin(float(i) * 1.9), 3.0)
+		var ring := PackedVector3Array()
+		for k in sides:
+			var an := TAU * float(k) / float(sides)
+			ring.append(p + (nrm * cos(an) + bin * sin(an)) * r)
+		secs.append(ring)
+	return Forme.loft(key, secs, true, true, 1.0, false)
+
+
+func _mi(parent: Node3D, mesh: Mesh, mat: Material, pos := Vector3.ZERO, rot := Vector3.ZERO, scl := Vector3.ONE) -> MeshInstance3D:
+	return Forme.mi(parent, mesh, mat, pos, rot, scl, true)
+
+
+func _build_torso() -> void:
+	var skin: Material = mats["pelle"]
+	var tb := Node3D.new()
+	tb.scale = TORSO_SCALE
+	torso.add_child(tb)
+	_mi(tb, A.busto("uomo", -0.12, 0.66), skin)
+	# muscoli sopra il busto: pettorali, addominali, deltoidi, trapezi, dorsali
+	for sx in [-1.0, 1.0]:
+		_mi(tb, Forme.sphere(1.0, 20), skin, Vector3(sx * 0.068, 0.37, 0.05), Vector3(0, 0, sx * -12.0), Vector3(0.078, 0.058, 0.042))
+		_mi(tb, Forme.sphere(1.0, 18), skin, Vector3(sx * 0.142, 0.44, 0.0), Vector3(0, 0, sx * 30.0), Vector3(0.055, 0.062, 0.06))
+		_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.07, 0.53, -0.04), Vector3(0, 0, sx * 35.0), Vector3(0.07, 0.035, 0.05))
+		_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.11, 0.3, -0.045), Vector3(0, 0, sx * -10.0), Vector3(0.045, 0.11, 0.05))
+		_mi(tb, Forme.sphere(1.0, 14), skin, Vector3(sx * 0.105, 0.2, 0.045), Vector3(0, 0, sx * 20.0), Vector3(0.03, 0.07, 0.03))
+		for r in 3:
+			_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.031, 0.275 - float(r) * 0.062, 0.062 - float(r) * 0.002), Vector3.ZERO, Vector3(0.032, 0.033, 0.016))
+	# tatuaggio "MAMMA" sul pettorale sinistro (il suo sinistro: +X)
+	var tat := StandardMaterial3D.new()
+	tat.albedo_texture = Forme.tex("tatuaggio_mamma.png")
+	tat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tat.roughness = 0.6
+	tat.render_priority = 1
+	_mi(tb, _tattoo_mesh(), tat)
+	# collo taurino
+	_mi(tb, _limb("collo_lucifero", 0.16, [[0.0, 0.075, 0.07], [0.5, 0.068, 0.064], [1.0, 0.06, 0.058]]), skin, Vector3(0, 0.66, -0.005))
+	# gonnellino di pelo da caprone attorno ai fianchi (copre l'attacco delle gambe)
+	var fur_prof := Forme.pts([[0.19, 0.1], [0.215, 0.0], [0.245, -0.08], [0.25, -0.14], [0.2, -0.19], [0.0, -0.2]])
+	_mi(pelvis, Forme.lathe("pelo_fianchi_luc", fur_prof, 48, 1.0, 0.14, 19), mats["pelo"], Vector3(0, 0.0, -0.01), Vector3.ZERO, Vector3(1.0, 1.0, 0.85))
+
+
+# pellicola del tatuaggio, adagiata sul pettorale sinistro (stessa forma dell'ellissoide, appena sopra)
+func _tattoo_mesh() -> ArrayMesh:
+	var c := Vector3(0.068, 0.37, 0.05)
+	var r := Vector3(0.078, 0.058, 0.042) * 1.012
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 16
+	var grid: Array = []
+	for j in n + 1:
+		var row: Array = []
+		for i in n + 1:
+			var u := float(i) / float(n)
+			var v := float(j) / float(n)
+			var x := (u - 0.5) * 0.13
+			var y := (0.5 - v) * 0.115
+			var lx := x / r.x
+			var ly := y / r.y
+			var lz := sqrt(maxf(0.0, 1.0 - lx * lx - ly * ly))
+			var p := c + Vector3(x, y, lz * r.z)
+			row.append([p, Vector2(u, v), Vector3(lx / r.x, ly / r.y, lz / r.z).normalized()])
+		grid.append(row)
+	for j in n:
+		for i in n:
+			for q in [grid[j][i], grid[j][i + 1], grid[j + 1][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i]]:
+				st.set_uv(q[1])
+				st.set_normal(q[2])
+				st.add_vertex(q[0])
+	return st.commit()
+
+
+func _head_mesh() -> ArrayMesh:
+	var secs: Array = []
+	var rows := 30
+	var n := 40
+	for j in rows + 1:
+		var lat := lerpf(-1.45, 1.45, float(j) / float(rows))
+		var y := sin(lat)
+		var rr := cos(lat)
+		var ring := PackedVector3Array()
+		for i in n:
+			var an := TAU * float(i) / float(n)
+			var d := Vector3(cos(an) * rr, y, sin(an) * rr)
+			var fr := clampf(d.z, 0.0, 1.0)
+			var fr2 := fr * fr
+			var bump := 0.0
+			bump += 0.022 * exp(-pow((d.y - 0.2) / 0.08, 2.0)) * fr2 * (1.0 - 0.3 * absf(d.x))       # arcata sopraccigliare
+			bump -= 0.02 * exp(-(pow((absf(d.x) - 0.36) / 0.13, 2.0) + pow((d.y - 0.08) / 0.09, 2.0))) * fr   # orbite
+			bump += 0.03 * exp(-(pow(d.x / 0.11, 2.0) + pow((d.y + 0.03) / 0.13, 2.0))) * fr2        # naso
+			bump += 0.012 * exp(-(pow((absf(d.x) - 0.55) / 0.15, 2.0) + pow((d.y + 0.05) / 0.12, 2.0))) # zigomi
+			bump -= 0.008 * exp(-(pow(d.x / 0.35, 2.0) + pow((d.y + 0.33) / 0.035, 2.0))) * fr        # bocca
+			var p := Vector3(d.x * 0.1, d.y * 0.128, d.z * 0.112)
+			# mascella larga e mento lungo e appuntito
+			var low := smoothstep(-0.05, -0.75, d.y)
+			p.x *= lerpf(1.0, 0.82, low) * (1.0 + 0.1 * smoothstep(0.1, -0.35, d.y) * (1.0 - low))
+			p.z += 0.03 * low * fr
+			p.y -= 0.03 * smoothstep(-0.6, -1.0, d.y) * fr
+			p += d * bump
+			ring.append(p)
+		secs.append(ring)
+	return Forme.loft("testa_lucifero", secs, true, true, 0.3, true)
+
+
+func _build_head() -> void:
+	var skin: Material = mats["pelle"]
+	head = Node3D.new()
+	head.position = Vector3(0, 0.0, 0)
+	torso.add_child(head)
+	var hh := Node3D.new()
+	hh.position = Vector3(0, 0.15, 0.015)
+	hh.scale = Vector3.ONE * 1.32
+	head.add_child(hh)
+	_mi(hh, _head_mesh(), skin)
+	for sx in [-1.0, 1.0]:
+		# occhi gialli con la pupilla a fessura, incavati sotto l'arcata
+		var e := _mi(hh, Forme.sphere(1.0, 14), mats["occhio"], Vector3(sx * 0.036, 0.013, 0.094), Vector3(0, 0, sx * -18.0), Vector3(0.02, 0.0105, 0.008))
+		eyes.append(e)
+		_mi(hh, Forme.box(0.0035, 0.017, 0.004), mats["nero"], Vector3(sx * 0.036, 0.013, 0.1))
+		# sopracciglia aggrottate (cresta ossea)
+		_mi(hh, Forme.capsule(0.009, 0.056), skin, Vector3(sx * 0.037, 0.031, 0.097), Vector3(0, sx * 12.0, 90.0 + sx * 24.0))
+		# orecchie a punta, all'indietro
+		var ear := Node3D.new()
+		ear.position = Vector3(sx * 0.098, 0.005, -0.01)
+		ear.rotation_degrees = Vector3(-35, sx * 30.0, sx * -40.0)
+		hh.add_child(ear)
+		_mi(ear, Forme.cyl(0.0, 0.022, 0.1, 12), skin, Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.35))
+		# zanne
+		_mi(hh, Forme.cyl(0.0, 0.006, 0.03, 8), mats["dente"], Vector3(sx * 0.022, -0.048, 0.098), Vector3(180, 0, sx * 6.0))
+		# corna di montone: si alzano, si allargano e piegano in avanti con la punta
+		var path: Array = []
+		var radii: Array = []
+		for i in 17:
+			var u := float(i) / 16.0
+			var an := u * 3.6
+			var p := Vector3(0.045 + 0.1 * u + 0.07 * sin(an * 0.8) * u, 0.07 + 0.34 * sin(minf(u * 1.4, 1.0) * PI * 0.5) - 0.12 * u * u, -0.02 - 0.12 * sin(an) * u + 0.15 * u * u)
+			path.append(Vector3(p.x * sx, p.y, p.z))
+			radii.append(lerpf(0.032, 0.004, pow(u, 0.8)))
+		_mi(hh, _sweep("corno_luc_%d" % int(sx), path, radii, 14, 0.18), mats["corno"])
+	# auricolare bluetooth all'orecchio sinistro (+X), con la lucina blu
+	var ear_piece := Node3D.new()
+	ear_piece.position = Vector3(0.1, -0.005, 0.01)
+	hh.add_child(ear_piece)
+	_mi(ear_piece, Forme.capsule(0.009, 0.045), Forme.mat("auricolare", "", {"albedo_color": Color(0.05, 0.05, 0.06), "roughness": 0.2, "liscio": true}), Vector3(0.004, -0.01, 0.012), Vector3(70, 0, 0))
+	led = _mi(ear_piece, Forme.sphere(0.0035, 8), Forme.mat("led_auricolare", "", {"albedo_color": Color(0.2, 0.5, 1.0), "emission_enabled": true,
+		"emission": Color(0.2, 0.5, 1.0), "emission_energy_multiplier": 8.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED}), Vector3(0.014, -0.008, 0.03))
+	# bocca (si accende di fuoco quando ruggisce), pizzetto nero
+	mouth_glow = _mi(hh, Forme.sphere(1.0, 18), mats["bocca"], Vector3(0, -0.044, 0.09), Vector3.ZERO, Vector3(0.04, 0.007, 0.02))
+	# ghigno: fila di denti aguzzi lungo la bocca, pieghe delle guance, solco tra le sopracciglia
+	for i in 9:
+		var u := float(i) / 8.0 * 2.0 - 1.0
+		var tp := Vector3(u * 0.03, -0.039 + u * u * 0.006, 0.104 - u * u * 0.012)
+		_mi(hh, Forme.cyl(0.0, 0.0045, 0.012, 6), mats["dente"], tp, Vector3(180, 0, 0))
+	for sx in [-1.0, 1.0]:
+		_mi(hh, Forme.capsule(0.0055, 0.055), skin, Vector3(sx * 0.03, -0.022, 0.1), Vector3(-15, 0, sx * -32.0))
+	_mi(hh, Forme.capsule(0.005, 0.03), skin, Vector3(0, 0.03, 0.105), Vector3(0, 0, 0))
+	_mi(hh, Forme.cyl(0.0, 0.022, 0.1, 12), mats["pelo_tri"], Vector3(0, -0.13, 0.085), Vector3(160, 0, 0), Vector3(1.0, 1.0, 0.7))
+
+
+func _build_arms() -> void:
+	var skin: Material = mats["pelle"]
+	for s in ["r", "l"]:
+		var up := _mi(torso, _limb("braccio_luc", UPPER, [[0.0, 0.05, 0.047], [0.35, 0.062, 0.06], [0.6, 0.068, 0.066], [1.0, 0.07, 0.068]]), skin)
+		var fo := _mi(torso, _limb("avambraccio_luc", FORE, [[0.0, 0.032, 0.026], [0.55, 0.05, 0.042], [0.8, 0.056, 0.046], [1.0, 0.05, 0.045]]), skin)
+		var sh := _mi(torso, Forme.sphere(1.0, 18), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.07, 0.072, 0.07))
+		var el := _mi(torso, Forme.sphere(1.0, 14), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.05, 0.05, 0.05))
+		arm_mi[s] = [up, fo, sh, el]
+		hands[s] = _build_hand(s)
+
+
+# mano a quattro dita con gli artigli: Y = verso le dita, +Z = palmo
+func _build_hand(s: String) -> Node3D:
+	var skin: Material = mats["pelle"]
+	var h := Node3D.new()
+	torso.add_child(h)
+	_mi(h, Forme.sphere(1.0, 16), skin, Vector3(0, 0.05, 0.0), Vector3.ZERO, Vector3(0.05, 0.062, 0.026))
+	var fl: Array = []
+	var sx := -1.0 if s == "r" else 1.0
+	for i in 4:
+		var x := lerpf(-0.034, 0.034, float(i) / 3.0)
+		var root := Node3D.new()
+		root.position = Vector3(x, 0.098 - absf(x) * 0.35, 0.004)
+		h.add_child(root)
+		var l1 := 0.05 - absf(x) * 0.25
+		_mi(root, Forme.capsule(0.0125, l1 + 0.025), skin, Vector3(0, l1 * 0.5, 0))
+		var mid := Node3D.new()
+		mid.position = Vector3(0, l1, 0)
+		root.add_child(mid)
+		_mi(mid, Forme.capsule(0.011, 0.05), skin, Vector3(0, 0.017, 0))
+		_mi(mid, Forme.cyl(0.0, 0.009, 0.045, 8), mats["artiglio"], Vector3(0, 0.05, 0.003), Vector3(12, 0, 0))
+		fl.append([root, mid])
+	# pollice sul lato verso il corpo
+	var th := Node3D.new()
+	th.position = Vector3(-0.045 * sx, 0.035, 0.012)
+	th.rotation_degrees = Vector3(35, 0, 35.0 * sx)
+	h.add_child(th)
+	_mi(th, Forme.capsule(0.014, 0.065), skin, Vector3(0, 0.025, 0))
+	_mi(th, Forme.cyl(0.0, 0.009, 0.04, 8), mats["artiglio"], Vector3(0, 0.068, 0.004), Vector3(10, 0, 0))
+	fl.append([th, null])
+	fingers[s] = fl
+	h.scale = Vector3.ONE * 1.25
+	return h
+
+
+func _build_legs() -> void:
+	for s in ["r", "l"]:
+		var th := _mi(body, _limb("coscia_luc", THIGH, [[0.0, 0.065, 0.07], [0.3, 0.095, 0.11], [0.75, 0.14, 0.15], [1.0, 0.12, 0.125]], 28, 0.16), mats["pelo"])
+		var sh := _mi(body, _limb("stinco_luc", SHIN, [[0.0, 0.04, 0.045], [0.5, 0.05, 0.06], [0.85, 0.068, 0.075], [1.0, 0.06, 0.06]], 24, 0.16), mats["pelo"])
+		var me := _mi(body, _limb("metatarso_luc", META, [[0.0, 0.034, 0.036], [0.7, 0.03, 0.032], [1.0, 0.04, 0.04]], 20, 0.12), mats["pelo"])
+		var kn := _mi(body, Forme.sphere(1.0, 14), mats["pelo"], Vector3.ZERO, Vector3.ZERO, Vector3(0.07, 0.07, 0.075))
+		var hk := _mi(body, Forme.sphere(1.0, 12), mats["pelo"], Vector3.ZERO, Vector3.ZERO, Vector3(0.042, 0.042, 0.042))
+		# zoccolo diviso in due, con il ciuffo di pelo sopra
+		var hoof := Node3D.new()
+		body.add_child(hoof)
+		for side in [-1.0, 1.0]:
+			_mi(hoof, Forme.sphere(1.0, 14), mats["zoccolo"], Vector3(side * 0.033, 0.03, 0.04), Vector3(0, 0, 0), Vector3(0.033, 0.035, 0.075))
+		_mi(hoof, Forme.sphere(1.0, 14), mats["pelo_tri"], Vector3(0, 0.07, 0.0), Vector3.ZERO, Vector3(0.075, 0.05, 0.075))
+		legs[s] = [th, sh, me, kn, hk, hoof]
+
+
+func _build_fork() -> void:
+	# il forchettone: manico di ferro con gli anelli d'oro, quattro rebbi, e la polpetta della nonna infilzata
+	fork = Node3D.new()
+	torso.add_child(fork)
+	_mi(fork, Forme.cyl(0.018, 0.022, FORK_LEN, 14), mats["ferro"], Vector3(0, FORK_LEN * 0.5, 0))
+	for y in [0.05, FORK_GRIP - 0.12, FORK_GRIP + 0.12, FORK_LEN - 0.05]:
+		_mi(fork, Forme.cyl(0.03, 0.03, 0.035, 14), mats["oro"], Vector3(0, y, 0))
+	_mi(fork, Forme.sphere(0.035, 14), mats["oro"], Vector3(0, -0.01, 0))
+	var head_y := FORK_LEN
+	_mi(fork, Forme.rbox(0.26, 0.05, 0.035, 0.015), mats["ferro"], Vector3(0, head_y + 0.02, 0))
+	fork_glow = Forme.mat("rebbi_forchettone", "", {"albedo_color": Color(0.22, 0.2, 0.2), "metallic": 0.9, "roughness": 0.4,
+		"emission_enabled": true, "emission": Color(1.0, 0.3, 0.05), "emission_energy_multiplier": 0.0})
+	for i in 4:
+		var x := lerpf(-0.11, 0.11, float(i) / 3.0)
+		_mi(fork, Forme.cyl(0.004, 0.014, 0.3, 10), fork_glow, Vector3(x, head_y + 0.19, 0))
+	tines_tip = Vector3(0, head_y + 0.34, 0)
+	# polpetta enorme infilzata a meta' dei rebbi, con il sugo che cola
+	var meat := Forme.mat("polpetta_lucifero", "carne", {"albedo_color": Color(0.5, 0.26, 0.15), "roughness": 0.75, "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
+	var sauce := Forme.mat("sugo_lucifero", "", {"albedo_color": Color(0.6, 0.05, 0.02), "roughness": 0.15, "liscio": true})
+	_mi(fork, Forme.sphere(0.16, 20), meat, Vector3(0.03, head_y + 0.18, 0.0), Vector3(20, 40, 0), Vector3(1.0, 0.92, 1.0))
+	_mi(fork, Forme.sphere(0.135, 16), sauce, Vector3(0.03, head_y + 0.265, 0.0), Vector3.ZERO, Vector3(1.0, 0.45, 1.0))
+	_mi(fork, Forme.capsule(0.012, 0.09), sauce, Vector3(0.1, head_y + 0.15, 0.03), Vector3(0, 0, 8))
+	_mi(fork, Forme.sphere(0.013, 8), Forme.mat("basilico", "", {"albedo_color": Color(0.1, 0.4, 0.08), "roughness": 0.6}), Vector3(0.05, head_y + 0.27, 0.03), Vector3(0, 0, 30), Vector3(1.4, 0.4, 1.0))
+
+
+func _build_wings() -> void:
+	for s in ["r", "l"]:
+		var bones: Array = []
+		for i in 5:
+			var len: float = [0.55, 0.68, 0.9, 1.05, 0.8][i]
+			var r0: float = [0.03, 0.024, 0.014, 0.014, 0.013][i]
+			var mi := _mi(torso, _limb("osso_ala_%d" % i, len, [[0.0, r0 * 0.5, r0 * 0.5], [0.15, r0 * 0.7, r0 * 0.7], [1.0, r0, r0]], 10), mats["pelle"])
+			bones.append([mi, len])
+		var mem := MeshInstance3D.new()
+		mem.material_override = mats["membrana"]
+		torso.add_child(mem)
+		wings[s] = {"bones": bones, "mem": mem}
+
+
+func _build_aura() -> void:
+	# seconda fase: fiamme che salgono dal corpo
+	var gt := Forme.tex("fiamma.png")
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	fm.vertex_color_use_as_albedo = true
+	fm.albedo_texture = gt
+	fm.no_depth_test = false
+	var q := QuadMesh.new()
+	q.size = Vector2(0.65, 1.1)
+	q.material = fm
+	aura = CPUParticles3D.new()
+	aura.mesh = q
+	aura.amount = 85
+	aura.lifetime = 0.9
+	aura.local_coords = false
+	# le fiamme nascono attorno alla sagoma (anello), non davanti al corpo: lui si vede ancora
+	aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	aura.emission_ring_axis = Vector3.UP
+	aura.emission_ring_radius = 1.35
+	aura.emission_ring_inner_radius = 1.0
+	aura.emission_ring_height = 4.6
+	aura.position = Vector3(0, 3.4, 0)
+	aura.direction = Vector3(0, 1, 0)
+	aura.spread = 12.0
+	aura.gravity = Vector3(0, 3.0, 0)
+	aura.initial_velocity_min = 1.0
+	aura.initial_velocity_max = 2.6
+	aura.scale_amount_min = 0.6
+	aura.scale_amount_max = 1.4
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.4))
+	sc.add_point(Vector2(0.3, 1.0))
+	sc.add_point(Vector2(1, 0.1))
+	aura.scale_amount_curve = sc
+	var cr := Gradient.new()
+	cr.set_color(0, Color(1.0, 0.8, 0.5, 0.0))
+	cr.set_color(1, Color(0.5, 0.05, 0.0, 0.0))
+	cr.add_point(0.15, Color(1.0, 0.7, 0.4, 0.6))
+	cr.add_point(0.6, Color(0.9, 0.32, 0.08, 0.35))
+	aura.color_ramp = cr
+	aura.emitting = false
+	add_child(aura)
+	aura_light = OmniLight3D.new()
+	Forme.put(aura_light, {"light_color": Color(1.0, 0.45, 0.1), "light_energy": 0.0, "omni_range": 12.0, "shadow_enabled": false})
+	aura_light.position = Vector3(0, 4.0, 1.0)
+	add_child(aura_light)
+	fireball_hand = palla_fuoco(0.42, false)
+	fireball_hand.visible = false
+	add_child(fireball_hand)
+
+
+static var _fuoco_sh: Shader
+
+
+# palla di fuoco: nucleo che ribolle (shader) + lingue di fiamma (particelle). La usa anche il livello per i lanci.
+static func palla_fuoco(r: float, con_luce: bool) -> Node3D:
+	if _fuoco_sh == null:
+		_fuoco_sh = Shader.new()
+		_fuoco_sh.code = """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_back, depth_draw_never;
+uniform float forza = 1.0;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void fragment() {
+	float fr = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 q = normalize(lp) * 3.0 + vec3(0.0, -TIME * 2.5, 0.0);
+	float n = n3(q) * 0.6 + n3(q * 2.3 + TIME) * 0.4;
+	float core = pow(fr, 1.5);
+	vec3 c = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.7, 0.25), core * 0.7 + n * 0.4);
+	c = mix(c, vec3(1.0, 0.85, 0.55), smoothstep(0.85, 1.0, core) * n * 0.6);
+	float a = smoothstep(0.0, 0.6, fr) * (0.55 + 0.6 * n);
+	ALBEDO = c * 0.8 * forza;
+	ALPHA = clamp(a, 0.0, 1.0);
+}
+"""
+	var root := Node3D.new()
+	var core := MeshInstance3D.new()
+	core.mesh = Forme.sphere(r, 24)
+	var m := ShaderMaterial.new()
+	m.shader = _fuoco_sh
+	core.material_override = m
+	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(core)
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	fm.vertex_color_use_as_albedo = true
+	fm.albedo_texture = Forme.tex("fiamma.png")
+	var q := QuadMesh.new()
+	q.size = Vector2(r * 2.2, r * 2.9)
+	q.material = fm
+	var p := CPUParticles3D.new()
+	p.mesh = q
+	p.amount = 36
+	p.lifetime = 0.45
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = r * 0.7
+	p.direction = Vector3.UP
+	p.spread = 35.0
+	p.gravity = Vector3(0, 3.0, 0)
+	p.initial_velocity_min = 0.3
+	p.initial_velocity_max = 1.2
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.2
+	var cr := Gradient.new()
+	cr.set_color(0, Color(1.0, 0.75, 0.35, 0.9))
+	cr.add_point(0.5, Color(1.0, 0.3, 0.04, 0.6))
+	cr.set_color(1, Color(0.3, 0.02, 0.0, 0.0))
+	p.color_ramp = cr
+	root.add_child(p)
+	if con_luce:
+		var lt := OmniLight3D.new()
+		Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 4.0, "omni_range": 7.0, "shadow_enabled": false})
+		root.add_child(lt)
+	return root
+
+
+# ------------------------------------------------------------ comandi dal livello
+
+func play(n: String, rate: float = 1.0) -> void:
+	anim = n
+	anim_t = 0.0
+	anim_rate = rate
+
+
+# 0..1: a che punto e' l'animazione
+func prog() -> float:
+	return clampf(anim_t / float(DUR.get(anim, 1.0)), 0.0, 1.0)
+
+
+func done() -> bool:
+	return anim_t >= float(DUR.get(anim, 1.0))
+
+
+func hurt() -> void:
+	hit_t = 1.0
+	flash_t = 1.0
+
+
+func head_pos() -> Vector3:
+	return head.global_transform * Vector3(0, 0.15, 0.015)
+
+
+func palm_l() -> Vector3:
+	var h: Node3D = hands["l"]
+	return h.global_transform * Vector3(0, 0.07, 0.06)
+
+
+func fork_tip() -> Vector3:
+	return fork.global_transform * tines_tip
+
+
+func fork_base() -> Vector3:
+	return fork.global_transform * Vector3.ZERO
+
+
+# ------------------------------------------------------------ animazione
+
+func _process(delta: float) -> void:
+	t += delta
+	anim_t += delta * anim_rate
+	hit_t = maxf(0.0, hit_t - delta * 2.5)
+	flash_t = maxf(0.0, flash_t - delta * 4.0)
+	walk_ph += delta * walk * 5.2
+	_update_pose(delta)
+
+
+func _ease(x: float) -> float:
+	return x * x * (3.0 - 2.0 * x)
+
+
+func _pose_for(an: String, p: float) -> void:
+	var br := sin(t * 1.6)
+	# posa di riposo: forchettone dritto nella destra, sinistra ad artiglio lungo il fianco
+	_wr = Vector3(-0.3, 1.2 + br * 0.008, 0.3)
+	_fork_dir = Vector3(-0.08, 1.0, 0.1).normalized()
+	_wl = Vector3(0.34, 1.0 + br * 0.01, 0.1)
+	_palm_l = Vector3(-0.6, 0.0, 0.8)
+	_l_curl = 0.45
+	_pitch = 0.04 + br * 0.01
+	_yaw = 0.0
+	_roll = 0.0
+	_crouch = 0.0
+	_head_pitch = 0.0
+	_wing = 0.15 + br * 0.03
+	_flap = 0.0
+	_mouth = 0.0
+	match an:
+		"walk":
+			var s := sin(walk_ph)
+			_wr += Vector3(0, absf(s) * 0.02, -s * 0.06)
+			_wl += Vector3(0, 0, s * 0.12)
+			_yaw = s * 0.06
+		"slam":
+			# carica il colpo sopra la testa con due mani, poi lo pianta a terra davanti
+			var up := _ease(clampf(p / 0.45, 0.0, 1.0))
+			var dn := _ease(clampf((p - 0.48) / 0.12, 0.0, 1.0))
+			var back := _ease(clampf((p - 0.75) / 0.25, 0.0, 1.0))
+			var raised := Vector3(-0.1, 1.95, -0.02)
+			var struck := Vector3(-0.08, 1.05, 0.55)
+			var w := _wr.lerp(raised, up).lerp(struck, dn)
+			_wr = w.lerp(_wr, back)
+			var fd := _fork_dir.lerp(Vector3(0, 0.3, -1).normalized(), up).lerp(Vector3(0, -0.55, 1).normalized(), dn)
+			_fork_dir = fd.lerp(_fork_dir, back).normalized()
+			_wl = _wl.lerp(_wr + Vector3(0.1, -0.12, -0.08), clampf(up * 1.2 - back, 0.0, 1.0))
+			_palm_l = Vector3(-1, 0, 0)
+			_l_curl = lerpf(_l_curl, 0.85, up)
+			_pitch = lerpf(lerpf(0.04, -0.22, up), 0.42, dn) * (1.0 - back) + 0.04 * back
+			_crouch = 0.1 * dn * (1.0 - back)
+			_head_pitch = -0.15 * up * (1.0 - dn)
+			_wing = lerpf(0.15, 0.55, up) * (1.0 - back) + 0.15 * back
+			_mouth = up * (1.0 - back)
+		"sweep", "sweep2":
+			# spazzata orizzontale col forchettone (sweep2: andata e ritorno)
+			var two := an == "sweep2"
+			var wind := _ease(clampf(p / (0.3 if not two else 0.2), 0.0, 1.0))
+			var sw_a := 0.0
+			if two:
+				sw_a = _ease(clampf((p - 0.22) / 0.18, 0.0, 1.0)) - _ease(clampf((p - 0.55) / 0.2, 0.0, 1.0))
+			else:
+				sw_a = _ease(clampf((p - 0.34) / 0.22, 0.0, 1.0))
+			var back := _ease(clampf((p - 0.82) / 0.18, 0.0, 1.0))
+			var ang := lerpf(-1.5, 1.4, sw_a) * wind
+			var reach := Vector3(sin(ang) * 0.55, 1.28, cos(ang) * 0.55) + Vector3(-0.1, 0, 0)
+			_wr = _wr.lerp(reach, wind * (1.0 - back))
+			var fdh := Vector3(sin(ang + 0.15), -0.05, cos(ang + 0.15)).normalized()
+			_fork_dir = _fork_dir.lerp(fdh, wind * (1.0 - back)).normalized()
+			_yaw = lerpf(-0.5, 0.45, sw_a) * wind * (1.0 - back)
+			_crouch = 0.08 * wind * (1.0 - back)
+			_wl = _wl + Vector3(0.1, 0.15, -0.1) * wind
+			_wing = 0.3 * wind + 0.15
+			_mouth = 0.6 * wind * (1.0 - back)
+		"fireball":
+			# carica il fuoco nella sinistra alzata dietro la spalla, poi lo scaglia
+			var up := _ease(clampf(p / 0.5, 0.0, 1.0))
+			var th := _ease(clampf((p - 0.55) / 0.12, 0.0, 1.0))
+			var back := _ease(clampf((p - 0.75) / 0.25, 0.0, 1.0))
+			var w := _wl.lerp(Vector3(0.36, 1.78, -0.12), up).lerp(Vector3(0.15, 1.5, 0.62), th)
+			_wl = w.lerp(_wl, back)
+			_palm_l = Vector3(0, 0.2, 1).normalized()
+			_l_curl = lerpf(0.2, 0.0, th)
+			_yaw = lerpf(0.0, 0.35, up) * (1.0 - th) - 0.25 * th * (1.0 - back)
+			_pitch = 0.04 + 0.15 * th * (1.0 - back)
+			_mouth = up * (1.0 - back)
+		"roar", "laugh":
+			var on := _ease(clampf(p / 0.25, 0.0, 1.0)) * (1.0 - _ease(clampf((p - 0.82) / 0.18, 0.0, 1.0)))
+			if an == "roar":
+				_wr = _wr.lerp(Vector3(-0.6, 1.45, 0.25), on)
+				_fork_dir = _fork_dir.lerp(Vector3(-0.4, 1, 0.2).normalized(), on).normalized()
+				_wl = _wl.lerp(Vector3(0.62, 1.48, 0.25), on)
+				_palm_l = Vector3(0, 0, 1)
+				_l_curl = lerpf(0.45, 0.9, on)
+				_pitch = -0.25 * on
+				_head_pitch = -0.45 * on
+				_wing = lerpf(0.15, 1.0, on)
+				_flap = sin(t * 7.0) * 0.15 * on
+				_mouth = on * (0.8 + 0.2 * sin(t * 30.0))
+				_crouch = 0.05 * on
+			else:
+				var hh := absf(sin(t * 9.0))
+				_wl = _wl.lerp(Vector3(0.15, 1.2, 0.3), on)
+				_palm_l = Vector3(0, 0, -1)
+				_pitch = -0.12 * on + hh * 0.03 * on
+				_head_pitch = -0.3 * on - hh * 0.06 * on
+				_mouth = on * 0.5
+		"jump":
+			# si accuccia e spicca il volo con le ali
+			_crouch = 0.25 * sin(clampf(p / 0.7, 0.0, 1.0) * PI)
+			_wing = lerpf(0.15, 1.0, p)
+			_flap = sin(p * 9.0) * 0.4 * p
+			_wr = _wr.lerp(Vector3(-0.45, 1.6, 0.2), p)
+			_wl = _wl.lerp(Vector3(0.5, 1.5, 0.15), p)
+			_pitch = 0.2 * sin(p * PI)
+		"fly":
+			_wing = 1.0
+			_flap = sin(t * 7.5) * 0.55
+			_wr = Vector3(-0.5, 1.55, 0.25)
+			_fork_dir = Vector3(0, -0.3, 1).normalized()
+			_wl = Vector3(0.55, 1.45, 0.25)
+			_l_curl = 0.9
+			_pitch = 0.25
+			_head_pitch = 0.3
+			_mouth = 0.5
+		"land":
+			var imp := 1.0 - _ease(clampf((p - 0.15) / 0.85, 0.0, 1.0))
+			_crouch = 0.3 * imp
+			_wr = _wr.lerp(Vector3(-0.15, 0.75, 0.55), imp)
+			_fork_dir = _fork_dir.lerp(Vector3(0, -0.6, 1).normalized(), imp).normalized()
+			_wl = _wl.lerp(Vector3(0.3, 0.5, 0.45), imp)
+			_palm_l = Vector3(0, -1, 0)
+			_pitch = 0.45 * imp
+			_wing = lerpf(0.15, 0.9, imp)
+			_mouth = imp
+		"death":
+			# cade in ginocchio, poi si accascia in avanti appoggiandosi al forchettone
+			var k := _ease(clampf(p / 0.35, 0.0, 1.0))
+			var f := _ease(clampf((p - 0.45) / 0.5, 0.0, 1.0))
+			_crouch = 0.42 * k
+			_pitch = lerpf(0.1, 0.75, f) * k
+			_head_pitch = 0.4 * f
+			_wr = _wr.lerp(Vector3(-0.35, 0.55, 0.55), k)
+			_fork_dir = _fork_dir.lerp(Vector3(-0.3, 1, 0.5).normalized(), k).normalized()
+			_wl = _wl.lerp(Vector3(0.3, 0.35, 0.5), f)
+			_palm_l = Vector3(0, -1, 0)
+			_wing = lerpf(0.15, 0.6, f)
+			_mouth = 0.4 * (1.0 - f)
+	if hit_t > 0.0:
+		_pitch -= 0.12 * hit_t
+		_head_pitch -= 0.25 * hit_t
+		_yaw += 0.08 * sin(t * 40.0) * hit_t
+
+
+func _update_pose(delta: float) -> void:
+	_pose_for(anim, prog())
+	# bacino: oscilla camminando, si abbassa quando si accuccia
+	var bob := absf(sin(walk_ph)) * 0.025 * walk if anim == "walk" else 0.0
+	pelvis.position = Vector3(0, PELVIS_Y - _crouch + bob, -_crouch * 0.12)
+	torso.rotation = Vector3(_pitch, _yaw, _roll)
+	# testa: guarda il giocatore (entro certi limiti)
+	var hp := torso.global_transform * Vector3(0, 0.7 * TORSO_SCALE.y, 0)
+	var dir_w := (look_at_pos - hp)
+	var dir_l := (torso.global_transform.basis.inverse() * dir_w).normalized()
+	var hy := clampf(atan2(dir_l.x, dir_l.z), -0.9, 0.9)
+	var hpch := clampf(-asin(clampf(dir_l.y, -1.0, 1.0)), -0.6, 0.6) + _head_pitch
+	head.position = Vector3(0, 0.71 * TORSO_SCALE.y, 0.0)
+	head.rotation = Vector3(hpch, hy, 0)
+	_place_arms()
+	_place_legs()
+	_place_wings()
+	_place_tail()
+	# effetti: occhi, bocca, lucina dell'auricolare, pelle che si accende, colpo subito
+	var skin: StandardMaterial3D = mats["pelle"]
+	skin.emission_energy_multiplier = fase2 * (2.2 + 0.6 * sin(t * 6.0)) + flash_t * 3.0
+	(mats["bocca"] as StandardMaterial3D).emission_energy_multiplier = _mouth * 5.0 + fase2 * 1.0
+	mouth_glow.scale = Vector3(0.04, 0.007 + _mouth * 0.02, 0.02)
+	(mats["occhio"] as StandardMaterial3D).emission_energy_multiplier = 6.0 + fase2 * 8.0
+	(mats["occhio"] as StandardMaterial3D).albedo_color = Color(1.0, 0.85, 0.3).lerp(Color(1.0, 0.3, 0.1), fase2)
+	led.visible = fmod(t, 1.4) < 0.12
+	fork_glow.emission_energy_multiplier = fase2 * 4.0
+	aura.emitting = fase2 > 0.3
+	aura_light.light_energy = fase2 * (3.0 + sin(t * 13.0) * 0.8)
+	fireball_hand.visible = charge > 0.01
+	if fireball_hand.visible:
+		fireball_hand.global_position = palm_l() + Vector3(0, 0.15, 0)
+		fireball_hand.scale = Vector3.ONE * (0.4 + charge * 0.9) * (1.0 + 0.08 * sin(t * 25.0))
+
+
+func _shoulder(s: String) -> Vector3:
+	var sx := -1.0 if s == "r" else 1.0
+	return Vector3(sx * 0.163 * TORSO_SCALE.x, 0.455 * TORSO_SCALE.y, -0.02)
+
+
+func _to_torso(p_body: Vector3) -> Vector3:
+	# i bersagli delle mani sono nel sistema del corpo: li porto in quello del torso
+	return (pelvis.transform * torso.transform).affine_inverse() * p_body
+
+
+func _seg(mi: MeshInstance3D, a: Vector3, b: Vector3) -> void:
+	var y := (b - a).normalized()
+	var ref := Vector3.BACK if absf(y.dot(Vector3.BACK)) < 0.95 else Vector3.RIGHT
+	var x := y.cross(ref).normalized()
+	var z := x.cross(y).normalized()
+	mi.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
+
+
+func _place_arms() -> void:
+	for s in ["r", "l"]:
+		var sx := -1.0 if s == "r" else 1.0
+		var sh := _shoulder(s)
+		var target := _to_torso(_wr if s == "r" else _wl)
+		var pole := sh + Vector3(sx * 0.5, -0.5, -0.45)
+		var j: Array = A.ik(sh, target, UPPER, FORE, pole)
+		var el: Vector3 = j[0]
+		var wr: Vector3 = j[1]
+		var parts: Array = arm_mi[s]
+		_seg(parts[0], sh, el)
+		_seg(parts[1], el, wr)
+		(parts[2] as MeshInstance3D).position = sh + Vector3(sx * 0.012, 0.01, 0)
+		(parts[3] as MeshInstance3D).position = el
+		# mano: polso dritto (Y = direzione dell'avambraccio)
+		var y := (wr - el).normalized()
+		var h: Node3D = hands[s]
+		var z: Vector3
+		if s == "r":
+			# il manico del forchettone passa nel palmo lungo X della mano
+			var fd := (pelvis.transform * torso.transform).basis.inverse() * _fork_dir
+			var x := (fd - y * fd.dot(y))
+			if x.length() < 0.05:
+				x = y.cross(Vector3.FORWARD)
+			x = x.normalized()
+			z = x.cross(y).normalized()
+			h.transform = Transform3D(Basis(x, y, z).scaled(Vector3.ONE * 1.25), wr)
+			fork.transform = Transform3D(Basis(y, x, -z), h.transform * Vector3(0, 0.07, 0.032)) * Transform3D(Basis.IDENTITY, Vector3(0, -FORK_GRIP, 0))
+			_curl(s, 0.95)
+		else:
+			var pn := (pelvis.transform * torso.transform).basis.inverse() * _palm_l
+			z = (pn - y * pn.dot(y))
+			if z.length() < 0.05:
+				z = y.cross(Vector3.RIGHT)
+			z = z.normalized()
+			var x := y.cross(z).normalized()
+			h.transform = Transform3D(Basis(x, y, z).scaled(Vector3.ONE * 1.25), wr)
+			_curl(s, _l_curl)
+
+
+func _curl(s: String, c: float) -> void:
+	var fl: Array = fingers[s]
+	for i in fl.size():
+		var f: Array = fl[i]
+		if f[1] == null:
+			continue
+		(f[0] as Node3D).rotation.x = c * 1.35
+		(f[1] as Node3D).rotation.x = c * 1.5
+
+
+func _place_legs() -> void:
+	for s in ["r", "l"]:
+		var sx := -1.0 if s == "r" else 1.0
+		var ph := walk_ph + (0.0 if s == "r" else PI)
+		var stride := sin(ph) * 0.2 * walk if anim == "walk" else 0.0
+		var lift := maxf(0.0, cos(ph)) * 0.12 * walk if anim == "walk" else 0.0
+		var spread := 0.22 + _crouch * 0.25
+		var hoof := Vector3(sx * spread, lift, 0.06 + stride)
+		var hip := pelvis.position + Vector3(sx * 0.13, -0.06, 0.0)
+		var hock := hoof + Vector3(0, META * 0.93, -0.1)
+		var j: Array = A.ik(hip, hock, THIGH, SHIN, hip + Vector3(sx * 0.05, -0.2, 0.8))
+		var knee: Vector3 = j[0]
+		var hk: Vector3 = j[1]
+		var p: Array = legs[s]
+		_seg(p[0], hip, knee)
+		_seg(p[1], knee, hk)
+		_seg(p[2], hk, hoof + Vector3(0, 0.04, 0))
+		(p[3] as MeshInstance3D).position = knee
+		(p[4] as MeshInstance3D).position = hk
+		(p[5] as Node3D).position = hoof
+		(p[5] as Node3D).rotation.y = sx * -0.15
+
+
+func _place_wings() -> void:
+	var s_ := clampf(_wing, 0.0, 1.0)
+	for s in ["r", "l"]:
+		var sx := -1.0 if s == "r" else 1.0
+		var root := Vector3(sx * 0.07, 0.47, -0.12)
+		var fl := _flap * sx
+		var d_up := Vector3(sx * 0.2, 0.85, -0.5).lerp(Vector3(sx * 0.92, 0.32 + fl * 0.3, -0.25), s_).normalized()
+		var elbow := root + d_up * 0.55
+		var d_fo := Vector3(sx * 0.1, -0.55, -0.5).lerp(Vector3(sx * 0.8, 0.55 + fl * 0.6, -0.05), s_).normalized()
+		var wrist := elbow + d_fo * 0.68
+		var dirs := [
+			Vector3(sx * 0.15, -0.9, -0.35).lerp(Vector3(sx * 0.5, 0.85 + fl * 0.3, -0.05), s_).normalized(),
+			Vector3(sx * 0.1, -0.95, -0.3).lerp(Vector3(sx * 0.98, 0.0 + fl * 0.3, -0.1), s_).normalized(),
+			Vector3(sx * 0.05, -0.97, -0.2).lerp(Vector3(sx * 0.55, -0.8 + fl * 0.2, -0.15), s_).normalized()]
+		var tips: Array = []
+		var w: Dictionary = wings[s]
+		var bones: Array = w["bones"]
+		_seg(bones[0][0], root, elbow)
+		_seg(bones[1][0], elbow, wrist)
+		for i in 3:
+			var tip: Vector3 = wrist + dirs[i] * float(bones[i + 2][1])
+			tips.append(tip)
+			_seg(bones[i + 2][0], wrist, tip)
+		var base := root + Vector3(sx * 0.02, -0.4, 0.03)
+		var m12: Vector3 = (tips[0] + tips[1]) * 0.5
+		m12 = m12.lerp(wrist, 0.28)
+		var m23: Vector3 = (tips[1] + tips[2]) * 0.5
+		m23 = m23.lerp(wrist, 0.28)
+		var m3b: Vector3 = (tips[2] + base) * 0.5
+		m3b = m3b.lerp(wrist, 0.25)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for tri in [[wrist, tips[0], m12], [wrist, m12, tips[1]], [wrist, tips[1], m23], [wrist, m23, tips[2]],
+				[wrist, tips[2], m3b], [wrist, m3b, base], [wrist, base, elbow], [elbow, base, root]]:
+			for q in tri:
+				st.add_vertex(q)
+		st.generate_normals()
+		(w["mem"] as MeshInstance3D).mesh = st.commit()
+
+
+func _place_tail() -> void:
+	var pts: Array = []
+	var radii: Array = []
+	var p := Vector3(0, PELVIS_Y - 0.08 - _crouch, -0.17)
+	var d := Vector3(0, -0.35, -1).normalized()
+	for i in 14:
+		pts.append(p)
+		var u := float(i) / 13.0
+		radii.append(lerpf(0.035, 0.008, u))
+		var sway := sin(t * 1.7 - u * 3.0) * 0.22 + sin(t * 0.7) * 0.1
+		d = (d + Vector3(sway * 0.35, -0.08 + u * 0.12, 0.0)).normalized()
+		p += d * 0.085
+	var m := _sweep("", pts, radii, 9)
+	# punta a picca
+	var tip: Vector3 = pts[pts.size() - 1]
+	var td: Vector3 = (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var side := td.cross(Vector3.UP).normalized()
+	var nrm := side.cross(td).normalized()
+	var a := tip + td * 0.13
+	var l := tip + td * 0.02 + side * 0.06
+	var r := tip + td * 0.02 - side * 0.06
+	var b := tip - td * 0.01
+	var th := nrm * 0.012
+	for tri in [[a, l, b], [a, b, r]]:
+		st.add_vertex(tri[0] + th)
+		st.add_vertex(tri[1])
+		st.add_vertex(tri[2])
+		st.add_vertex(tri[0] - th)
+		st.add_vertex(tri[2])
+		st.add_vertex(tri[1])
+	st.generate_normals()
+	tail_tip.mesh = st.commit()
+	tail_mi.mesh = m

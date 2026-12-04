@@ -887,6 +887,8 @@ func _level_theme() -> String:
 	var p := get_parent()
 	if p != null and p.get_script() != null:
 		var f: String = (p.get_script() as Script).resource_path.get_file().get_basename().replace("3d", "")
+		if f == "lucifero":
+			f = "inferno"
 		if TEMI.has(f):
 			return f
 	return "mamma"

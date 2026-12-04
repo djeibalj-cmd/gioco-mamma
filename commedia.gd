@@ -5,9 +5,10 @@
 #   p_rimaste    le "P" sulla fronte che non hai cancellato in Purgatorio: in Paradiso pesano (ti muovi piu' lento)
 #   bruciature   quanto ti sei scottato all'Inferno (solo per il riepilogo finale)
 #   sbagli       errori fatti col mondo intero (per il riepilogo della mamma alla fine)
+#   tentativi    quante volte puoi ancora provare Lucifero (finiti: si riparte dal pozzo dell'Inferno)
 
 const SAVE_PATH := "user://save.cfg"
-const DEFAULT := {"lumini": 2, "p_rimaste": 3, "bruciature": 0, "sbagli": 0}
+const DEFAULT := {"lumini": 2, "p_rimaste": 3, "bruciature": 0, "sbagli": 0, "tentativi": 3}
 
 
 static func carica() -> Dictionary:

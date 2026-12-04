@@ -132,6 +132,66 @@ def make_roccia_infernale(nome="roccia_infernale", seed=666,
     Image.fromarray((emi * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", nome + "_e.png"), optimize=True)
 
 
+def make_pelle_demone():
+    """pelle di Lucifero: rosso cupo coriaceo, pori, rughe, vene scure, squame dure sulle spalle;
+    _e.png = crepe che si accendono di fuoco nella seconda fase (si moltiplica per l'emissione)."""
+    rng = np.random.default_rng(1666)
+    S2 = S
+    pores = noise(S2, S2, 380, 380, rng)
+    pores = np.clip((pores - 0.62) * 4.0, 0, 1)
+    wr = 1.0 - np.abs(fbm(S2, S2, 10, 10, 4, rng) * 2.0 - 1.0)
+    wrinkle = np.clip((wr - 0.86) * 7.0, 0, 1)
+    wx = (fbm(S2, S2, 5, 5, 3, rng) - 0.5) * 60.0
+    wy = (fbm(S2, S2, 5, 5, 3, rng) - 0.5) * 60.0
+    cells = _worley_f2f1(S2, 90, rng, (wx, wy))
+    scale_lines = np.clip(1.0 - cells / 4.0, 0, 1) ** 2
+    vein_n = 1.0 - np.abs(fbm(S2, S2, 4, 4, 4, rng) * 2.0 - 1.0)
+    veins = np.clip((vein_n - 0.9) * 10.0, 0, 1)
+    mott = fbm(S2, S2, 6, 6, 4, rng)
+    hm = 0.6 * mott - 0.35 * pores - 0.5 * wrinkle - 0.6 * scale_lines + 0.25 * veins + 0.1 * noise(S2, S2, 120, 120, rng)
+    col = lerp(c(96, 14, 12), c(150, 34, 24), np.clip(mott * 1.4 - 0.2, 0, 1))
+    col = lerp(col, c(62, 8, 10), np.clip(veins * 0.8 + wrinkle * 0.5, 0, 1))
+    col = lerp(col, c(40, 6, 8), scale_lines * 0.55)
+    col = lerp(col, c(70, 12, 14), pores * 0.35)
+    soot = np.clip((fbm(S2, S2, 3, 3, 4, rng) - 0.6) * 3.0, 0, 1)
+    col = lerp(col, c(48, 20, 18), soot * 0.5)
+    ao = np.clip(1.0 - 0.5 * scale_lines - 0.35 * wrinkle - 0.25 * pores, 0.3, 1.0)
+    rough = np.clip(0.55 + 0.15 * mott + 0.2 * scale_lines - 0.1 * veins, 0.35, 0.9)
+    save("pelle_demone", col, hm * 2.0, ao, rough)
+    emi = np.clip(scale_lines * 1.4 + veins * 0.6, 0, 1)
+    e = np.stack([emi, emi * 0.42, emi * 0.06], -1)
+    Image.fromarray((e * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", "pelle_demone_e.png"), optimize=True)
+
+
+def make_corno():
+    """corno di montone: anelli di crescita, striature lungo il corno, avorio sporco -> nero (v = lungo il corno)."""
+    rng = np.random.default_rng(77)
+    S2 = S
+    yy = np.mgrid[0:S2, 0:S2][0].astype(np.float32) / S2
+    streak = fbm(S2, S2, 24, 2, 4, rng)
+    rings = 0.5 + 0.5 * np.sin(yy * np.pi * 2 * 22 + (fbm(S2, S2, 3, 6, 3, rng) - 0.5) * 6.0)
+    rings = rings ** 3
+    hm = 0.6 * streak - 0.8 * rings + 0.15 * noise(S2, S2, 200, 200, rng)
+    col = lerp(c(150, 128, 98), c(58, 46, 38), np.clip(streak * 1.2 - 0.1, 0, 1))
+    col = col * (1.0 - 0.45 * rings[..., None])
+    ao = np.clip(1.0 - 0.5 * rings, 0.4, 1.0)
+    rough = np.clip(0.45 + 0.3 * rings + 0.1 * streak, 0.3, 0.9)
+    save("corno", col, hm * 2.0, ao, rough)
+
+
+def make_pelo_capra():
+    """pelo nero-bruno da caprone, ciocche lunghe verso il basso (v = giu')."""
+    rng = np.random.default_rng(99)
+    S2 = S
+    strands = fbm(S2, S2, 8, 90, 4, rng)
+    clumps = fbm(S2, S2, 4, 14, 3, rng)
+    hm = 0.7 * strands + 0.5 * clumps
+    col = lerp(c(18, 12, 10), c(70, 44, 32), np.clip(strands * 1.3 - 0.25 + 0.3 * (clumps - 0.5), 0, 1))
+    ao = np.clip(0.5 + 0.6 * strands, 0.3, 1.0)
+    rough = np.clip(0.75 + 0.15 * strands, 0.6, 1.0)
+    save("pelo_capra", col, hm * 2.5, ao, rough)
+
+
 def make_prato():
     rng = np.random.default_rng(7)
     base = fbm(S, S, 6, 6, 5, rng)
@@ -177,7 +237,7 @@ def make_prato():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["dettaglio", "prato", "alluminio_opaco", "roccia_infernale", "masso_lavico"]
+    which = sys.argv[1:] or ["dettaglio", "prato", "alluminio_opaco", "roccia_infernale", "masso_lavico", "pelle_demone", "corno", "pelo_capra"]
     for n in which:
         globals()["make_" + n]()
         print("fatta", n)

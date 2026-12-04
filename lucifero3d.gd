@@ -1,0 +1,1789 @@
+extends "res://livello_base.gd"
+# LIVELLO 13, SECONDA PARTE: IL BOSS LUCIFERO
+# In fondo al pozzo dell'Inferno atterri su una piattaforma di roccia tonda, circondata da un mare di lava;
+# oltre la lava solo nebbia rossa, arancione e nera. Al centro c'e' Lucifero (lucifero.gd).
+#   W A S D / levetta sinistra      ti muovi (prima persona)
+#   MOUSE / levetta destra          guardi e miri
+#   SPAZIO / A                      rotoli (avanti, indietro, di lato: durante la rotolata non ti colpisce niente)
+#   CLIC SINISTRO / F / RT          tiri una ciabatta
+#   I / O / P (o 1 / 2 / 3)         rispondi alla mamma
+# Ogni risposta giusta alla mamma fa cadere dal cielo una delle sue ciabatte: la raccogli passandoci sopra e
+# la tiri addosso a Lucifero (in testa fa piu' male). Le ciabatte che mancano il bersaglio restano per terra.
+# A meta' vita Lucifero si arrabbia: aura di fuoco, colpi piu' forti e veloci, e una mossa speciale (l'IRA).
+# Hai 3 tentativi: finiti quelli si ricomincia dal pozzo dell'Inferno.
+
+const Commedia := preload("res://commedia.gd")
+const Luc := preload("res://lucifero.gd")
+const Ragazza := preload("res://ragazza.gd")
+const GD := preload("res://giulia_dati.gd")
+const A := preload("res://anatomia.gd")
+const Corpo := preload("res://corpo.gd")
+
+const ARENA_R := 14.5
+const EYE := 1.7
+const MOVE := 5.4
+const ROLL_T := 0.6
+const ROLL_SPEED := 9.5
+const BOSS_HP := 100.0
+const DMG_BODY := 7.0
+const DMG_HEAD := 12.0
+const MAX_CARRY := 5
+const LUC_COL := Color(1.0, 0.45, 0.3)
+
+const BATTUTE_INIZIO := [
+	"Ah. Sei tu. Tua madre mi ha chiamato sette volte per sapere se eri arrivato.",
+	"Benvenuto all'Inferno. Le scarpe si tolgono all'ingresso. Ah, le ciabatte te le porta lei.",
+]
+const BATTUTE_FASE2 := [
+	"Basta! Nessuno mi tira le ciabatte! Nemmeno MIA madre!",
+	"Ora mi hai fatto arrabbiare. E io non ho una mamma che mi calma.",
+]
+const BATTUTE_COLPO := [
+	"Ahia! Ma con che le fa, col piombo?",
+	"Questa e' pelle di drago, sai quanto costa?",
+	"Mia madre aveva lo stesso modello!",
+	"Non in faccia! Ho un appuntamento!",
+]
+const BATTUTE_FINE := "Va bene, va bene! Mi arrendo! Dille che ho mangiato tutto!"
+
+
+class BossUI extends Control:
+	var font: Font
+	var hp := 1.0
+	var hp_lag := 1.0
+	var fase2 := false
+	var carry := 0
+	var tries := 3
+	var flash := 0.0
+	var fade := 0.0
+	var show_bar := false
+	var crosshair := false
+	var t := 0.0
+	var pop_txt := ""
+	var pop_t := 0.0
+	var hint := ""
+
+	func _process(delta: float) -> void:
+		t += delta
+		hp_lag = move_toward(hp_lag, hp, delta * 0.25)
+		flash = maxf(0.0, flash - delta * 2.2)
+		pop_t = maxf(0.0, pop_t - delta)
+		queue_redraw()
+
+	func _draw() -> void:
+		var W := size.x
+		var H := size.y
+		if flash > 0.0:
+			# vignetta rossa quando ti bruci
+			for i in 6:
+				var a := flash * 0.12 * float(6 - i) / 6.0
+				var m := float(i) * 18.0
+				draw_rect(Rect2(m, m, W - m * 2.0, H - m * 2.0), Color(0.8, 0.05, 0.0, a), false, 18.0)
+		if show_bar:
+			var bw := 450.0
+			var x0 := 392.0
+			var y0 := 40.0
+			draw_string(font, Vector2(x0, y0 - 8), tr("LUCIFERO, IMPERATORE DEL DOLOROSO REGNO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.85, 0.6))
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(0.05, 0.0, 0.0, 0.85)
+			sb.border_color = Color(0.0, 0.0, 0.0)
+			sb.set_border_width_all(3)
+			sb.set_corner_radius_all(4)
+			draw_style_box(sb, Rect2(x0 - 3, y0 - 3, bw + 6, 22))
+			draw_rect(Rect2(x0, y0, bw * hp_lag, 16), Color(1.0, 0.85, 0.5, 0.8))
+			var c1 := Color(0.75, 0.05, 0.02) if not fase2 else Color(1.0, 0.35, 0.02).lerp(Color(1.0, 0.1, 0.0), 0.5 + 0.5 * sin(t * 8.0))
+			draw_rect(Rect2(x0, y0, bw * hp, 16), c1)
+			draw_rect(Rect2(x0, y0, bw * hp, 5), Color(1, 1, 1, 0.18))
+			# tacca a meta': da li' si arrabbia
+			draw_rect(Rect2(x0 + bw * 0.5 - 1, y0 - 4, 3, 24), Color(1.0, 0.8, 0.3))
+			if fase2:
+				draw_string(font, Vector2(x0 + bw - 120, y0 + 40), tr("FURIA"), HORIZONTAL_ALIGNMENT_RIGHT, 120, 17, Color(1.0, 0.5, 0.1))
+		# tentativi
+		var tx := 30.0
+		var ty := 290.0
+		draw_string(font, Vector2(tx, ty), tr("TENTATIVI"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 0.85, 0.6))
+		for i in 3:
+			var c := Color(1.0, 0.45, 0.1) if i < tries else Color(0.25, 0.1, 0.08)
+			draw_circle(Vector2(tx + 12 + float(i) * 28.0, ty + 18), 10.0, Color(0, 0, 0, 0.8))
+			draw_circle(Vector2(tx + 12 + float(i) * 28.0, ty + 18), 7.5, c)
+		# ciabatte in mano
+		var cx := 30.0
+		var cy := 340.0
+		var sb2 := StyleBoxFlat.new()
+		sb2.bg_color = Color(0.1, 0.02, 0.04, 0.78)
+		sb2.border_color = Color(1.0, 0.6, 0.75, 0.7)
+		sb2.set_border_width_all(2)
+		sb2.set_corner_radius_all(12)
+		draw_style_box(sb2, Rect2(cx, cy, 210, 50))
+		draw_colored_polygon(_slipper_poly(Vector2(cx + 30, cy + 25), 1.0), Color(0.95, 0.55, 0.7))
+		draw_string(font, Vector2(cx + 56, cy + 33), tr("CIABATTE x %d") % carry, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.9, 0.95))
+		if hint != "":
+			draw_string(font, Vector2(0, H - 24), hint, HORIZONTAL_ALIGNMENT_CENTER, W, 17, Color(1, 0.9, 0.75, 0.85))
+		# mirino
+		if crosshair:
+			var c0 := Vector2(W * 0.5, H * 0.5)
+			var col := Color(1, 1, 1, 0.9) if carry > 0 else Color(1, 1, 1, 0.35)
+			draw_arc(c0, 11.0, 0, TAU, 28, Color(0, 0, 0, 0.6), 4.0)
+			draw_arc(c0, 11.0, 0, TAU, 28, col, 2.0)
+			draw_circle(c0, 2.2, col)
+		if pop_t > 0.0:
+			var s := 1.0 + (1.0 - minf(1.0, (1.2 - pop_t) * 6.0)) * 0.4
+			draw_string_outline(font, Vector2(0, H * 0.38), pop_txt, HORIZONTAL_ALIGNMENT_CENTER, W, int(34 * s), 8, Color(0, 0, 0, minf(1.0, pop_t * 2.0)))
+			draw_string(font, Vector2(0, H * 0.38), pop_txt, HORIZONTAL_ALIGNMENT_CENTER, W, int(34 * s), Color(1.0, 0.8, 0.3, minf(1.0, pop_t * 2.0)))
+		if fade > 0.0:
+			draw_rect(Rect2(0, 0, W, H), Color(0, 0, 0, fade))
+
+	func _slipper_poly(c: Vector2, s: float) -> PackedVector2Array:
+		var p := PackedVector2Array()
+		for i in 20:
+			var a := TAU * float(i) / 20.0
+			p.append(c + Vector2(cos(a) * 9.0, sin(a) * 17.0) * s)
+		return p
+
+
+var cam: Camera3D
+var ui: BossUI
+var env: Environment
+var luc: Node3D
+var lava_mat: ShaderMaterial
+var fire_shader: Shader
+var tele_shader: Shader
+var hand: Node3D
+var front_light: OmniLight3D
+var hand_slipper: Node3D
+var fore: MeshInstance3D
+var cuff: MeshInstance3D
+
+# giocatore
+var ppos := Vector3(0, 0, 11)
+var pvel := Vector3.ZERO
+var push := Vector3.ZERO
+var yaw := 0.0
+var pitch := -0.12
+var roll_t := -1.0
+var roll_dir := Vector3.ZERO
+var roll_cd := 0.0
+var inv_t := 0.0
+var burn := 0.0
+var carry := 0
+var throw_t := -1.0
+var throw_cd := 0.0
+var throw_pending := false
+var step_t := 0.0
+var shake := 0.0
+var land_t := -1.0
+var tries := 3
+var sbagli := 0
+
+# boss
+var hp := BOSS_HP
+var bpos := Vector3(0, 0, -3)
+var byaw := 0.0
+var bstate := "attesa"
+var bcool := 2.0
+var special_t := 8.0
+var phase := 1
+var boss_y := 0.0
+var prev_p := 0.0
+var dive_to := Vector3.ZERO
+var meteor_left := 0
+var meteor_t := 0.0
+var taunt_t := 0.0
+var dead_t := -1.0
+
+var slippers: Array = []        # {"n": Node3D, "pos": Vector3, "vel": Vector3, "state": "cade"/"terra"/"volo", "beam": Node3D}
+var fireballs: Array = []       # {"n": Node3D, "pos": Vector3, "vel": Vector3, "target": Vector3}
+var waves: Array = []           # {"n": MeshInstance3D, "c": Vector3, "r": float, "hit": bool}
+var meteors: Array = []         # {"n", "mark", "pos", "target", "vel"}
+var marks: Dictionary = {}      # telegrafi a terra del boss: "strip", "arc", "dive"
+
+
+func _init() -> void:
+	level_num = 13
+	level_name = "LUCIFERO"
+	level_time = 300.0
+	next_scene = "res://purgatorio3d.tscn"
+	music_file = "musica_inferno.ogg"
+	music_db = -11.0
+	q_slow = 7.5
+	q_fast = 5.5
+	gap_min = 1.6
+	gap_max = 3.0
+	good_drop = 14.0
+	intro_text = "In fondo al pozzo c'e' LUI. E ti stava aspettando.\n\nW A S D  ti muovi      MOUSE  guardi e miri\nSPAZIO  rotoli (mentre rotoli niente ti colpisce)\nCLIC  tiri una ciabatta della mamma\nI / O / P  (o 1 / 2 / 3)  rispondi alla mamma\n\nOgni risposta giusta: la mamma ti manda una CIABATTA dal cielo.\nRaccoglila e tirala a Lucifero. In testa fa piu' male."
+	win_text = "Lucifero si e' arreso.\nHa chiesto il numero di tua madre. Per scusarsi.\nVirgilio: \"Andiamo, prima che cambi idea.\""
+	ansia_lose_text = "La mamma ha mandato TUTTE le ciabatte insieme.\nAnche quelle invernali.\nHanno colpito te."
+	mom_questions = [
+		{"q": "Chi e' quel signore che urla? Ti tratta male?", "a": ["E' un collega, mamma, e' fatto cosi'", "E' Lucifero", "Si', e ha un forchettone"], "good": 0},
+		{"q": "Ti arriva la ciabatta? L'ho tirata forte.", "a": ["Arrivata, grazie mamma!", "Mi hai preso in testa", "Quale ciabatta?"], "good": 0},
+		{"q": "Hai detto grazie al signore con le corna?", "a": ["Certo, mamma", "Mamma, mi vuole uccidere", "Non ancora"], "good": 0},
+		{"q": "C'e' da mangiare li'? Ha una polpetta enorme in mano!", "a": ["Ho gia' mangiato, mamma", "E' la sua arma", "Gliela rubo e te la porto"], "good": 0},
+		{"q": "Perche' fa cosi' caldo? Hai acceso la stufa?", "a": ["No mamma, c'e' un po' di lava", "Sono all'Inferno", "Si', l'ho alzata io"], "good": 0},
+		{"q": "Non rotolare per terra che ti sporchi!", "a": ["Va bene mamma, sto attento", "Devo schivare il fuoco", "Lo faccio per sport"], "good": 0},
+		{"q": "Gli hai detto che sei mio figlio?", "a": ["Si', ora mi rispetta", "Peggio, ora mi odia", "Lo sa gia'"], "good": 0},
+		{"q": "Mettiti la giacca, che quando esci dall'Inferno prendi freddo.", "a": ["Si' mamma, ce l'ho", "Fa 900 gradi, mamma", "Non esco, mi sa"], "good": 0},
+		{"q": "Lo sai che il figlio della Pina non ha mai litigato col diavolo?", "a": ["Bravo lui, mamma", "Il figlio della Pina e' qui sotto", "Chi se ne frega della Pina"], "good": 0},
+	]
+
+
+# ------------------------------------------------------------ scena
+
+func _build_level() -> void:
+	var c := Commedia.carica()
+	tries = clampi(int(c.get("tentativi", 3)), 1, 3)
+	env = make_env({"ambient_light_energy": 0.7, "tonemap_exposure": 1.05, "glow_intensity": 1.0, "glow_bloom": 0.12, "glow_hdr_threshold": 0.95,
+		"fog_enabled": true, "fog_light_color": Color(0.3, 0.08, 0.03), "fog_density": 0.016, "fog_sky_affect": 1.0, "fog_light_energy": 1.0,
+		"adjustment_saturation": 0.82, "adjustment_contrast": 1.12, "background_mode": Environment.BG_COLOR, "background_color": Color(0.06, 0.012, 0.005)}, {
+		"sky_top_color": Color(0.12, 0.02, 0.0), "sky_horizon_color": Color(0.35, 0.08, 0.02), "ground_bottom_color": Color(0.1, 0.01, 0.0),
+		"ground_horizon_color": Color(0.35, 0.08, 0.02)})
+	_build_lava()
+	_build_platform()
+	_build_lights()
+	_build_smoke()
+	luc = Luc.new()
+	add_child(luc)
+	luc.position = bpos
+	cam = make_camera(74.0, 160.0)
+	add_child(cam)
+	_build_hand()
+	tele_shader = Shader.new()
+	tele_shader.code = """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform int kind = 0;
+uniform vec4 dims = vec4(1.4, 3.5, 0.0, 0.0);
+uniform float fill = 0.0;
+uniform float forza = 1.0;
+varying vec3 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float edge;
+	float inside;
+	float band = 0.0;
+	if (kind == 0) {
+		vec2 d = dims.xy - abs(lp.xz);
+		edge = min(d.x, d.y);
+		inside = (lp.z + dims.y) / (2.0 * dims.y);
+	} else if (kind == 1) {
+		float r = length(lp.xz);
+		float a = atan(lp.x, lp.z);
+		edge = min(min(r - dims.x, dims.y - r), min(a - dims.z, dims.w - a) * r);
+		inside = (a - dims.z) / (dims.w - dims.z);
+		band = 1.0 - smoothstep(0.0, 0.1, abs(inside - fill));
+	} else {
+		float r = length(lp.xz);
+		edge = dims.x - r;
+		inside = r / dims.x;
+	}
+	if (edge < 0.0) discard;
+	float rim = 1.0 - smoothstep(0.0, 0.16, edge);
+	float body = 0.04 + 0.03 * sin(TIME * 14.0);
+	float f = kind == 1 ? band * 0.4 : step(inside, fill) * 0.13;
+	float stripes = 0.035 * step(0.5, fract((lp.x + lp.z) * 1.1 - TIME * 2.5));
+	float a = (rim * 0.8 + body + f + stripes) * forza;
+	ALBEDO = vec3(1.0, 0.42, 0.08) * 1.6;
+	ALPHA = clamp(a, 0.0, 1.0);
+}
+"""
+	fire_shader = Shader.new()
+	fire_shader.code = """
+shader_type spatial;
+render_mode blend_add, cull_disabled, unshaded, depth_draw_never;
+uniform float forza = 1.0;
+void fragment() {
+	float u = UV.x * 60.0;
+	float lingue = 0.55 + 0.45 * sin(u + TIME * 9.0) * sin(u * 0.37 - TIME * 5.0);
+	float h = UV.y;
+	float a = smoothstep(1.0, 0.0, h / max(lingue, 0.2)) * smoothstep(0.0, 0.08, h);
+	vec3 c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.25, 0.02), h);
+	ALBEDO = c * a * forza * 2.5;
+	ALPHA = a;
+}
+"""
+	_build_marks()
+	front_light = OmniLight3D.new()
+	Forme.put(front_light, {"light_color": Color(1.0, 0.55, 0.3), "light_energy": 1.6, "omni_range": 16.0, "omni_attenuation": 0.8, "shadow_enabled": false})
+	add_child(front_light)
+	_place_camera(0.0)
+
+
+func _build_lava() -> void:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D n1 : repeat_enable, filter_linear_mipmap;
+uniform sampler2D n2 : repeat_enable, filter_linear_mipmap;
+varying vec3 wp;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX.y += sin(wp.x * 0.35 + TIME * 0.9) * 0.08 + cos(wp.z * 0.3 + TIME * 0.7) * 0.08;
+}
+void fragment() {
+	vec2 p = wp.xz;
+	float a = texture(n1, p * 0.018 + vec2(TIME * 0.004, TIME * 0.003)).r;
+	float b = texture(n2, p * 0.06 - vec2(TIME * 0.01, -TIME * 0.007)).r;
+	float n = a * 0.7 + b * 0.3;
+	float crepe = 1.0 - smoothstep(0.015, 0.07, abs(n - 0.5));
+	float pozze = smoothstep(0.58, 0.7, n);
+	float m = clamp(max(crepe, pozze), 0.0, 1.0);
+	float pulse = 0.85 + 0.15 * sin(TIME * 2.0 + p.x * 0.2);
+	vec3 lava = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.62, 0.15), b * m);
+	vec3 crosta = mix(vec3(0.05, 0.02, 0.015), vec3(0.14, 0.05, 0.03), b);
+	ALBEDO = mix(crosta, lava * 0.35, m);
+	EMISSION = lava * m * 3.2 * pulse + vec3(0.35, 0.05, 0.0) * (1.0 - m) * 0.25;
+	ROUGHNESS = mix(0.95, 0.35, m);
+}
+"""
+	lava_mat = ShaderMaterial.new()
+	lava_mat.shader = sh
+	for k in 2:
+		var nt := NoiseTexture2D.new()
+		var fn := FastNoiseLite.new()
+		fn.seed = 21 + k * 7
+		fn.frequency = 0.012 if k == 0 else 0.03
+		fn.fractal_octaves = 4
+		nt.noise = fn
+		nt.seamless = true
+		nt.width = 512
+		nt.height = 512
+		lava_mat.set_shader_parameter("n1" if k == 0 else "n2", nt)
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(220, 220)
+	pm.subdivide_width = 80
+	pm.subdivide_depth = 80
+	var mi := Forme.mi(self, pm, lava_mat, Vector3(0, -1.4, 0), Vector3.ZERO, Vector3.ONE, false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _r_plat(th: float) -> float:
+	return ARENA_R + 0.9 + 0.45 * sin(th * 3.0 + 0.7) + 0.3 * sin(th * 7.0 + 2.1) + 0.15 * sin(th * 13.0)
+
+
+func _build_platform() -> void:
+	# piattaforma di roccia infernale: bordo irregolare, leggere gobbe, fianco che scende nella lava
+	var rock := Forme.mat("piattaforma_lucifero", "roccia_infernale", {"albedo_color": Color(0.95, 0.88, 0.86), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22),
+		"normal_scale": 1.5, "roughness": 1.0})
+	if not rock.emission_enabled:
+		rock.emission_enabled = true
+		rock.emission = Color(1.0, 0.5, 0.15)
+		rock.emission_texture = Forme.tex("roccia_infernale_e.png")
+		rock.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		rock.emission_energy_multiplier = 0.7
+	var nz := FastNoiseLite.new()
+	nz.seed = 99
+	nz.frequency = 0.15
+	var NA := 96
+	var rings := [0.0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.84, 0.93, 1.0]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows: Array = []
+	for ri in rings.size():
+		var f: float = rings[ri]
+		var row: Array = []
+		for j in NA:
+			var th := TAU * float(j) / float(NA)
+			var r := _r_plat(th) * f
+			var p := Vector3(cos(th) * r, 0.0, sin(th) * r)
+			p.y = nz.get_noise_2d(p.x, p.z) * 0.12 * f - 0.06 * smoothstep(0.85, 1.0, f)
+			row.append(p)
+		rows.append(row)
+	# fianco: bordo arrotondato, poi parete ruvida fino sotto la lava
+	for k in [[0.25, -0.25], [0.55, -0.8], [0.75, -1.6], [0.95, -3.0]]:
+		var row: Array = []
+		for j in NA:
+			var th := TAU * float(j) / float(NA)
+			var r := _r_plat(th) + float(k[0]) + nz.get_noise_2d(th * 20.0, float(k[1]) * 5.0) * 0.35
+			row.append(Vector3(cos(th) * r, float(k[1]) + nz.get_noise_2d(th * 30.0, 3.0) * 0.15, sin(th) * r))
+		rows.append(row)
+	for row in rows:
+		for p in row:
+			st.add_vertex(p)
+	for ri in rows.size() - 1:
+		for j in NA:
+			var a := ri * NA + j
+			var b := ri * NA + (j + 1) % NA
+			var cc := (ri + 1) * NA + j
+			var d := (ri + 1) * NA + (j + 1) % NA
+			st.add_index(a)
+			st.add_index(cc)
+			st.add_index(b)
+			st.add_index(b)
+			st.add_index(cc)
+			st.add_index(d)
+	st.generate_normals()
+	var mi := Forme.mi(self, st.commit(), rock, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# speroni di roccia nella lava attorno alla piattaforma, e qualche masso sul bordo
+	var pr := RandomNumberGenerator.new()
+	pr.seed = 666
+	for i in 11:
+		var th := TAU * float(i) / 11.0 + pr.randf() * 0.3
+		var r := _r_plat(th) + pr.randf_range(1.5, 4.5)
+		var sc := Vector3(pr.randf_range(1.2, 2.0), pr.randf_range(2.5, 5.0), pr.randf_range(1.2, 2.0))
+		var s := Forme.mi(self, _rock_mesh(i % 6), _rock_mat(), Vector3(cos(th) * r, -1.0, sin(th) * r), Vector3(pr.randf() * 20.0, pr.randf() * 360.0, pr.randf() * 15.0), sc, false)
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i in 9:
+		var th := TAU * float(i) / 9.0 + 0.35 + pr.randf() * 0.4
+		var r := _r_plat(th) - pr.randf_range(0.2, 0.8)
+		var sc := Vector3.ONE * pr.randf_range(0.35, 0.8)
+		Forme.mi(self, _rock_mesh((i + 2) % 6), _rock_mat(), Vector3(cos(th) * r, sc.y * 0.3, sin(th) * r), Vector3(pr.randf() * 360.0, pr.randf() * 360.0, 0), sc, true)
+
+
+func _rock_mat() -> StandardMaterial3D:
+	var m := Forme.mat("masso_arena", "masso_lavico", {"albedo_color": Color(1.4, 1.36, 1.33), "uv1_triplanar": true, "uv1_scale": Vector3(1.1, 1.1, 1.1),
+		"normal_scale": 2.0, "roughness": 1.0, "vertex_color_use_as_albedo": true})
+	if not m.emission_enabled:
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.5, 0.15)
+		m.emission_texture = Forme.tex("masso_lavico_e.png")
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		m.emission_energy_multiplier = 2.4
+	return m
+
+
+var _rock_cache := {}
+func _rock_mesh(variant: int) -> ArrayMesh:
+	# stesso metodo dei massi del pozzo (inferno3d.gd): sfera deformata, facce spaccate, ombra nelle conche
+	if _rock_cache.has(variant):
+		return _rock_cache[variant]
+	var nz := FastNoiseLite.new()
+	nz.seed = 31 + variant * 17
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.9
+	nz.fractal_octaves = 4
+	var r := RandomNumberGenerator.new()
+	r.seed = 500 + variant
+	var cuts := []
+	for i in 4:
+		cuts.append([Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized(), r.randf_range(0.62, 0.85)])
+	var stretch := Vector3(r.randf_range(0.85, 1.2), r.randf_range(0.75, 1.0), r.randf_range(0.85, 1.2))
+	var RN := 24
+	var SG := 36
+	var grid := []
+	var acc := {}
+	for i in RN + 1:
+		var row := []
+		var phi := PI * float(i) / float(RN)
+		for j in SG + 1:
+			var th := TAU * float(j) / float(SG)
+			var d := Vector3(sin(phi) * cos(th), cos(phi), sin(phi) * sin(th))
+			var h := 0.82 + 0.22 * nz.get_noise_3dv(d * 1.3) + 0.08 * (1.0 - absf(nz.get_noise_3dv(d * 3.1 + Vector3(9, 9, 9)))) + 0.045 * nz.get_noise_3dv(d * 7.5)
+			var p := d * h * stretch
+			for cd in cuts:
+				var dd: float = p.dot(cd[0])
+				if dd > float(cd[1]):
+					p -= (cd[0] as Vector3) * (dd - float(cd[1])) * 0.92
+			row.append(p)
+			acc[_vk(p)] = Vector3.ZERO
+		grid.append(row)
+	for i in RN:
+		for j in SG:
+			for t3 in [[grid[i][j], grid[i + 1][j], grid[i][j + 1]], [grid[i][j + 1], grid[i + 1][j], grid[i + 1][j + 1]]]:
+				var fn: Vector3 = (t3[1] - t3[0]).cross(t3[2] - t3[0])
+				for q in t3:
+					acc[_vk(q)] += fn
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in RN:
+		for j in SG:
+			for q in [grid[i][j], grid[i][j + 1], grid[i + 1][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]:
+				var nn: Vector3 = acc[_vk(q)]
+				if nn.dot(q) < 0.0:
+					nn = -nn
+				var cav := clampf((q.length() - 0.62) / 0.35, 0.0, 1.0)
+				var k := lerpf(0.5, 1.0, cav)
+				st.set_color(Color(k, k * 0.96, k * 0.95))
+				st.set_normal(nn.normalized())
+				st.add_vertex(q)
+	var m := st.commit()
+	_rock_cache[variant] = m
+	return m
+
+
+func _vk(p: Vector3) -> Vector3i:
+	return Vector3i(roundi(p.x * 1000.0), roundi(p.y * 1000.0), roundi(p.z * 1000.0))
+
+
+func _build_lights() -> void:
+	# luce dall'alto, rossastra e debole (da' forma a Lucifero e fa le ombre)
+	var key := DirectionalLight3D.new()
+	Forme.put(key, {"light_color": Color(1.0, 0.64, 0.48), "light_energy": 1.9, "shadow_enabled": true, "light_angular_distance": 2.0})
+	key.rotation_degrees = Vector3(-58, 35, 0)
+	add_child(key)
+	# bagliore della lava tutt'intorno (dal basso): la luce piu' forte della scena
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		var l := OmniLight3D.new()
+		Forme.put(l, {"light_color": Color(1.0, 0.42, 0.12), "light_energy": 2.2, "omni_range": 16.0, "omni_attenuation": 1.2, "shadow_enabled": false})
+		l.position = Vector3(cos(a) * 18.5, -0.2, sin(a) * 18.5)
+		add_child(l)
+	var fill := OmniLight3D.new()
+	Forme.put(fill, {"light_color": Color(1.0, 0.55, 0.3), "light_energy": 2.2, "omni_range": 34.0, "omni_attenuation": 0.6, "shadow_enabled": false})
+	fill.position = Vector3(0, 9.0, 0)
+	add_child(fill)
+
+
+func _build_smoke() -> void:
+	# la nebbiolina oltre la lava: due muri di foschia (rossa e arancio in basso, nera in alto) che ribollono
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float dens = 0.9;
+uniform float vel = 1.0;
+uniform float scala = 5.0;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p) {
+	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { float s = 0.0; float a = 0.5; for (int i = 0; i < 5; i++) { s += a * n3(p); p *= 2.03; a *= 0.5; } return s; }
+void fragment() {
+	vec2 dir = normalize(wp.xz);
+	vec3 q = vec3(dir.x * scala, wp.y * 0.22 - TIME * 0.07 * vel, dir.y * scala + TIME * 0.02 * vel);
+	float n = fbm(q + vec3(0.0, fbm(q * 0.7 + 3.0) * 1.6, 0.0));
+	float y = wp.y;
+	vec3 c = mix(vec3(1.0, 0.36, 0.07) * 1.3, vec3(0.16, 0.03, 0.012), smoothstep(-1.0, 5.0, y));
+	c = mix(c, vec3(0.012, 0.004, 0.003), smoothstep(5.0, 16.0, y) * (1.0 - n * 0.6));
+	c *= 0.45 + 1.0 * n;
+	float a = dens * smoothstep(-1.6, 0.6, y) * clamp(0.45 + 0.75 * n, 0.0, 1.0);
+	ALBEDO = c;
+	ALPHA = clamp(a, 0.0, 1.0);
+}
+"""
+	for k in 2:
+		var cm := CylinderMesh.new()
+		cm.top_radius = 26.0 if k == 0 else 21.5
+		cm.bottom_radius = cm.top_radius
+		cm.height = 34.0
+		cm.radial_segments = 96
+		cm.rings = 8
+		cm.cap_top = false
+		cm.cap_bottom = false
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("dens", 1.0 if k == 0 else 0.55)
+		m.set_shader_parameter("vel", 1.0 if k == 0 else -1.4)
+		m.set_shader_parameter("scala", 5.0 if k == 0 else 3.4)
+		m.render_priority = -1 if k == 0 else 0
+		var w := Forme.mi(self, cm, m, Vector3(0, 15.0, 0), Vector3.ZERO, Vector3.ONE, false)
+		w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var em := Forme.mat("brace_arena", "", {"albedo_color": Color(1.0, 0.6, 0.2), "emission_enabled": true, "emission": Color(1.0, 0.5, 0.1),
+		"emission_energy_multiplier": 6.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED})
+	var eq := QuadMesh.new()
+	eq.size = Vector2(0.05, 0.05)
+	eq.material = em
+	var e := CPUParticles3D.new()
+	e.mesh = eq
+	e.amount = 120
+	e.lifetime = 7.0
+	e.preprocess = 7.0
+	e.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	e.emission_box_extents = Vector3(28, 1, 28)
+	e.position = Vector3(0, -1.0, 0)
+	e.direction = Vector3.UP
+	e.spread = 25.0
+	e.gravity = Vector3(0.2, 0.6, 0)
+	e.initial_velocity_min = 0.6
+	e.initial_velocity_max = 1.8
+	add_child(e)
+
+
+func _build_hand() -> void:
+	# la tua mano destra (prima persona): pugno chiuso sul tallone della ciabatta, come si impugna per tirarla
+	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
+	var hoodie := Forme.mat("felpa", "velluto", {"albedo_color": Color(0.42, 0.43, 0.46), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "normal_scale": 0.5})
+	var rib := Forme.mat("felpa_polsino", "persiana", {"albedo_color": Color(1.1, 1.1, 1.15) * 0.4, "uv1_scale": Vector3(1, 6, 1)})
+	var rig := Node3D.new()
+	cam.add_child(rig)
+	hand = Node3D.new()                 # origine = punto di presa, Z = asse del pugno
+	rig.add_child(hand)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Ragazza._mesh(GD.MANO_PRESA, false)
+	mi.material_override = skin
+	mi.position = -Ragazza.GRIP
+	hand.add_child(mi)
+	hand_slipper = ciabatta()
+	hand.add_child(hand_slipper)
+	# la ciabatta esce dal pugno lungo l'asse della presa; il pugno stringe gli ultimi 4 cm del tallone
+	hand_slipper.transform = Transform3D(Basis(Vector3(0, 1, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1)), Vector3(-0.015, 0, 0.13 - 0.045))
+	fore = Forme.mi(rig, A.avambraccio(0.3, 0.049, 0.041, 0.9, 0.8), hoodie)
+	cuff = Forme.mi(rig, Forme.cyl(0.042, 0.042, 0.04, 20), rib)
+	_no_shadow(rig)
+
+
+# La ciabatta della mamma: suola di gomma sagomata, plantare e tomaia chiusa di pile rosa, bordino e pon pon.
+# Lunga 26 cm lungo +Z (punta in +Z, tallone in -Z), suola a y = 0.
+static var _cb_mesh := {}
+static func ciabatta() -> Node3D:
+	var n := Node3D.new()
+	var pile := Forme.mat("ciabatta_mamma_pile", "pile", {"albedo_color": Color(1.0, 0.62, 0.74), "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 1.2, "roughness": 1.0})
+	var bordo := Forme.mat("ciabatta_mamma_bordo", "pile", {"albedo_color": Color(1.15, 0.9, 1.0), "uv1_triplanar": true, "uv1_scale": Vector3(20, 20, 20), "roughness": 1.0})
+	var gomma := Forme.mat("ciabatta_mamma_suola", "", {"albedo_color": Color(0.24, 0.15, 0.17), "roughness": 0.75})
+	if _cb_mesh.is_empty():
+		_cb_mesh["suola"] = _cb_estrusa(0.0, 0.022, 1.0)
+		_cb_mesh["plantare"] = _cb_estrusa(0.022, 0.03, 0.93)
+		_cb_mesh["tomaia"] = _cb_tomaia()
+		var path := []
+		for i in 17:
+			var a := PI * float(i) / 16.0
+			var w := _cb_w(0.0) * 1.02
+			path.append(Vector3(cos(a) * w, 0.03 + sin(a) * 0.052, 0.0))
+		_cb_mesh["orlo"] = Forme.tube("", path, 0.0075, 8)
+	Forme.mi(n, _cb_mesh["suola"], gomma)
+	Forme.mi(n, _cb_mesh["plantare"], pile)
+	Forme.mi(n, _cb_mesh["tomaia"], pile)
+	Forme.mi(n, _cb_mesh["orlo"], bordo)
+	Forme.mi(n, Forme.sphere(1.0, 14), Forme.mat("ciabatta_mamma_ponpon", "pile", {"albedo_color": Color(1.2, 1.05, 1.12), "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)}),
+		Vector3(0, 0.082, 0.055), Vector3.ZERO, Vector3(0.026, 0.023, 0.024))
+	return n
+
+
+static func _cb_w(z: float) -> float:
+	# mezza larghezza della pianta lungo la ciabatta: tallone, arco, pianta larga, punta tonda
+	var zz := clampf(z, -0.13, 0.13)
+	var w := 0.036 + 0.006 * cos((zz + 0.13) / 0.26 * TAU) + 0.012 * smoothstep(-0.02, 0.07, zz)
+	var e := absf(zz) / 0.13
+	return w * sqrt(maxf(0.0, 1.0 - pow(e, 6.0)))
+
+
+static func _cb_estrusa(y0: float, y1: float, k: float) -> ArrayMesh:
+	var NZ := 28
+	var out := []
+	for i in NZ + 1:
+		var z := lerpf(-0.13, 0.13, float(i) / float(NZ)) * k
+		out.append(Vector2(_cb_w(z / k) * k, z))
+	var ring: Array = []
+	for i in out.size():
+		ring.append(Vector3(out[i].x, 0, out[i].y))
+	for i in range(out.size() - 2, 0, -1):
+		ring.append(Vector3(-out[i].x, 0, out[i].y))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Vector3.ZERO
+	for p in ring:
+		c += p
+	c /= float(ring.size())
+	var m := ring.size()
+	for i in m:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % m]
+		# sopra e sotto
+		st.set_normal(Vector3.UP)
+		st.add_vertex(c + Vector3(0, y1, 0))
+		st.add_vertex(b + Vector3(0, y1, 0))
+		st.add_vertex(a + Vector3(0, y1, 0))
+		st.set_normal(Vector3.DOWN)
+		st.add_vertex(c + Vector3(0, y0, 0))
+		st.add_vertex(a + Vector3(0, y0, 0))
+		st.add_vertex(b + Vector3(0, y0, 0))
+		# fianco
+		var nn := (b - a).cross(Vector3.UP).normalized()
+		if nn.dot((a + b) * 0.5 - c) < 0.0:
+			nn = -nn
+		st.set_normal(nn)
+		st.add_vertex(a + Vector3(0, y0, 0))
+		st.add_vertex(a + Vector3(0, y1, 0))
+		st.add_vertex(b + Vector3(0, y1, 0))
+		st.add_vertex(a + Vector3(0, y0, 0))
+		st.add_vertex(b + Vector3(0, y1, 0))
+		st.add_vertex(b + Vector3(0, y0, 0))
+	return st.commit()
+
+
+static func _cb_tomaia() -> ArrayMesh:
+	# la parte che copre le dita: un arco di pile dal centro della ciabatta fino alla punta, spesso 9 mm
+	var NZ := 16
+	var NA := 18
+	var outer := []
+	var inner := []
+	for i in NZ + 1:
+		var f := float(i) / float(NZ)
+		var z := lerpf(0.0, 0.128, f)
+		var w := _cb_w(z) * 1.02 + 0.002
+		var h := 0.052 * sqrt(maxf(0.0, 1.0 - pow(f, 2.2))) + 0.004
+		var ro := []
+		var ri := []
+		for j in NA + 1:
+			var a := PI * float(j) / float(NA)
+			var bump := 1.0 + 0.04 * sin(a * 5.0 + f * 9.0)
+			ro.append(Vector3(cos(a) * w * bump, 0.03 + sin(a) * h * bump, z))
+			ri.append(Vector3(cos(a) * maxf(w - 0.009, 0.001), 0.03 + sin(a) * maxf(h - 0.009, 0.0), z))
+		outer.append(ro)
+		inner.append(ri)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in NZ:
+		for j in NA:
+			for q in [[outer[i][j], outer[i + 1][j], outer[i][j + 1]], [outer[i][j + 1], outer[i + 1][j], outer[i + 1][j + 1]]]:
+				for v in q:
+					st.add_vertex(v)
+			for q in [[inner[i][j], inner[i][j + 1], inner[i + 1][j]], [inner[i][j + 1], inner[i + 1][j + 1], inner[i + 1][j]]]:
+				for v in q:
+					st.add_vertex(v)
+	st.index()
+	st.generate_normals()
+	return st.commit()
+
+
+func _no_shadow(n: Node) -> void:
+	if n is GeometryInstance3D:
+		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for ch in n.get_children():
+		_no_shadow(ch)
+
+
+func _place_between(n: MeshInstance3D, a: Vector3, b: Vector3, base_len: float) -> void:
+	var yv := (b - a)
+	var len := yv.length()
+	yv = yv.normalized()
+	var ref := Vector3.BACK if absf(yv.dot(Vector3.BACK)) < 0.95 else Vector3.RIGHT
+	var xv := yv.cross(ref).normalized()
+	var zv := xv.cross(yv).normalized()
+	n.transform = Transform3D(Basis(xv, yv * (len / base_len), zv), (a + b) * 0.5)
+
+
+func _build_marks() -> void:
+	# avvisi a terra degli attacchi (rossi): striscia del colpo col forchettone, arco della spazzata, cerchio della picchiata
+	var strip := Forme.mi(self, Forme.plane(2.8, 7.0), _tele(0, Vector4(1.4, 3.5, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	var arc_st := SurfaceTool.new()
+	arc_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 24:
+		var a0 := lerpf(-1.75, 1.65, float(i) / 24.0)
+		var a1 := lerpf(-1.75, 1.65, float(i + 1) / 24.0)
+		for p in [Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a0) * 9.0, 0, cos(a0) * 9.0), Vector3(sin(a1) * 9.0, 0, cos(a1) * 9.0),
+				Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a1) * 9.0, 0, cos(a1) * 9.0), Vector3(sin(a1) * 2.0, 0, cos(a1) * 2.0)]:
+			arc_st.set_normal(Vector3.UP)
+			arc_st.add_vertex(p)
+	var arc := Forme.mi(self, arc_st.commit(), _tele(1, Vector4(2.0, 9.0, -1.75, 1.65)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	var dive := Forme.mi(self, Forme.plane(9.2, 9.2), _tele(2, Vector4(4.5, 0, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	marks = {"strip": strip, "arc": arc, "dive": dive}
+	for k in marks:
+		(marks[k] as Node3D).visible = false
+
+
+func _tele(kind: int, dims: Vector4) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = tele_shader
+	m.set_shader_parameter("kind", kind)
+	m.set_shader_parameter("dims", dims)
+	return m
+
+
+func _tele_fill(n: Node3D, v: float) -> void:
+	((n as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fill", v)
+
+
+func _after_hud() -> void:
+	hud.show_meter("BRUCIATURE", Color(1.0, 0.45, 0.1))
+	hud.set_meter(0.0)
+	var lay := CanvasLayer.new()
+	lay.layer = 4
+	add_child(lay)
+	ui = BossUI.new()
+	ui.size = Vector2(1280, 720)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.font = load("res://assets/font/Poppins-Bold.ttf")
+	ui.tries = tries
+	lay.add_child(ui)
+	luc.look_at_pos = cam.global_position
+
+
+func _on_start() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# atterri dall'alto sulla piattaforma
+	land_t = 0.0
+	bstate = "attesa"
+	ui.crosshair = true
+	ui.hint = tr("SPAZIO rotola   ·   CLIC tira la ciabatta   ·   I / O / P la mamma")
+	Forme.sfx(self, "caduta.wav", -4.0)
+
+
+# ------------------------------------------------------------ comandi
+
+func _unhandled_input(event: InputEvent) -> void:
+	if state == S.PLAY and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if event is InputEventMouseMotion:
+			var mm := event as InputEventMouseMotion
+			yaw -= mm.relative.x * 0.0028
+			pitch = clampf(pitch - mm.relative.y * 0.0028, -1.2, 1.25)
+			return
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_throw()
+			return
+	super._unhandled_input(event)
+
+
+func _level_key(k: int) -> void:
+	match k:
+		KEY_SPACE:
+			_roll()
+		KEY_F, KEY_SHIFT:
+			_throw()
+		KEY_1:
+			_answer(0)
+		KEY_2:
+			_answer(1)
+		KEY_3:
+			_answer(2)
+
+
+func _move_input() -> Vector2:
+	var inp := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		inp.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		inp.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		inp.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		inp.y += 1.0
+	var st := Pad.stick()
+	if st.length() > 0.2:
+		inp = st
+	return inp.limit_length(1.0)
+
+
+func _world_dir(inp: Vector2) -> Vector3:
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	return right * inp.x - fwd * inp.y
+
+
+func _roll() -> void:
+	if roll_t >= 0.0 or roll_cd > 0.0 or land_t >= 0.0:
+		return
+	var inp := _move_input()
+	# senza direzione: passo indietro (come in Dark Souls)
+	roll_dir = _world_dir(inp).normalized() if inp.length() > 0.2 else _world_dir(Vector2(0, 1))
+	roll_t = 0.0
+	Forme.sfx(self, "fruscio.wav", -3.0, rng.randf_range(0.8, 0.95))
+
+
+func _throw() -> void:
+	if carry <= 0 or throw_cd > 0.0 or land_t >= 0.0:
+		return
+	carry -= 1
+	ui.carry = carry
+	throw_cd = 0.45
+	throw_t = 0.0
+	throw_pending = true
+	Forme.sfx(self, "fruscio.wav", -8.0, 1.3)
+
+
+func _release() -> void:
+	# la ciabatta parte quando il braccio scatta in avanti (non al clic)
+	throw_pending = false
+	var dir := -cam.global_transform.basis.z
+	var n := ciabatta()
+	n.scale = Vector3.ONE * 1.3
+	add_child(n)
+	var start := cam.global_position + cam.global_transform.basis.x * 0.25 - cam.global_transform.basis.y * 0.15 + dir * 0.4
+	n.global_position = start
+	var o := {"n": n, "pos": start, "vel": dir * 30.0 + Vector3(0, 2.2, 0), "state": "volo", "spin": Vector3(rng.randf_range(10, 16), rng.randf_range(-3, 3), 0), "beam": null}
+	slippers.append(o)
+	Forme.sfx(self, "lancio.wav", -4.0)
+
+
+# ------------------------------------------------------------ gioco
+
+func _update_level(delta: float, _diff: float) -> void:
+	_update_player(delta)
+	_update_boss(delta)
+	_update_slippers(delta)
+	_update_fireballs(delta)
+	_update_waves(delta)
+	_update_meteors(delta)
+	hud.set_meter(burn)
+	if t_play > 14.0 and ui.hint != "":
+		ui.hint = ""
+	hud.set_stress(maxf(ansia / 100.0, clampf((burn - 50.0) / 50.0, 0.0, 1.0)))
+	if burn >= 100.0:
+		_finish(false, "Lucifero ti ha cotto a puntino.\nVirgilio ti ha raccolto con la paletta.")
+
+
+func _update_player(delta: float) -> void:
+	roll_cd = maxf(0.0, roll_cd - delta)
+	inv_t = maxf(0.0, inv_t - delta)
+	throw_cd = maxf(0.0, throw_cd - delta)
+	shake = maxf(0.0, shake - delta * 1.8)
+	var st2 := Pad.stick_dx() if Pad.has_method("stick_dx") else Vector2.ZERO
+	if st2.length() > 0.15:
+		yaw -= st2.x * delta * 2.8
+		pitch = clampf(pitch - st2.y * delta * 2.0, -1.2, 1.25)
+	if land_t >= 0.0:
+		land_t += delta
+		if land_t >= 1.3:
+			land_t = -1.0
+			shake = 1.0
+			Forme.sfx(self, "atterraggio.wav", 0.0)
+			Pad.vibra(0.6, 0.9, 0.4)
+			_dust(ppos, 2.5)
+			_boss_intro()
+		return
+	var mv := Vector3.ZERO
+	if roll_t >= 0.0:
+		roll_t += delta
+		var k := 1.0 - smoothstep(0.55, 1.0, roll_t / ROLL_T)
+		mv = roll_dir * ROLL_SPEED * k
+		if roll_t >= ROLL_T:
+			roll_t = -1.0
+			roll_cd = 0.15
+	else:
+		var inp := _move_input()
+		mv = _world_dir(inp) * MOVE
+		if inp.length() > 0.2:
+			step_t += delta * 2.2
+	pvel = pvel.lerp(mv, minf(1.0, delta * 12.0)) if roll_t < 0.0 else mv
+	ppos += (pvel + push) * delta
+	push = push.lerp(Vector3.ZERO, minf(1.0, delta * 4.0))
+	# non si entra dentro Lucifero
+	var bd := Vector2(ppos.x - bpos.x, ppos.z - bpos.z)
+	if boss_y < 1.0 and bd.length() < 2.2 and bd.length() > 0.001:
+		bd = bd.normalized() * 2.2
+		ppos.x = bpos.x + bd.x
+		ppos.z = bpos.z + bd.y
+	# bordo della piattaforma: oltre c'e' la lava (scotta)
+	var flat := Vector2(ppos.x, ppos.z)
+	if flat.length() > ARENA_R:
+		flat = flat.normalized() * ARENA_R
+		ppos.x = flat.x
+		ppos.z = flat.y
+		burn += 9.0 * delta
+		ui.flash = maxf(ui.flash, 0.35)
+	ppos.y = 0.0
+
+
+func _hurt(amount: float, msg: String, from: Vector3 = Vector3.INF) -> void:
+	if _invulnerable() or state != S.PLAY:
+		return
+	burn += amount
+	inv_t = 0.8
+	shake = 0.9
+	ui.flash = 1.0
+	Forme.sfx(self, "bruciatura.wav", -2.0)
+	Forme.sfx(self, "ahia.wav", -6.0)
+	Pad.vibra(0.7, 1.0, 0.35)
+	hud.notice(tr(msg))
+	if from != Vector3.INF:
+		var away := (ppos - from)
+		away.y = 0.0
+		if away.length() > 0.01:
+			push = away.normalized() * 7.0
+
+
+func _invulnerable() -> bool:
+	# rotolata: invulnerabile quasi tutto il tempo (finestra generosa, come chiesto dal gioco "alla Dark Souls")
+	if roll_t >= 0.03 and roll_t <= ROLL_T * 0.8:
+		return true
+	return inv_t > 0.0
+
+
+func _dust(p: Vector3, size: float) -> void:
+	var d := CPUParticles3D.new()
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = Forme.tex("fumo.png")
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var q := QuadMesh.new()
+	q.size = Vector2(1.6, 1.6) * size * 0.5
+	q.material = m
+	d.mesh = q
+	d.amount = 28
+	d.lifetime = 1.4
+	d.one_shot = true
+	d.explosiveness = 0.95
+	d.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	d.emission_sphere_radius = size * 0.4
+	d.direction = Vector3.UP
+	d.spread = 80.0
+	d.initial_velocity_min = 1.5
+	d.initial_velocity_max = 4.0 * size * 0.5
+	d.gravity = Vector3(0, -1.5, 0)
+	var cr := Gradient.new()
+	cr.set_color(0, Color(0.45, 0.25, 0.18, 0.7))
+	cr.set_color(1, Color(0.1, 0.05, 0.04, 0.0))
+	d.color_ramp = cr
+	add_child(d)
+	d.global_position = p + Vector3(0, 0.3, 0)
+	d.emitting = true
+	get_tree().create_timer(2.0, false).timeout.connect(d.queue_free)
+
+
+# ------------------------------------------------------------ boss
+
+func _boss_intro() -> void:
+	bstate = "intro"
+	luc.play("laugh")
+	Forme.sfx(self, "risata.wav", -2.0, 0.6)
+	hud.say("Lucifero", BATTUTE_INIZIO[rng.randi() % BATTUTE_INIZIO.size()], LUC_COL)
+	ui.show_bar = true
+
+
+func _face_player(delta: float, rate: float) -> void:
+	var d := ppos - bpos
+	var want := atan2(d.x, d.z)
+	byaw = lerp_angle(byaw, want, minf(1.0, delta * rate))
+
+
+func _boss_local(p: Vector3) -> Vector3:
+	# posizione nel sistema di Lucifero (+Z davanti, +X il suo sinistro)
+	var d := p - bpos
+	return Vector3(d.x * cos(byaw) - d.z * sin(byaw), d.y, d.x * sin(byaw) + d.z * cos(byaw))
+
+
+func _crossed(at: float) -> bool:
+	var p: float = luc.prog()
+	return prev_p < at and p >= at
+
+
+func _update_boss(delta: float) -> void:
+	var p: float = luc.prog()
+	var dist := Vector2(ppos.x - bpos.x, ppos.z - bpos.z).length()
+	var fast := 1.0 if phase == 1 else 1.3
+	special_t -= delta
+	taunt_t -= delta
+	luc.look_at_pos = cam.global_position
+	luc.fase2 = move_toward(luc.fase2, 1.0 if phase == 2 and bstate != "morto" else 0.0, delta * 0.6)
+	for k in marks:
+		(marks[k] as Node3D).visible = false
+	if bstate != "fireball":
+		luc.charge = 0.0
+	match bstate:
+		"attesa":
+			_face_player(delta, 2.0)
+		"intro":
+			if luc.done():
+				_to_idle(1.2)
+		"idle", "walk":
+			_face_player(delta, 2.2 * fast)
+			bcool -= delta
+			if dist > 7.5:
+				bstate = "walk"
+				if luc.anim != "walk":
+					luc.play("walk")
+				luc.walk = move_toward(luc.walk, 1.0, delta * 3.0)
+				var dir := Vector3(sin(byaw), 0, cos(byaw))
+				bpos += dir * (2.1 * fast) * delta * luc.walk
+			else:
+				bstate = "idle"
+				luc.walk = move_toward(luc.walk, 0.0, delta * 4.0)
+				if luc.anim != "idle" and luc.walk <= 0.01:
+					luc.play("idle")
+			if bcool <= 0.0:
+				_choose_attack(dist)
+		"slam":
+			if p < 0.42:
+				_face_player(delta, 2.6 * fast)
+			_show_strip(p)
+			if _crossed(0.55):
+				_slam_impact()
+			if luc.done():
+				_to_idle(1.3 / fast)
+		"sweep", "sweep2":
+			if p < 0.25:
+				_face_player(delta, 2.5 * fast)
+			var arc: Node3D = marks["arc"]
+			arc.visible = p < 0.75
+			arc.global_position = bpos + Vector3(0, 0.04, 0)
+			arc.rotation.y = byaw
+			_tele_fill(arc, (_sweep_angle(p) + 1.75) / 3.4)
+			_sweep_check(prev_p, p)
+			if luc.done():
+				_to_idle(1.2 / fast)
+		"fireball":
+			_face_player(delta, 3.0 * fast)
+			luc.charge = clampf(p / 0.55, 0.0, 1.0) if p < 0.62 else 0.0
+			if _crossed(0.62):
+				_launch_fireballs()
+			if luc.done():
+				_to_idle(1.0 / fast)
+		"roar":
+			# passa alla seconda fase: onda d'urto che ti spinge via
+			if _crossed(0.3):
+				shake = 1.2
+				Forme.sfx(self, "tuono.wav", 0.0, 0.7)
+				var away := ppos - bpos
+				away.y = 0.0
+				push = away.normalized() * 14.0
+				_wave(bpos, false)
+			if luc.done():
+				_to_idle(1.0)
+		"jump":
+			if _crossed(0.65):
+				Forme.sfx(self, "salto.wav", 0.0, 0.5)
+				_dust(bpos, 4.0)
+			if p > 0.65:
+				boss_y = lerpf(0.0, 9.0, _ease((p - 0.65) / 0.35))
+			if luc.done():
+				bstate = "fly"
+				luc.play("fly")
+				meteor_left = 10
+				meteor_t = 0.3
+		"fly":
+			_face_player(delta, 3.0)
+			boss_y = 9.0 + sin(t * 2.0) * 0.4
+			meteor_t -= delta
+			if meteor_t <= 0.0 and meteor_left > 0:
+				meteor_left -= 1
+				meteor_t = 0.28
+				_meteor()
+			if meteor_left <= 0 and meteors.is_empty():
+				bstate = "dive_aim"
+				dive_to = ppos
+				luc.anim_t = 0.0
+		"dive_aim":
+			_face_player(delta, 3.0)
+			boss_y = 9.0 + sin(t * 2.0) * 0.4
+			var dm: Node3D = marks["dive"]
+			dm.visible = true
+			dm.global_position = dive_to + Vector3(0, 0.05, 0)
+			_tele_fill(dm, clampf(luc.anim_t / 1.1, 0.0, 1.0))
+			if luc.anim_t > 1.1:
+				bstate = "dive"
+				luc.anim_t = 0.0
+		"dive":
+			var dm2: Node3D = marks["dive"]
+			dm2.visible = true
+			var f := clampf(luc.anim_t / 0.45, 0.0, 1.0)
+			bpos = bpos.lerp(dive_to, f)
+			boss_y = lerpf(9.0, 0.0, f * f)
+			if f >= 1.0:
+				boss_y = 0.0
+				bstate = "land"
+				luc.play("land")
+				shake = 1.4
+				Forme.sfx(self, "tuono.wav", 2.0, 0.8)
+				Forme.sfx(self, "atterraggio.wav", 0.0, 0.6)
+				Pad.vibra(1.0, 1.0, 0.5)
+				_dust(bpos, 6.0)
+				var d2 := Vector2(ppos.x - bpos.x, ppos.z - bpos.z).length()
+				if d2 < 4.6:
+					_hurt(32.0, "Lucifero ti e' atterrato addosso!", bpos)
+				_wave(bpos, true)
+		"land":
+			if luc.done():
+				_to_idle(2.2)
+		"morto":
+			dead_t += delta
+			luc.walk = 0.0
+			if dead_t > 4.0 and state == S.ENDING:
+				Commedia.salva({"tentativi": 3})
+				_finish(true, win_text)
+	prev_p = luc.prog()
+	if bstate != "morto" and bstate not in ["jump", "fly", "dive_aim", "dive"]:
+		boss_y = move_toward(boss_y, 0.0, delta * 20.0)
+	# il boss resta sulla piattaforma
+	var fb := Vector2(bpos.x, bpos.z)
+	if fb.length() > ARENA_R - 2.5:
+		fb = fb.normalized() * (ARENA_R - 2.5)
+		bpos.x = fb.x
+		bpos.z = fb.y
+	luc.position = Vector3(bpos.x, boss_y, bpos.z)
+	luc.rotation.y = byaw
+	ui.hp = hp / BOSS_HP
+	ui.fase2 = phase == 2
+
+
+func _ease(x: float) -> float:
+	var c := clampf(x, 0.0, 1.0)
+	return c * c * (3.0 - 2.0 * c)
+
+
+func _to_idle(cool: float) -> void:
+	bstate = "idle"
+	luc.play("idle")
+	luc.charge = 0.0
+	bcool = cool * rng.randf_range(0.8, 1.2)
+
+
+func _choose_attack(dist: float) -> void:
+	var rate := 1.0 if phase == 1 else 1.3
+	if phase == 2 and special_t <= 0.0:
+		special_t = rng.randf_range(16.0, 20.0)
+		bstate = "jump"
+		luc.play("jump")
+		hud.notice(tr("L'IRA DI LUCIFERO!"))
+		Forme.sfx(self, "tuono.wav", -2.0, 0.6)
+		return
+	var r := rng.randf()
+	var pick := "fireball"
+	if dist < 9.0:
+		pick = "sweep" if r < 0.42 else ("slam" if r < 0.85 else "fireball")
+		if pick == "sweep" and phase == 2:
+			pick = "sweep2"
+	elif dist < 12.0:
+		pick = "slam" if r < 0.45 else "fireball"
+	bstate = pick
+	luc.play(pick, rate)
+	if pick == "slam" or pick.begins_with("sweep"):
+		Forme.sfx(self, "pfff.wav", -6.0, 0.6)
+	# ogni tanto una battuta
+	if taunt_t <= 0.0 and rng.randf() < 0.25:
+		taunt_t = 10.0
+		hud.say("Lucifero", ["Vieni qui, figlio di mamma!", "Ti infilzo come una polpetta!", "Rispondi a tua madre, maleducato!", "All'Inferno non c'e' campo. Tranne per lei."][rng.randi() % 4], LUC_COL)
+
+
+func _fwd() -> Vector3:
+	return Vector3(sin(byaw), 0, cos(byaw))
+
+
+func _show_strip(p: float) -> void:
+	if p > 0.6:
+		return
+	var s: Node3D = marks["strip"]
+	s.visible = true
+	s.global_position = bpos + _fwd() * 4.8 + Vector3(0, 0.05, 0)
+	s.rotation.y = byaw
+	_tele_fill(s, clampf(p / 0.55, 0.0, 1.0))
+
+
+func _slam_impact() -> void:
+	shake = 1.1
+	Forme.sfx(self, "tuono.wav", -1.0, 1.1)
+	Forme.sfx(self, "urto.wav", 0.0, 0.6)
+	Pad.vibra(0.8, 1.0, 0.35)
+	var imp := bpos + _fwd() * 5.5
+	_dust(imp, 3.5)
+	var l := _boss_local(ppos)
+	if l.z > 1.2 and l.z < 8.4 and absf(l.x) < 1.5:
+		_hurt(28.0 if phase == 1 else 34.0, "Infilzato dal forchettone!", imp)
+	if phase == 2:
+		_wave(imp, true)
+
+
+func _sweep_check(p0: float, p1: float) -> void:
+	# l'angolo del forchettone segue la stessa curva di lucifero.gd: quando passa sopra di te, ti prende
+	var l := _boss_local(ppos)
+	var d := Vector2(l.x, l.z).length()
+	if d > 9.2 or d < 0.5:
+		return
+	var a_p := atan2(l.x, l.z)
+	var a0 := _sweep_angle(p0)
+	var a1 := _sweep_angle(p1)
+	if (a0 <= a_p and a1 >= a_p) or (a0 >= a_p and a1 <= a_p):
+		if absf(a1 - a0) > 0.0001:
+			_hurt(24.0 if phase == 1 else 28.0, "Spazzato via dal forchettone!", bpos)
+
+
+func _sweep_angle(p: float) -> float:
+	var two := bstate == "sweep2"
+	var wind := _ease(p / (0.3 if not two else 0.2))
+	var sw := 0.0
+	if two:
+		sw = _ease((p - 0.22) / 0.18) - _ease((p - 0.55) / 0.2)
+	else:
+		sw = _ease((p - 0.34) / 0.22)
+	return lerpf(-1.5, 1.4, sw) * wind + 0.15
+
+
+func _launch_fireballs() -> void:
+	var from: Vector3 = luc.palm_l()
+	var n := 1 if phase == 1 else 3
+	var lead := pvel * 0.35
+	for i in n:
+		var tgt := ppos + lead + Vector3(0, 0.6, 0)
+		if n > 1:
+			var off := float(i - 1) * 2.6
+			var side := (tgt - from).cross(Vector3.UP).normalized()
+			tgt += side * off
+		var speed := 17.0 if phase == 1 else 21.0
+		var fb: Node3D = Luc.palla_fuoco(0.5, true)
+		add_child(fb)
+		fb.global_position = from
+		fireballs.append({"n": fb, "pos": from, "vel": (tgt - from).normalized() * speed, "life": 3.0})
+	Forme.sfx(self, "lancio.wav", -2.0, 0.5)
+
+
+func _flame_particles(size: float, amount: int) -> CPUParticles3D:
+	var fm := StandardMaterial3D.new()
+	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	fm.vertex_color_use_as_albedo = true
+	fm.albedo_texture = Forme.tex("fiamma.png")
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size * 1.3)
+	q.material = fm
+	var p := CPUParticles3D.new()
+	p.mesh = q
+	p.amount = amount
+	p.lifetime = 0.5
+	p.local_coords = false
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	p.emission_sphere_radius = size * 0.4
+	p.gravity = Vector3(0, 2.0, 0)
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 1.0
+	var cr := Gradient.new()
+	cr.set_color(0, Color(1.0, 0.8, 0.45, 0.8))
+	cr.set_color(1, Color(0.5, 0.05, 0.0, 0.0))
+	p.color_ramp = cr
+	return p
+
+
+func _update_fireballs(delta: float) -> void:
+	var keep: Array = []
+	for f in fireballs:
+		f["life"] = float(f["life"]) - delta
+		var pos: Vector3 = f["pos"] + (f["vel"] as Vector3) * delta
+		f["pos"] = pos
+		(f["n"] as Node3D).global_position = pos
+		var me := ppos + Vector3(0, 1.0, 0)
+		var boom := pos.y <= 0.15 or float(f["life"]) <= 0.0 or pos.distance_to(me) < 1.1
+		if boom:
+			var bp := Vector3(pos.x, maxf(pos.y, 0.0), pos.z)
+			_explode(bp)
+			if bp.distance_to(me) < 2.0:
+				_hurt(20.0, "Palla di fuoco in faccia!", bp)
+			(f["n"] as Node3D).queue_free()
+		else:
+			keep.append(f)
+	fireballs = keep
+
+
+func _explode(p: Vector3) -> void:
+	var e := _flame_particles(1.6, 46)
+	e.one_shot = true
+	e.explosiveness = 0.9
+	e.lifetime = 0.7
+	e.emission_sphere_radius = 0.9
+	e.initial_velocity_min = 2.0
+	e.initial_velocity_max = 5.0
+	e.spread = 180.0
+	add_child(e)
+	e.global_position = p + Vector3(0, 0.4, 0)
+	e.emitting = true
+	var lt := OmniLight3D.new()
+	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 6.0, "omni_range": 8.0, "shadow_enabled": false})
+	add_child(lt)
+	lt.global_position = p + Vector3(0, 1.0, 0)
+	var tw := create_tween()
+	tw.tween_property(lt, "light_energy", 0.0, 0.5)
+	tw.tween_callback(lt.queue_free)
+	get_tree().create_timer(1.5, false).timeout.connect(e.queue_free)
+	Forme.sfx(self, "bruciatura.wav", -8.0, 0.6)
+
+
+func _wave(c: Vector3, damaging: bool) -> void:
+	# anello di fuoco che si allarga a terra: si salta rotolandoci attraverso
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 64
+	for i in n:
+		var a0 := TAU * float(i) / float(n)
+		var a1 := TAU * float(i + 1) / float(n)
+		var p0 := Vector3(cos(a0), 0, sin(a0))
+		var p1 := Vector3(cos(a1), 0, sin(a1))
+		var u0 := float(i) / float(n)
+		var u1 := float(i + 1) / float(n)
+		for v in [[p0, u0, 0.0], [p1, u1, 0.0], [p1 + Vector3(0, 1.3, 0), u1, 1.0], [p0, u0, 0.0], [p1 + Vector3(0, 1.3, 0), u1, 1.0], [p0 + Vector3(0, 1.3, 0), u0, 1.0]]:
+			st.set_uv(Vector2(v[1], v[2]))
+			st.add_vertex(v[0])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = fire_shader
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = Vector3(c.x, 0.02, c.z)
+	mi.scale = Vector3(0.5, 1.0, 0.5)
+	waves.append({"n": mi, "c": Vector3(c.x, 0, c.z), "r": 0.5, "hit": not damaging, "m": m})
+
+
+func _update_waves(delta: float) -> void:
+	var keep: Array = []
+	for w in waves:
+		var r0: float = w["r"]
+		var r1 := r0 + 10.0 * delta
+		w["r"] = r1
+		var mi: MeshInstance3D = w["n"]
+		mi.scale = Vector3(r1, 1.0, r1)
+		var fade := clampf(1.0 - (r1 - 12.0) / 6.0, 0.0, 1.0)
+		(w["m"] as ShaderMaterial).set_shader_parameter("forza", fade)
+		var d := Vector2(ppos.x - w["c"].x, ppos.z - w["c"].z).length()
+		if not w["hit"] and r0 <= d + 0.4 and r1 >= d - 0.4:
+			w["hit"] = true
+			_hurt(18.0, "Bruciato dall'onda di fuoco!")
+		if r1 > 19.0:
+			mi.queue_free()
+		else:
+			keep.append(w)
+	waves = keep
+
+
+func _meteor() -> void:
+	var tgt := ppos + Vector3(rng.randf_range(-4.5, 4.5), 0, rng.randf_range(-4.5, 4.5))
+	if rng.randf() < 0.35:
+		tgt = ppos + pvel * 0.6
+	var fl := Vector2(tgt.x, tgt.z)
+	if fl.length() > ARENA_R:
+		fl = fl.normalized() * ARENA_R
+	tgt = Vector3(fl.x, 0, fl.y)
+	var n := Node3D.new()
+	add_child(n)
+	var rk := Forme.mi(n, _rock_mesh(rng.randi() % 6), _rock_mat(), Vector3.ZERO, Vector3(rng.randf() * 360, rng.randf() * 360, 0), Vector3.ONE * 0.9, false)
+	rk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(_flame_particles(1.4, 30))
+	var lt := OmniLight3D.new()
+	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 3.0, "omni_range": 6.0, "shadow_enabled": false})
+	n.add_child(lt)
+	var start := tgt + Vector3(rng.randf_range(-6, 6), 26.0, rng.randf_range(-6, 6))
+	n.global_position = start
+	var mk := Forme.mi(self, Forme.plane(4.0, 4.0), _tele(2, Vector4(1.95, 0, 0, 0)), tgt + Vector3(0, 0.06, 0), Vector3.ZERO, Vector3.ONE, false)
+	meteors.append({"n": n, "mark": mk, "start": start, "target": tgt, "t": 0.0})
+
+
+func _update_meteors(delta: float) -> void:
+	var keep: Array = []
+	for m in meteors:
+		m["t"] = float(m["t"]) + delta
+		var f: float = float(m["t"]) / 1.25
+		var n: Node3D = m["n"]
+		n.global_position = (m["start"] as Vector3).lerp(m["target"], f * f)
+		n.rotate_x(delta * 4.0)
+		(m["mark"] as Node3D).visible = true
+		_tele_fill(m["mark"], clampf(f, 0.0, 1.0))
+		if f >= 1.0:
+			var tp: Vector3 = m["target"]
+			_explode(tp)
+			_dust(tp, 2.0)
+			shake = maxf(shake, 0.5)
+			if Vector2(ppos.x - tp.x, ppos.z - tp.z).length() < 2.1:
+				_hurt(22.0, "Ti e' caduto in testa un meteorite!", tp)
+			n.queue_free()
+			(m["mark"] as Node3D).queue_free()
+		else:
+			keep.append(m)
+	meteors = keep
+
+
+# ------------------------------------------------------------ ciabatte
+
+func _on_mom_good() -> void:
+	if state != S.PLAY or bstate == "morto":
+		return
+	# la mamma ti manda una ciabatta: cade dal cielo, lontano da Lucifero
+	var p := Vector3.ZERO
+	for i in 20:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(3.0, ARENA_R - 1.5)
+		p = Vector3(cos(a) * r, 0, sin(a) * r)
+		if p.distance_to(bpos) > 5.0 and p.distance_to(ppos) < 11.0:
+			break
+	var n := ciabatta()
+	n.scale = Vector3.ONE * 2.0
+	add_child(n)
+	var start := p + Vector3(0, 24, 0)
+	n.global_position = start
+	# fascio di luce rosa: si vede da dove arriva e dove atterra
+	var beam := Node3D.new()
+	add_child(beam)
+	beam.global_position = p
+	var bm := Forme.mat("fascio_ciabatta", "", {"albedo_color": Color(1.0, 0.6, 0.8, 0.12), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
+		"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "emission_enabled": true, "emission": Color(1.0, 0.5, 0.7), "emission_energy_multiplier": 1.5,
+		"cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD})
+	Forme.mi(beam, Forme.cyl(0.16, 0.16, 26.0, 12), bm, Vector3(0, 13.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(beam, Forme.cyl(0.9, 0.9, 0.03, 32), bm, Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	var gl := OmniLight3D.new()
+	Forme.put(gl, {"light_color": Color(1.0, 0.55, 0.75), "light_energy": 1.6, "omni_range": 4.0, "shadow_enabled": false})
+	gl.position = Vector3(0, 0.8, 0)
+	beam.add_child(gl)
+	slippers.append({"n": n, "pos": start, "vel": Vector3(0, -14.0, 0), "state": "cade", "spin": Vector3(0, 6.0, 3.0), "beam": beam})
+	hud.notice(tr("La mamma ti manda una CIABATTA!"))
+
+
+func _update_slippers(delta: float) -> void:
+	var keep: Array = []
+	for o in slippers:
+		var n: Node3D = o["n"]
+		var stt: String = o["state"]
+		var keep_it := true
+		match stt:
+			"cade":
+				var pos: Vector3 = o["pos"] + (o["vel"] as Vector3) * delta
+				n.rotation += (o["spin"] as Vector3) * delta
+				if pos.y <= 0.02:
+					pos.y = 0.02
+					o["state"] = "terra"
+					n.rotation = Vector3(0, rng.randf() * TAU, 0)
+					(o["beam"] as Node3D).queue_free()
+					o["beam"] = null
+					Forme.sfx(self, "splat.wav", -8.0, 1.4)
+					_dust(pos, 1.0)
+				o["pos"] = pos
+				n.global_position = pos
+			"volo":
+				var pos0: Vector3 = o["pos"]
+				var v: Vector3 = o["vel"]
+				v.y -= 13.0 * delta
+				o["vel"] = v
+				var pos1 := pos0 + v * delta
+				n.global_position = pos1
+				n.rotation += (o["spin"] as Vector3) * delta
+				o["pos"] = pos1
+				var hit := _slipper_hit(pos0, pos1)
+				if hit != "":
+					_boss_hit(hit == "head", pos1)
+					# rimbalza e cade ai piedi di Lucifero
+					var back := (pos0 - pos1).normalized() * 5.0
+					o["vel"] = Vector3(back.x, 3.0, back.z)
+					o["state"] = "rimbalzo"
+				elif pos1.y <= 0.1:
+					if Vector2(pos1.x, pos1.z).length() > _r_plat(atan2(pos1.z, pos1.x)) + 0.2:
+						keep_it = false      # finita nella lava
+						Forme.sfx(self, "bruciatura.wav", -12.0, 1.5)
+					else:
+						o["state"] = "terra"
+						o["pos"] = Vector3(pos1.x, 0.02, pos1.z)
+						n.global_position = o["pos"]
+						n.rotation = Vector3(0, n.rotation.y, 0)
+			"rimbalzo":
+				var v2: Vector3 = o["vel"]
+				v2.y -= 13.0 * delta
+				o["vel"] = v2
+				var p2: Vector3 = o["pos"] + v2 * delta
+				n.rotation += (o["spin"] as Vector3) * delta * 0.5
+				if p2.y <= 0.02:
+					p2.y = 0.02
+					o["state"] = "terra"
+					n.rotation = Vector3(0, n.rotation.y, 0)
+				o["pos"] = p2
+				n.global_position = p2
+			"terra":
+				var pp: Vector3 = o["pos"]
+				n.rotation.y += delta * 0.8
+				if o["beam"] == null:
+					o["beam"] = _small_glow(pp)
+				if Vector2(ppos.x - pp.x, ppos.z - pp.z).length() < 1.6 and carry < MAX_CARRY:
+					carry += 1
+					ui.carry = carry
+					Forme.sfx(self, "fruscio.wav", -2.0, 1.4)
+					Forme.sfx(self, "ding.wav", -10.0)
+					hud.notice(tr("+1 CIABATTA"))
+					keep_it = false
+		if not keep_it:
+			n.queue_free()
+			if o["beam"] != null:
+				(o["beam"] as Node3D).queue_free()
+		else:
+			keep.append(o)
+	slippers = keep
+
+
+func _small_glow(p: Vector3) -> Node3D:
+	# le ciabatte per terra brillano un po' (si ritrovano anche nel caos)
+	var g := Node3D.new()
+	add_child(g)
+	g.global_position = p
+	var gl := OmniLight3D.new()
+	Forme.put(gl, {"light_color": Color(1.0, 0.55, 0.75), "light_energy": 1.2, "omni_range": 3.0, "shadow_enabled": false})
+	gl.position = Vector3(0, 0.7, 0)
+	g.add_child(gl)
+	return g
+
+
+func _slipper_hit(a: Vector3, b: Vector3) -> String:
+	if bstate == "morto":
+		return ""
+	var hc: Vector3 = luc.head_pos()
+	if _seg_dist(a, b, hc) < 0.95:
+		return "head"
+	# corpo: capsula verticale dai fianchi alle spalle
+	var base := luc.global_position + Vector3(0, 1.2, 0)
+	var top := luc.global_position + Vector3(0, 5.2, 0)
+	for i in 6:
+		var c := base.lerp(top, float(i) / 5.0)
+		if _seg_dist(a, b, c) < 1.25:
+			return "body"
+	return ""
+
+
+func _seg_dist(a: Vector3, b: Vector3, c: Vector3) -> float:
+	var ab := b - a
+	var l2 := ab.length_squared()
+	if l2 < 0.000001:
+		return a.distance_to(c)
+	var f := clampf((c - a).dot(ab) / l2, 0.0, 1.0)
+	return (a + ab * f).distance_to(c)
+
+
+func _boss_hit(head: bool, at: Vector3) -> void:
+	if state != S.PLAY or bstate == "morto":
+		return
+	var dmg := DMG_HEAD if head else DMG_BODY
+	hp = maxf(0.0, hp - dmg)
+	luc.hurt()
+	Forme.sfx(self, "ciabattata.wav", 0.0, rng.randf_range(0.85, 1.0))
+	Pad.vibra(0.3, 0.5, 0.15)
+	ui.pop_txt = tr("CIABATTATA IN TESTA!") if head else tr("CIABATTATA!")
+	ui.pop_t = 1.2
+	if rng.randf() < 0.3 and taunt_t <= 0.0:
+		taunt_t = 8.0
+		hud.say("Lucifero", BATTUTE_COLPO[rng.randi() % BATTUTE_COLPO.size()], LUC_COL)
+	if phase == 1 and hp <= BOSS_HP * 0.5:
+		# seconda fase: si arrabbia
+		phase = 2
+		special_t = 5.0
+		bstate = "roar"
+		luc.play("roar")
+		luc.charge = 0.0
+		hud.notice(tr("LUCIFERO SI E' ARRABBIATO!"))
+		hud.say("Lucifero", BATTUTE_FASE2[rng.randi() % BATTUTE_FASE2.size()], LUC_COL)
+		for k in marks:
+			(marks[k] as Node3D).visible = false
+	if hp <= 0.0:
+		_boss_dies()
+
+
+func _boss_dies() -> void:
+	bstate = "morto"
+	dead_t = 0.0
+	luc.play("death")
+	luc.charge = 0.0
+	boss_y = 0.0
+	ui.show_bar = false
+	for f in fireballs:
+		(f["n"] as Node3D).queue_free()
+	fireballs.clear()
+	for m in meteors:
+		(m["n"] as Node3D).queue_free()
+		(m["mark"] as Node3D).queue_free()
+	meteors.clear()
+	_begin_ending()
+	hud.say("Lucifero", BATTUTE_FINE, LUC_COL)
+	Forme.sfx(self, "tuono.wav", 0.0, 0.5)
+	shake = 1.0
+
+
+# ------------------------------------------------------------ camera e mano
+
+func _animate(delta: float) -> void:
+	_place_camera(delta)
+	if ui != null:
+		ui.carry = carry
+		ui.fade = clampf(1.0 - land_t * 3.0, 0.0, 1.0) if land_t >= 0.0 and land_t < 0.4 else 0.0
+	if state == S.ENDING:
+		_update_boss(delta)
+		_update_slippers(delta)
+		_update_waves(delta)
+
+
+func _place_camera(delta: float) -> void:
+	if cam == null:
+		return
+	var y := EYE
+	var tilt := 0.0
+	var pdip := 0.0
+	if land_t >= 0.0:
+		var f := clampf(land_t / 1.3, 0.0, 1.0)
+		y = lerpf(26.0, EYE, f * f)
+		pdip = lerpf(-0.6, 0.0, f)
+	elif state == S.INTRO:
+		y = 26.0
+		pdip = -0.5
+	if roll_t >= 0.0:
+		# rotolata: la visuale scende e gira nel verso del movimento
+		var f2 := clampf(roll_t / ROLL_T, 0.0, 1.0)
+		var dip := sin(f2 * PI)
+		y -= dip * 1.0
+		var side := roll_dir.dot(Vector3(cos(yaw), 0, -sin(yaw)))
+		var fwd := roll_dir.dot(Vector3(-sin(yaw), 0, -cos(yaw)))
+		tilt = -side * dip * 0.55
+		pdip = -fwd * sin(f2 * TAU) * 0.35 - dip * 0.25 * fwd
+	var bob := sin(step_t * PI) * 0.035 if roll_t < 0.0 else 0.0
+	var sh := Vector3(sin(t * 53.0), sin(t * 47.0), 0) * shake * 0.12
+	cam.position = Vector3(ppos.x, y + bob, ppos.z) + sh
+	if front_light != null:
+		front_light.position = Vector3(ppos.x, 4.0, ppos.z) + (Vector3(ppos.x, 0, ppos.z) - Vector3(bpos.x, 0, bpos.z)).normalized() * 2.0
+	cam.rotation = Vector3(pitch + pdip, yaw, tilt)
+	_place_hand(delta)
+
+
+func _place_hand(delta: float) -> void:
+	# pugno in basso a destra, ciabatta che punta in avanti e in su. Lancio: carica all'indietro, poi frusta in avanti.
+	var low := 0.0
+	var swing := 0.0
+	if throw_t >= 0.0:
+		throw_t += delta / 0.42
+		var f := clampf(throw_t, 0.0, 1.0)
+		swing = -0.5 * sin(clampf(f / 0.3, 0.0, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.3, 0.45, f)) + 1.3 * smoothstep(0.3, 0.5, f) * (1.0 - smoothstep(0.55, 1.0, f))
+		if f > 0.5:
+			low = smoothstep(0.5, 0.75, f) * 0.45 * (1.0 - smoothstep(0.8, 1.0, f) * (1.0 if carry > 0 else 0.0))
+		if throw_pending and f >= 0.38:
+			_release()
+		if throw_t >= 1.0:
+			throw_t = -1.0
+	elif carry <= 0:
+		low = 0.6
+	if throw_t < 0.0 and carry <= 0:
+		low = 0.6
+	if roll_t >= 0.0:
+		low = maxf(low, 0.35 * sin(clampf(roll_t / ROLL_T, 0.0, 1.0) * PI))
+	var sw := sin(step_t * PI) * 0.6
+	var g := Vector3(0.19, -0.2, -0.46) + Vector3(sw * 0.01, -absf(sw) * 0.012 - low, 0.0)
+	# avambraccio che entra da destra (si vede il pugno), ciabatta dritta col tallone nel pugno
+	var ya := Vector3(-0.6, 0.22, -0.75).normalized()
+	var za := Vector3(-0.08, 1.0, -0.25)
+	za = (za - ya * za.dot(ya)).normalized()
+	var b := Basis(ya.cross(za).normalized(), ya, za)
+	var wrist0 := g - ya * 0.085
+	var elbow := wrist0 - ya * 0.3
+	# rotazione del lancio attorno al gomito
+	var rot := Basis(Vector3.RIGHT, -swing)
+	g = elbow + rot * (g - elbow)
+	b = rot * b
+	ya = b.y
+	hand.transform = Transform3D(b, g)
+	hand_slipper.visible = throw_pending or (carry > 0 and (throw_t < 0.0 or throw_t > 0.8))
+	var wrist := g - ya * 0.085 - b.x * 0.005
+	_place_between(fore, elbow, wrist, 0.3)
+	_place_between(cuff, wrist - ya * 0.02, wrist + ya * 0.015, 0.04)
+	var vis := low < 0.55
+	hand.visible = vis
+	fore.visible = vis
+	cuff.visible = vis
+
+
+# ------------------------------------------------------------ fine
+
+func _on_mom_bad(_timeout: bool) -> void:
+	sbagli += 1
+
+
+func _time_up() -> void:
+	_finish(false, "Ci hai messo troppo.\nLa pasta e' scotta e Lucifero si e' addormentato.\nLa mamma non te lo perdonera' mai.")
+
+
+func _finish(win: bool, msg: String) -> void:
+	if state == S.OVER:
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	ui.crosshair = false
+	ui.hint = ""
+	msg = tr(msg)
+	if not win:
+		tries -= 1
+		ui.tries = tries
+		if tries > 0:
+			Commedia.salva({"tentativi": tries})
+			msg += "\n\n" + (tr("Ti resta 1 tentativo contro Lucifero.") if tries == 1 else tr("Ti restano %d tentativi contro Lucifero.") % tries)
+		else:
+			# finiti i tentativi: si riparte dal pozzo dell'Inferno
+			Commedia.salva({"tentativi": 3})
+			retry_scene = "res://inferno3d.tscn"
+			msg += "\n\n" + tr("Tentativi finiti: si ricomincia dall'Inferno.")
+	else:
+		var c := Commedia.carica()
+		Commedia.salva({"sbagli": int(c.get("sbagli", 0)) + sbagli})
+	super._finish(win, msg)

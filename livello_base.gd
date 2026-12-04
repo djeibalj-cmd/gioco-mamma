@@ -35,6 +35,7 @@ var level_num := 6
 var level_name := "LIVELLO"
 var level_time := 60.0
 var next_scene := ""               # "" = ultimo livello: dopo la vittoria si torna al menu
+var retry_scene := ""              # se non e' vuoto, "RIPROVA" dopo una sconfitta porta qui (invece di ricaricare il livello)
 var intro_text := ""
 var win_text := "Ce l'hai fatta."
 var ansia_lose_text := "La mamma e' gia' sotto casa tua\ncon la parmigiana e il giubbotto."
@@ -334,6 +335,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().change_scene_to_file(next_scene)
 			else:
 				_go_menu()
+		elif retry_scene != "":
+			get_tree().change_scene_to_file(retry_scene)
 		else:
 			get_tree().reload_current_scene()
 
