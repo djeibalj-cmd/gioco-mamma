@@ -251,10 +251,10 @@ func _build_environment() -> void:
 	env.background_color = Color(0.1, 0.11, 0.1)
 	Forme.put(env, {
 		"ambient_light_source": Environment.AMBIENT_SOURCE_SKY,
-		"ambient_light_energy": 0.45,
+		"ambient_light_energy": 0.32,
 		"reflected_light_source": Environment.REFLECTION_SOURCE_SKY,
 		"tonemap_mode": Environment.TONE_MAPPER_ACES,
-		"tonemap_exposure": 0.95,
+		"tonemap_exposure": 1.0,
 		"glow_enabled": true,
 		"glow_intensity": 0.4,
 		"glow_strength": 0.9,
@@ -262,21 +262,22 @@ func _build_environment() -> void:
 		"glow_hdr_threshold": 1.25,
 		"glow_blend_mode": Environment.GLOW_BLEND_MODE_SOFTLIGHT,
 		"adjustment_enabled": true,
-		"adjustment_contrast": 1.05,
+		"adjustment_contrast": 1.1,
 		"adjustment_saturation": 1.06,
 	})
 	if QUALITY >= 1:
-		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 0.9, "ssao_intensity": 1.8, "ssao_power": 1.5})
+		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 0.9, "ssao_intensity": 2.2, "ssao_power": 1.6})
 	if QUALITY >= 2:
-		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.7})
+		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.9,
+			"ssr_enabled": true, "ssr_max_steps": 48, "ssr_fade_in": 0.15, "ssr_fade_out": 2.0})
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	# sole del pomeriggio che entra dalle finestre (la casa non ha soffitto: la vediamo dall'alto)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-58.0, -28.0, 0.0)
-	Forme.put(sun, {"light_color": Color(1.0, 0.93, 0.82), "light_energy": 0.85, "shadow_enabled": QUALITY >= 1,
-		"shadow_blur": 1.0, "directional_shadow_max_distance": 22.0, "light_angular_distance": 0.0})
+	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.76), "light_energy": 1.15, "shadow_enabled": QUALITY >= 1,
+		"shadow_blur": 1.2, "directional_shadow_max_distance": 22.0, "light_angular_distance": 0.6})
 	add_child(sun)
 
 

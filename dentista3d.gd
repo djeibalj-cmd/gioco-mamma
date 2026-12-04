@@ -161,7 +161,7 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.55, "tonemap_exposure": 0.95, "glow_intensity": 0.8, "glow_bloom": 0.08, "glow_hdr_threshold": 1.1,
+	make_env({"ambient_light_energy": 0.36, "tonemap_exposure": 1.0, "adjustment_contrast": 1.1, "glow_intensity": 0.8, "glow_bloom": 0.08, "glow_hdr_threshold": 1.1,
 		"fog_enabled": false}, {
 		"sky_top_color": Color(0.85, 0.9, 0.95), "sky_horizon_color": Color(0.95, 0.95, 0.95),
 		"ground_bottom_color": Color(0.8, 0.82, 0.85), "ground_horizon_color": Color(0.9, 0.9, 0.92), "sky_energy_multiplier": 0.7})
@@ -193,7 +193,7 @@ func _build_room() -> void:
 		Forme.mi(self, Forme.box(0.6, 0.02, 0.6), panel, p, Vector3.ZERO, Vector3.ONE, false)
 	var amb := OmniLight3D.new()
 	amb.position = Vector3(0, 2.4, -1.6)
-	Forme.put(amb, {"light_color": Color(0.95, 0.98, 1.0), "light_energy": 0.9, "omni_range": 6.0, "shadow_enabled": false})
+	Forme.put(amb, {"light_color": Color(0.95, 0.98, 1.0), "light_energy": 0.9, "omni_range": 6.0, "shadow_enabled": QUALITY >= 1, "shadow_blur": 1.5, "light_size": 0.4})
 	add_child(amb)
 	# il poster sul soffitto (per chi sta sdraiato): "SORRIDI!"
 	var poster := Forme.mat("poster_dentista", "", {"albedo_color": Color(0.35, 0.75, 0.95), "roughness": 0.6})

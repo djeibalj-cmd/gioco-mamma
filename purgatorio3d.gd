@@ -259,14 +259,14 @@ func _radius(k: int) -> float:
 
 
 func _build_level() -> void:
-	env = make_env({"ambient_light_energy": 0.7, "tonemap_exposure": 1.0, "glow_intensity": 0.8, "glow_bloom": 0.08,
+	env = make_env({"ambient_light_energy": 0.42, "tonemap_exposure": 1.0, "adjustment_contrast": 1.12, "glow_intensity": 0.8, "glow_bloom": 0.08,
 		"fog_enabled": true, "fog_light_color": Color(0.85, 0.75, 0.7), "fog_density": 0.004, "fog_sky_affect": 0.2}, {
 		"sky_top_color": Color(0.35, 0.55, 0.85), "sky_horizon_color": Color(1.0, 0.82, 0.62),
 		"ground_bottom_color": Color(0.2, 0.3, 0.45), "ground_horizon_color": Color(0.9, 0.8, 0.7), "sun_angle_max": 30.0, "sun_curve": 0.1})
 	var sky: Sky = env.sky
 	sky_mat = sky.sky_material
 	sun = DirectionalLight3D.new()
-	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.75), "light_energy": 1.4, "shadow_enabled": QUALITY >= 1})
+	Forme.put(sun, {"light_color": Color(1.0, 0.88, 0.72), "light_energy": 1.85, "shadow_enabled": QUALITY >= 1, "light_angular_distance": 0.6, "shadow_blur": 1.2})
 	add_child(sun)
 	var rock := Forme.mat("roccia_purgatorio", "roccia", {"albedo_color": Color(0.82, 0.78, 0.72), "uv1_triplanar": true, "uv1_scale": Vector3(0.25, 0.25, 0.25)})
 	var floor_m := Forme.mat("cornice_purgatorio", "lastre", {"albedo_color": Color(0.88, 0.85, 0.8), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35)})

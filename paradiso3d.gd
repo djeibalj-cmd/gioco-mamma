@@ -118,7 +118,7 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	env = make_env({"ambient_light_energy": 0.9, "tonemap_exposure": 1.05, "glow_intensity": 1.2, "glow_bloom": 0.2, "glow_hdr_threshold": 0.85,
+	env = make_env({"ambient_light_energy": 0.62, "tonemap_exposure": 1.05, "adjustment_contrast": 1.1, "glow_intensity": 1.2, "glow_bloom": 0.2, "glow_hdr_threshold": 0.85,
 		"background_mode": Environment.BG_COLOR, "background_color": Color(0.08, 0.1, 0.2),
 		"fog_enabled": true, "fog_light_color": Color(0.9, 0.85, 0.7), "fog_density": 0.008}, {})
 	var star := Forme.mat("stella_paradiso", "", {"albedo_color": Color(1, 1, 0.9), "emission_enabled": true, "emission": Color(1.0, 0.95, 0.8),

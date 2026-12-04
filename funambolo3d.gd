@@ -102,7 +102,7 @@ func _build_level() -> void:
 
 func _build_sky() -> void:
 	var env := make_env({
-		"ambient_light_energy": 0.55, "glow_intensity": 0.9, "glow_strength": 1.1, "glow_bloom": 0.12, "glow_hdr_threshold": 0.9,
+		"ambient_light_energy": 0.4, "adjustment_contrast": 1.12, "glow_intensity": 0.9, "glow_strength": 1.1, "glow_bloom": 0.12, "glow_hdr_threshold": 0.9,
 		"fog_enabled": true, "fog_light_color": Color(0.82, 0.52, 0.44), "fog_density": 0.0035,
 		"fog_aerial_perspective": 0.6, "fog_sun_scatter": 0.4, "fog_sky_affect": 0.0, "adjustment_saturation": 1.1,
 	}, {
@@ -111,11 +111,15 @@ func _build_sky() -> void:
 		"sun_angle_max": 25.0, "sun_curve": 0.08, "use_debanding": true,
 	})
 	env.ssil_enabled = false
+	if QUALITY >= 1:
+		# foschia di montagna al tramonto: il sole basso fa i raggi tra le vette
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.006, "volumetric_fog_albedo": Color(1.0, 0.86, 0.75),
+			"volumetric_fog_anisotropy": 0.75, "volumetric_fog_length": 64.0, "volumetric_fog_ambient_inject": 0.1})
 	# sole basso davanti (controluce dorato) + luce fredda alle spalle per leggere asta e mani
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.25, -0.16, 1.0).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.62, 0.38), "light_energy": 1.7, "shadow_enabled": true,
-		"directional_shadow_max_distance": 60.0, "light_angular_distance": 1.0})
+		"directional_shadow_max_distance": 60.0, "light_angular_distance": 1.0, "light_volumetric_fog_energy": 1.2})
 	add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.transform.basis = Basis.looking_at(Vector3(-0.35, -0.45, -1.0).normalized(), Vector3.UP)

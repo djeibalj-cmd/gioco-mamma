@@ -169,14 +169,19 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.3, "tonemap_exposure": 0.6, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
+	var env := make_env({"ambient_light_energy": 0.24, "tonemap_exposure": 0.62, "adjustment_contrast": 1.14, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
 		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.006, "fog_sky_affect": 0.4}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
 		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.2, -0.6, 0.7).normalized(), Vector3.UP)
-	Forme.put(sun, {"light_color": Color(1.0, 0.92, 0.75), "light_energy": 1.2, "shadow_enabled": true})
+	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.7), "light_energy": 1.45, "shadow_enabled": true, "shadow_blur": 1.5, "light_angular_distance": 0.8,
+		"light_volumetric_fog_energy": 1.4})
 	add_child(sun)
+	if QUALITY >= 1:
+		# foschia dorata tra le nuvole: i raggi del sole si vedono, il fondo sfuma come in un tramonto vero
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.012, "volumetric_fog_albedo": Color(1.0, 0.94, 0.85),
+			"volumetric_fog_anisotropy": 0.7, "volumetric_fog_length": 40.0, "volumetric_fog_ambient_inject": 0.15})
 	_build_clouds()
 	_build_counter()
 	_build_gates()

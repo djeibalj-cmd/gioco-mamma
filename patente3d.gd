@@ -127,12 +127,12 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.6, "fog_enabled": true, "fog_light_color": Color(0.75, 0.82, 0.92), "fog_density": 0.006, "fog_aerial_perspective": 0.4}, {
+	make_env({"ambient_light_energy": 0.38, "adjustment_contrast": 1.12, "fog_enabled": true, "fog_light_color": Color(0.75, 0.82, 0.92), "fog_density": 0.006, "fog_aerial_perspective": 0.4}, {
 		"sky_top_color": Color(0.3, 0.5, 0.85), "sky_horizon_color": Color(0.78, 0.86, 0.95),
 		"ground_bottom_color": Color(0.3, 0.3, 0.32), "ground_horizon_color": Color(0.7, 0.75, 0.8), "sun_angle_max": 20.0})
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(-0.5, -0.7, -0.4).normalized(), Vector3.UP)
-	Forme.put(sun, {"light_color": Color(1.0, 0.94, 0.84), "light_energy": 1.4, "shadow_enabled": true, "directional_shadow_max_distance": 60.0})
+	Forme.put(sun, {"light_color": Color(1.0, 0.92, 0.8), "light_energy": 1.9, "shadow_enabled": true, "directional_shadow_max_distance": 60.0, "light_angular_distance": 0.5, "shadow_blur": 1.2})
 	add_child(sun)
 	for i in MODULES:
 		var m := _module(i)

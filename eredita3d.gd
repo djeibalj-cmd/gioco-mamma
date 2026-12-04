@@ -175,23 +175,35 @@ func _after_hud() -> void:
 
 
 func _ground_mat() -> ShaderMaterial:
+	# prato vero: texture d'erba (fili, trifoglio, zolle di terra) ripetuta ogni ~2.5 m, piu' una
+	# variazione larga (zone piu' verdi, piu' secche) e le strisce del tosaerba, come nei giardini veri
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
 uniform sampler2D n1 : repeat_enable, filter_linear_mipmap;
+uniform sampler2D alb : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D nrm : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm : repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 wp;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
-	float a = texture(n1, wp.xz * 0.05).r;
-	float b = texture(n1, wp.xz * 0.6).r;
-	float stripe = step(0.5, fract(wp.x / 3.0)) * 0.06;     // prato tagliato a strisce
-	vec3 g1 = vec3(0.16, 0.3, 0.08);
-	vec3 g2 = vec3(0.3, 0.45, 0.13);
-	vec3 col = mix(g1, g2, a) * (0.85 + 0.3 * b) * (1.0 + stripe);
-	col = mix(col, vec3(0.42, 0.38, 0.2), smoothstep(0.62, 0.8, a) * 0.5);   // erba secca qua e la'
-	ALBEDO = col;
-	ROUGHNESS = 0.95;
-	NORMAL_MAP = vec3(0.5 + (b - 0.5) * 0.5, 0.5 + (a - 0.5) * 0.3, 1.0);
+	vec2 uv = wp.xz * 0.4;
+	vec2 uv2 = wp.xz * 0.13 + vec2(0.37, 0.71);
+	float a = texture(n1, wp.xz * 0.04).r;
+	float b = texture(n1, wp.xz * 0.21).r;
+	vec3 c1 = texture(alb, uv).rgb;
+	vec3 c2 = texture(alb, uv2).rgb;
+	vec3 col = mix(c1, c2, 0.35);
+	float stripe = step(0.5, fract(wp.x / 2.6)) * 0.08 - 0.04;
+	col *= (0.82 + 0.32 * a) * (1.0 + stripe);
+	col = mix(col, col * vec3(1.15, 1.05, 0.7), smoothstep(0.6, 0.85, b) * 0.45);   // erba secca qua e la'
+	ALBEDO = col * 0.92;
+	vec3 o = texture(orm, uv).rgb;
+	AO = o.r;
+	AO_LIGHT_AFFECT = 0.4;
+	ROUGHNESS = 0.94;
+	NORMAL_MAP = texture(nrm, uv).rgb;
+	NORMAL_MAP_DEPTH = 1.2;
 }
 """
 	var m := ShaderMaterial.new()
@@ -205,6 +217,9 @@ void fragment() {
 	nt.width = 512
 	nt.height = 512
 	m.set_shader_parameter("n1", nt)
+	m.set_shader_parameter("alb", Forme.tex("prato_a.jpg"))
+	m.set_shader_parameter("nrm", Forme.tex("prato_n.png"))
+	m.set_shader_parameter("orm", Forme.tex("prato_o.png"))
 	return m
 
 

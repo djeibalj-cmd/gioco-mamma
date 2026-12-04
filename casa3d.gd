@@ -142,7 +142,7 @@ uniform sampler2D normal_tex : hint_normal_roughness_texture, repeat_disable, fi
 uniform float px = 2.0;            // spessore (pixel a 720p; scala con la risoluzione)
 uniform float depth_k = 0.045;     // salto di profondita' relativo che fa linea
 uniform float normal_k = 0.72;     // sotto questo coseno tra normali vicine fa linea
-uniform vec4 col : source_color = vec4(0.02, 0.015, 0.01, 1.0);
+uniform vec4 col : source_color = vec4(0.03, 0.02, 0.015, 0.6);     // bordino scuro ma non pieno: separa senza fare fumetto
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);

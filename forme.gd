@@ -56,8 +56,37 @@ static func mat(key: String, base: String, props: Dictionary = {}) -> StandardMa
 			m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	for k in props:
 		m.set(k, props[k])
+	if base == "" and not props.get("liscio", false):
+		_dettaglio(m, props)
 	_mat[key] = m
 	return m
+
+
+# Passata di realismo: un materiale "a tinta unita" (nessuna texture) sembra plastica stampata.
+# Gli si aggiunge da solo un micro-dettaglio neutro: polvere e macchie leggere nel colore, grana e
+# piccole ammaccature nel rilievo, ruvidita' che varia. Proiezione triplanare: niente UV da sistemare.
+# Esclusi: materiali con texture, trasparenti, senza luce (schermi, cartelli), luminosi, specchi.
+# Per escluderne uno a mano: props "liscio": true.
+static func _dettaglio(m: StandardMaterial3D, props: Dictionary) -> void:
+	if m.albedo_texture != null or m.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.emission_enabled:
+		return
+	if m.metallic > 0.85 and m.roughness < 0.12:
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	var imp = tree.root.get_node_or_null("Impostazioni") if tree != null else null
+	if imp != null and imp.qualita_livelli() < 1:
+		return     # qualita' bassa: niente texture in piu' (PC deboli)
+	var sc: float = props.get("dettaglio_scala", 1.7)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(sc, sc, sc)
+	m.albedo_texture = tex("dettaglio_a.jpg")
+	m.normal_enabled = true
+	m.normal_texture = tex("dettaglio_n.png")
+	m.normal_scale = 0.22 if m.metallic < 0.5 else 0.1
+	m.roughness_texture = tex("dettaglio_o.png")
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 
 
 static func put(o: Object, props: Dictionary) -> void:

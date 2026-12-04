@@ -149,7 +149,7 @@ func _init() -> void:
 
 func _build_level() -> void:
 	var env := make_env({
-		"ambient_light_energy": 0.75, "tonemap_exposure": 1.3,
+		"ambient_light_energy": 0.5, "tonemap_exposure": 1.2, "adjustment_contrast": 1.12,
 		"fog_enabled": true, "fog_light_color": Color(0.14, 0.1, 0.08), "fog_density": 0.02,
 		"adjustment_saturation": 0.95,
 	}, {
@@ -176,7 +176,7 @@ func _build_level() -> void:
 	add_child(flash)
 	# luce calda di riempimento alle spalle (finestre del portone): i parenti non devono essere sagome nere
 	var fill := OmniLight3D.new()
-	Forme.put(fill, {"light_color": Color(1.0, 0.8, 0.58), "light_energy": 1.6, "omni_range": 9.0, "omni_attenuation": 0.8, "shadow_enabled": false})
+	Forme.put(fill, {"light_color": Color(1.0, 0.8, 0.58), "light_energy": 1.8, "omni_range": 9.0, "omni_attenuation": 0.9, "shadow_enabled": QUALITY >= 1, "shadow_blur": 1.5, "light_size": 0.25})
 	fill.position = Vector3(-1.0, 3.2, 2.2)
 	add_child(fill)
 	var fill2 := OmniLight3D.new()

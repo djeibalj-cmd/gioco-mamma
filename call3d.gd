@@ -307,13 +307,13 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.45, "fog_enabled": false}, {
+	var env := make_env({"ambient_light_energy": 0.26, "fog_enabled": false, "tonemap_exposure": 1.05, "adjustment_contrast": 1.12}, {
 		"sky_top_color": Color(0.5, 0.65, 0.9), "sky_horizon_color": Color(0.85, 0.88, 0.95),
 		"ground_bottom_color": Color(0.3, 0.3, 0.3), "ground_horizon_color": Color(0.7, 0.7, 0.72)})
 	var wall := Forme.mat("camera_muro", "parati_casa", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.85, 0.92, 0.95)})
 	var floor_m := Forme.mat("camera_pavimento", "rovere", {"uv1_scale": Vector3(3, 3, 3)})
 	var desk := Forme.mat("scrivania", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.95, 0.9, 0.85), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.3})
-	var alu := Forme.mat("alluminio_satinato", "acciaio", {"albedo_color": Color(0.74, 0.75, 0.78), "metallic": 0.9, "roughness": 0.35, "uv1_scale": Vector3(4, 4, 4)})
+	var alu := Forme.mat("alluminio_satinato", "acciaio", {"albedo_color": Color(0.56, 0.57, 0.6), "metallic": 0.9, "roughness": 0.4, "uv1_scale": Vector3(4, 4, 4)})
 	var black := Forme.mat("nero_lucido", "", {"albedo_color": Color(0.02, 0.02, 0.025), "roughness": 0.15})
 	var keys_m := Forme.mat("tasti", "plastica_auto", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.55, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
 	var white_m := Forme.mat("vernice_bianca", "intonaco", {"albedo_color": Color(0.95, 0.95, 0.93), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
@@ -479,11 +479,30 @@ func _build_level() -> void:
 	add_child(sun)
 	var lamp := OmniLight3D.new()
 	lamp.position = Vector3(0.42, 1.2, -0.7)
-	Forme.put(lamp, {"light_color": Color(1.0, 0.8, 0.55), "light_energy": 0.9, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1})
+	Forme.put(lamp, {"light_color": Color(1.0, 0.78, 0.52), "light_energy": 1.1, "omni_range": 3.0, "shadow_enabled": QUALITY >= 1, "light_size": 0.08, "light_volumetric_fog_energy": 0.0})
 	add_child(lamp)
+	# la luce del pomeriggio che entra davvero dalla finestra: fascio caldo con ombre morbide sulla
+	# scrivania e un velo di pulviscolo nell'aria (come la luce dei lampadari nel pub del livello 1)
+	var win_sun := SpotLight3D.new()
+	win_sun.position = Vector3(-1.95, 2.15, -0.6)     # appena dentro il vetro (il muro non ha il buco)
+	add_child(win_sun)
+	win_sun.look_at(Vector3(-0.3, 0.75, -0.9), Vector3.UP)
+	Forme.put(win_sun, {"light_color": Color(1.0, 0.84, 0.62), "light_energy": 2.4, "spot_range": 6.0, "spot_angle": 34.0, "spot_attenuation": 0.9,
+		"shadow_enabled": true, "shadow_blur": 1.2, "light_size": 0.3, "light_volumetric_fog_energy": 0.5})
+	var bounce := OmniLight3D.new()
+	bounce.position = Vector3(-1.2, 0.95, -0.4)
+	Forme.put(bounce, {"light_color": Color(0.75, 0.82, 1.0), "light_energy": 0.35, "omni_range": 2.6, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
+	add_child(bounce)
+	if QUALITY >= 1:
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.008, "volumetric_fog_albedo": Color(1.0, 0.95, 0.88),
+			"volumetric_fog_anisotropy": 0.6, "volumetric_fog_length": 8.0, "volumetric_fog_ambient_inject": 0.0})
 	cam = make_camera(50.0, 30.0)
 	cam.position = EYE
 	add_child(cam)
+	if QUALITY >= 1:
+		var attr := CameraAttributesPractical.new()
+		Forme.put(attr, {"dof_blur_far_enabled": true, "dof_blur_far_distance": 1.6, "dof_blur_far_transition": 1.6, "dof_blur_amount": 0.05})
+		cam.attributes = attr
 	cam.look_at(Vector3(0.02, 0.92, -0.62), Vector3.UP)
 
 

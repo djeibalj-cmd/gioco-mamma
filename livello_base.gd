@@ -359,7 +359,9 @@ func make_env(props: Dictionary, sky_props: Dictionary) -> Environment:
 	if QUALITY >= 1:
 		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 1.0, "ssao_intensity": 1.8, "ssao_power": 1.5})
 	if QUALITY >= 2:
-		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.8})
+		# come il livello 1: luce che rimbalza tra le superfici e riflessi veri su pavimenti e oggetti lucidi
+		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.9,
+			"ssr_enabled": true, "ssr_max_steps": 48, "ssr_fade_in": 0.15, "ssr_fade_out": 2.0})
 	Forme.put(env, props)
 	var we := WorldEnvironment.new()
 	we.environment = env
