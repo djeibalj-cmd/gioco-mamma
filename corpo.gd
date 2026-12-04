@@ -25,6 +25,8 @@ var hips: Node3D
 var skirt: Node3D
 var legs: Array = []        # per lato: [gamba (anatomia.gd, Arto), piede]
 var feet_pos: Array[Vector3] = [Vector3(-0.095, 0, 0), Vector3(0.095, 0, 0)]
+var look := {}              # aspetto passato a ragazza.gd (prima di add_child)
+var pantaloni := Color(0, 0, 0, 0)   # se impostato: pantaloni da camice di questo colore e zoccoli bianchi (dentista)
 var hand_slipper: Node3D    # mamma: la ciabatta in mano (visibile quando sta per tirarla)
 
 
@@ -39,6 +41,8 @@ func _ready() -> void:
 	rag = Ragazza.new()
 	rag.variant = kind
 	rag.standing = true
+	for k in look:
+		rag.look[k] = look[k]
 	rag.position = Vector3(0, hip_y - Ragazza.PELVIS.y, 0)
 	add_child(rag)
 	rag.set_mode("corsa")
@@ -72,6 +76,8 @@ func _ready() -> void:
 	else:
 		legs_m = Forme.mat("jeans_figlio", "jeans", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5)})
 		shoe_m = Forme.mat("scarpe_ginnastica", "", {"albedo_color": Color(0.92, 0.92, 0.9), "roughness": 0.5})
+		if pantaloni.a > 0.0:
+			legs_m = Forme.mat("pantaloni_camice_" + pantaloni.to_html(false), "lino", {"albedo_color": pantaloni, "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6), "roughness": 0.85})
 	# bacino coi fianchi e i glutei, sotto l'orlo della maglia
 	var btype := "uomo" if not mamma else ("zia" if zia else "mamma")
 	Forme.mi(hips, A.bacino(btype, 0.0), legs_m, Vector3.ZERO, Vector3.ZERO, Vector3(0.93, 1.0, 0.94))

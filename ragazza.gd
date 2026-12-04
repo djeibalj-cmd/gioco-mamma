@@ -35,6 +35,9 @@ var laptop_local := Vector3(0.5, TABLE_Y, 0.36)   # posa "portatile": dove sta i
 const NOTE_REST := Vector3(-0.17, TABLE_Y, 0.43)  # blocco degli appunti (solo selezionatrice)
 var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
 var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
+var lean_extra := 0.0                         # inclinazione in avanti in piu' (radianti), per pose fisse (es. il dentista chino)
+var r_hold: Array = []                        # se non vuoto: bersaglio della mano destra [polso, dita, palmo, posa] in ogni modo
+var l_hold: Array = []                        # idem mano sinistra
 var grab_dir := Vector3.ZERO                  # posa "urla": verso delle dita sulla spalla (locale); zero = in avanti
 var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba)
 var l_override: Array = []                    # posa "bomba": bersaglio esatto della mano sinistra [polso, dita, palmo, posa]
@@ -753,6 +756,11 @@ func _apply(delta: float) -> void:
 	t += delta
 	mode_t += delta
 	var tg := _targets(mode, mode_t)
+	if not r_hold.is_empty():
+		tg["r"] = r_hold
+	if not l_hold.is_empty():
+		tg["l"] = l_hold
+	tg["lean"] = float(tg["lean"]) + lean_extra
 	var k := 1.0 - exp(-delta * 7.0) if delta > 0.0 else 1.0
 	for key in cur:
 		cur[key] = lerpf(float(cur[key]), float(tg[key]), k)

@@ -16,7 +16,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
    2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
    3. **invialo all'utente**.
    L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
-   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 12 → il prossimo è il 13.**
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 13 → il prossimo è il 14.**
    - Comando (dalla cartella del repository; sostituisci N):
      ```
      sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
@@ -105,6 +105,8 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - livello 9: buche più piccole del 20% e **semaforo 3D vero** (cassetta rettangolare, pannello bordato, 3 lenti a cupola con visiera; quando cambia colore si accende SOLO la cupola);
   - livello 8: portatile in **alluminio opaco** vero;
   - scelta livelli pagina 3: **cabina di pilotaggio completa** al posto del vuoto (pannello sopra le teste, interruttori, porta sul corridoio, finestrini, sedili veri, fusoliera attorno al parabrezza), e la **mano della mamma appoggiata sulla spalla** del figlio (prima ci entrava dentro). Sistemata anche la pagina 2.
+
+- **Zip 13**: dentista e assistente interi in piedi (con le gambe, fermi, mani sugli attrezzi, niente più "volo"); angelo del purgatorio rifatto come un vero angelo (tunica, ali di piume, aureola, pergamena) in cima a una scaletta di pietra.
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

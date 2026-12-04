@@ -7,6 +7,7 @@ extends "res://livello_base.gd"
 # Fuori dalla fascia o nervo mancato: sale il DOLORE. Pieno = svenuto. Ansia della mamma piena = game over.
 
 const Ragazza := preload("res://ragazza.gd")
+const Corpo := preload("res://corpo.gd")
 
 const OPEN_SPEED := 0.85        # quanto si apre/chiude la bocca al secondo tenendo W/S
 const DRIFT := 0.13             # la mascella stanca si chiude da sola (al secondo, cresce col tempo)
@@ -99,7 +100,7 @@ class Bocca extends Control:
 
 var cam: Camera3D
 var ui: Bocca
-var dentist                      # Ragazza (variante uomo): il dentista chino su di te
+var dentist                      # Ragazza (busto, testa, braccia) del dentista: e' dentro dentist_root (Corpo, in piedi)
 var dentist_root: Node3D
 var assistant
 var assistant_root: Node3D
@@ -295,46 +296,39 @@ func _build_lamp() -> void:
 
 
 func _build_people() -> void:
-	# il dentista: chino su di te da destra, camice verde, cuffietta, mascherina, occhialini
-	dentist_root = Node3D.new()
-	add_child(dentist_root)
-	dentist = Ragazza.new()
-	dentist.variant = "figlio"
-	dentist.look = {"capelli": Color(0.25, 0.25, 0.27), "maglia": Color(0.45, 0.75, 0.68), "pelle": Color(0.9, 0.74, 0.64),
-		"calvo": false, "baffi": false, "occhiali": Color(0.75, 0.85, 0.95), "sudore": false}
-	dentist_root.add_child(dentist)
-	dentist.set_mode("ascolta")
-	_lean_over(dentist_root, dentist, Vector3(0.38, 1.6, -0.78), -18.0)
+	# Dentista e assistente IN PIEDI, interi (gambe, piedi a terra), fermi nel loro posto ai lati della poltrona:
+	# niente si sposta, quindi niente compenetrazioni. Sono chini sulla tua bocca e con le mani (guanti di lattice)
+	# reggono davvero il trapano e l'aspiratore (r_hold / l_hold aggiornati a ogni fotogramma in _animate).
+	var glove := Forme.mat("guanto_lattice", "", {"albedo_color": Color(0.55, 0.62, 0.95), "roughness": 0.45})
+	dentist_root = _medico(Vector3(0.56, 0.0, -1.3), {"capelli": Color(0.25, 0.25, 0.27), "maglia": Color(0.45, 0.75, 0.68), "pelle": Color(0.9, 0.74, 0.64),
+		"calvo": false, "baffi": false, "occhiali": Color(0.75, 0.85, 0.95), "sudore": false}, Color(0.4, 0.68, 0.62), glove)
+	dentist = (dentist_root as Corpo).rag
 	_mask(dentist, Color(0.5, 0.75, 0.95), Color(0.45, 0.75, 0.68))
-	# l'assistente da sinistra con l'aspiratore
-	assistant_root = Node3D.new()
-	add_child(assistant_root)
-	assistant = Ragazza.new()
-	assistant.variant = "figlio"
-	assistant.look = {"capelli": Color(0.55, 0.3, 0.12), "maglia": Color(0.95, 0.65, 0.75), "pelle": Color(0.78, 0.58, 0.45),
-		"calvo": false, "baffi": true, "sudore": true}
-	assistant_root.add_child(assistant)
-	assistant.set_mode("ascolta")
-	_lean_over(assistant_root, assistant, Vector3(-0.55, 1.5, -0.95), 22.0)
+	assistant_root = _medico(Vector3(-0.78, 0.0, -1.08), {"capelli": Color(0.55, 0.3, 0.12), "maglia": Color(0.95, 0.65, 0.75), "pelle": Color(0.78, 0.58, 0.45),
+		"calvo": false, "baffi": true, "sudore": true}, Color(0.88, 0.58, 0.68), glove)
+	assistant = (assistant_root as Corpo).rag
 	_mask(assistant, Color(0.95, 0.7, 0.8), Color(0.95, 0.65, 0.75))
 
 
-# mette un personaggio "seduto" (Ragazza) con la testa nel punto voluto e il viso verso la camera, chino in avanti
-func _lean_over(root: Node3D, g, head_at: Vector3, yaw: float) -> void:
-	var eye := Vector3(0, 1.02, 0.05)
-	var fwd := (eye - head_at).normalized()
-	var up := Vector3.UP
-	var x := up.cross(fwd).normalized()
-	var y := fwd.cross(x).normalized()
-	# raddrizza a meta': il busto resta un po' piu' verticale del viso
-	var b := Basis(x, y.lerp(Vector3.UP, 0.45).normalized(), Vector3.ZERO)
-	b.z = b.x.cross(b.y).normalized()
-	b.y = b.z.cross(b.x).normalized()
-	root.transform = Transform3D(b.rotated(Vector3.UP, deg_to_rad(yaw * 0.1)), Vector3.ZERO)
-	g.look_target = eye
-	# sposta tutto in modo che la testa finisca proprio in head_at
-	var hp: Vector3 = (g.head as Node3D).global_position if g.head != null else root.global_position + Vector3(0, 1.2, 0)
-	root.position += head_at - hp
+# un medico in piedi nel punto "feet", girato verso la tua bocca, chino in avanti
+func _medico(feet: Vector3, look: Dictionary, trousers: Color, glove: Material) -> Node3D:
+	var c := Corpo.new("figlio")
+	c.look = look
+	c.pantaloni = trousers
+	c.position = feet
+	var mouth := Vector3(0.0, 0.95, -0.03)
+	c.rotation.y = atan2(mouth.x - feet.x, mouth.z - feet.z)
+	add_child(c)
+	var g: Ragazza = c.rag
+	g.set_mode("ascolta")
+	g.lean_extra = 0.42
+	g.look_target = Vector3(0, 1.02, 0.05)
+	# guanti di lattice al posto delle mani nude
+	for side in 2:
+		var hm: Dictionary = g.hand_meshes[side]
+		for key in hm:
+			(hm[key] as MeshInstance3D).material_override = glove
+	return c
 
 
 func _mask(g, col: Color, cap_col: Color) -> void:
@@ -350,27 +344,28 @@ func _mask(g, col: Color, cap_col: Color) -> void:
 func _build_tools() -> void:
 	# il trapano (manipolo) che entra dal basso a destra, verso la tua bocca
 	var steel := Forme.mat("acciaio_trapano", "", {"albedo_color": Color(0.82, 0.84, 0.86), "metallic": 1.0, "roughness": 0.2})
-	var glove := Forme.mat("guanto_lattice", "", {"albedo_color": Color(0.55, 0.62, 0.95), "roughness": 0.45})
 	drill = Node3D.new()
 	add_child(drill)
 	Forme.mi(drill, Forme.cyl(0.014, 0.018, 0.22, 14), steel, Vector3(0, 0, 0.11), Vector3(90, 0, 0))
 	Forme.mi(drill, Forme.cyl(0.012, 0.012, 0.05, 12), steel, Vector3(0, -0.02, -0.01), Vector3(0, 0, 0))
 	drill_tip = Forme.mi(drill, Forme.cyl(0.0015, 0.002, 0.03, 6), steel, Vector3(0, -0.05, -0.01))
 	Forme.mi(drill, Forme.tube("cavo_trapano", [Vector3(0, 0, 0.22), Vector3(0.05, -0.05, 0.4), Vector3(0.15, -0.3, 0.55)], 0.008, 6), Forme.mat("tubo_grigio", "", {"albedo_color": Color(0.3, 0.3, 0.32)}))
-	Forme.mi(drill, Forme.sphere(1.0, 14), glove, Vector3(0.0, 0.015, 0.17), Vector3.ZERO, Vector3(0.05, 0.04, 0.06))
-	for f in 3:
-		Forme.mi(drill, Forme.capsule(0.011, 0.08), glove, Vector3(-0.025 + float(f) * 0.022, 0.03, 0.1), Vector3(-80, 0, 0))
 	# l'aspiratore (cannuccia) da sinistra
 	suction = Node3D.new()
 	add_child(suction)
 	var white := Forme.mat("aspiratore", "", {"albedo_color": Color(0.95, 0.95, 0.96), "roughness": 0.3})
 	Forme.mi(suction, Forme.tube("cannula", [Vector3(0, 0, 0), Vector3(-0.03, -0.01, 0.12), Vector3(-0.12, -0.06, 0.3)], 0.011, 8), white)
-	Forme.mi(suction, Forme.sphere(1.0, 12), glove, Vector3(-0.09, -0.04, 0.24), Vector3.ZERO, Vector3(0.045, 0.035, 0.055))
-	# il carrello con gli attrezzi a destra
+	# il carrello degli attrezzi a destra, dietro al dentista: vassoio su una colonna con la base a ruote (poggia a terra)
 	var tray := Forme.mat("vassoio_attrezzi", "", {"albedo_color": Color(0.85, 0.86, 0.88), "metallic": 0.8, "roughness": 0.25})
-	Forme.mi(self, Forme.rbox(0.5, 0.02, 0.32, 0.01), tray, Vector3(0.75, 1.15, -0.85), Vector3(-10, -20, 0))
+	var cart := Vector3(1.25, 0.0, -0.45)
+	Forme.mi(self, Forme.rbox(0.5, 0.02, 0.32, 0.01), tray, cart + Vector3(0, 1.0, 0), Vector3(0, -20, 0))
+	Forme.mi(self, Forme.cyl(0.022, 0.022, 0.98, 10), steel, cart + Vector3(0, 0.5, 0))
 	for k in 5:
-		Forme.mi(self, Forme.cyl(0.004, 0.004, 0.18, 6), steel, Vector3(0.6 + float(k) * 0.07, 1.17, -0.85), Vector3(90, -20, 0))
+		var a := float(k) / 5.0 * TAU
+		Forme.mi(self, Forme.box(0.26, 0.025, 0.03), steel, cart + Vector3(cos(a) * 0.13, 0.04, sin(a) * 0.13), Vector3(0, -rad_to_deg(a), 0))
+		Forme.mi(self, Forme.sphere(0.025, 8), Forme.mat("ruota_carrello", "", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.5}), cart + Vector3(cos(a) * 0.25, 0.025, sin(a) * 0.25))
+	for k in 5:
+		Forme.mi(self, Forme.cyl(0.004, 0.004, 0.18, 6), steel, cart + Vector3(-0.14 + float(k) * 0.07, 1.02, 0), Vector3(90, -20, 0))
 
 
 func _after_hud() -> void:
@@ -564,4 +559,18 @@ func _animate(delta: float) -> void:
 	# la lampada pulsa appena (ti acceca)
 	lamp_light.light_energy = 6.0 + sin(t * 0.7) * 0.3
 	# il dentista si avvicina quando trapana
-	dentist_root.position.y += (sin(t * 1.4) * 0.002) * (1.0 if drilling else 0.3)
+	# il dentista si china un filo di piu' quando trapana (niente spostamenti del corpo: i piedi restano fermi)
+	dentist.lean_extra = lerpf(dentist.lean_extra, 0.52 if drilling else 0.46, minf(1.0, delta * 3.0))
+	_hold(dentist, 0, drill, Vector3(0.0, 0.028, 0.2), Vector3(0, 0, -1), Vector3(0, -1, 0))
+	_hold(assistant, 1, suction, Vector3(-0.15, -0.055, 0.36), Vector3(0.12, 0.06, -0.3), Vector3(0, -1, 0))
+
+
+# mano del medico sull'attrezzo: polso nel punto locale "wrist" dell'attrezzo, dita lungo "fingers", palmo verso "palm"
+func _hold(g, side: int, tool: Node3D, wrist: Vector3, fingers: Vector3, palm: Vector3) -> void:
+	var tb := tool.global_transform.basis
+	var gb: Basis = (g as Node3D).global_transform.basis.inverse()
+	var tgt := [(g as Node3D).to_local(tool.global_transform * wrist), gb * (tb * fingers.normalized()), gb * (tb * palm), "PRESA"]
+	if side == 0:
+		g.r_hold = tgt
+	else:
+		g.l_hold = tgt
