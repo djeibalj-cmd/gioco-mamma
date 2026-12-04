@@ -64,6 +64,10 @@ const LEGENDE := {
 	"patente3d": [[["SXDX"], "sterzi"], [["A"], "freni"], [["X", "Y", "B"], "rispondi alla mamma"]],
 	"eredita3d": [[["STICK"], "corri"], [["RB"], "spintone"], [["LB"], "molla"], [["X", "Y", "B"], "rispondi"]],
 	"aldila3d": [[["SXDX"], "smisti le anime"], [["X", "Y", "B"], "rispondi alla mamma"]],
+	"dentista3d": [[["CROCE"], "bocca (su/giu') e braccioli (sx/dx)"], [["X", "Y", "B"], "rispondi alla mamma"]],
+	"inferno3d": [[["STICK"], "ti sposti mentre cadi"], [["X", "Y", "B"], "rispondi alla mamma"]],
+	"purgatorio3d": [[["CROCE"], "rispondi all'angelo (sx/giu'/dx)"], [["LB"], "lumino"], [["A"], "barca"], [["X", "Y", "B"], "la mamma"]],
+	"paradiso3d": [[["STICK"], "voli negli anelli"], [["X", "Y", "B"], "rispondi alla mamma"]],
 }
 
 const COLORI := {

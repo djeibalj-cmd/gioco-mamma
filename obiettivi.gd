@@ -36,7 +36,11 @@ const LISTA := [
 	["ACH_LV9", "Patentato", "Completa L'ESAME DI GUIDA.", false, "", 0],
 	["ACH_LV10", "Testamento? Mio.", "Batti la zia Carmela nell'EREDITÀ.", false, "", 0],
 	["ACH_LV11", "Lei chiama anche qui", "Completa L'ALDILÀ.", false, "", 0],
-	["ACH_TUTTI", "Rispondi alla mamma", "Completa tutti gli 11 livelli.", false, "livelli_vinti", 11],
+	["ACH_LV12", "Apra di più", "Sopravvivi al DENTISTA.", false, "", 0],
+	["ACH_LV13", "Lasciate ogni spunta blu", "Esci vivo dall'INFERNO.", false, "", 0],
+	["ACH_LV14", "Fronte pulita", "Cancella le 7 P del PURGATORIO.", false, "", 0],
+	["ACH_LV15", "La Divina Chiamata", "Arriva dalla mamma in PARADISO. Hai finito il gioco.", false, "", 0],
+	["ACH_TUTTI", "Rispondi alla mamma", "Completa tutti i 15 livelli.", false, "livelli_vinti", 15],
 	["ACH_PRIMO_KO", "Mamma, ti richiamo", "Perdi un livello per la prima volta.", false, "", 0],
 	["ACH_TESTARDO", "Testardo come tuo padre", "Perdi lo stesso livello 5 volte.", false, "", 0],
 	["ACH_PERFETTO", "Senza un graffio", "Vinci un livello senza sbagliare nessuna risposta.", false, "", 0],
@@ -49,7 +53,7 @@ const LISTA := [
 	["ACH_PAD", "Telecomando alla mano", "Vinci un livello col controller.", false, "", 0],
 	["ACH_ORA", "Bolletta telefonica", "Passa un'ora in chiamata con la mamma.", false, "minuti", 60],
 ]
-const LIVELLI := ["cameriere3d", "appuntamento3d", "fuga3d", "colloquio3d", "mamma3d", "funambolo3d", "funerale3d", "call3d", "patente3d", "eredita3d", "aldila3d"]
+const LIVELLI := ["cameriere3d", "appuntamento3d", "fuga3d", "colloquio3d", "mamma3d", "funambolo3d", "funerale3d", "call3d", "patente3d", "eredita3d", "aldila3d", "dentista3d", "inferno3d", "purgatorio3d", "paradiso3d"]
 
 var fatti := {}          # id -> data di sblocco (unix)
 var stat := {}           # contatori

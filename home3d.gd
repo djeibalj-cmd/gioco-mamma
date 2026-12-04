@@ -26,14 +26,14 @@ const LEVELS := [
 	["L'ESAME DI GUIDA", "L'esaminatore ha bocciato anche sua madre.", "3D"],
 	["L'EREDITA'", "Il boss: la zia Carmela. Arraffa l'eredita' prima di lei.", "3D"],
 	["L'ALDILA'", "Sei morto. Lei chiama lo stesso.", "3D"],
-	["???", "In arrivo.", ""],
-	["???", "In arrivo.", ""],
-	["???", "In arrivo.", ""],
-	["???", "In arrivo.", ""],
+	["IL DENTISTA", "Bocca aperta, trapano acceso. E lei chiama.", "3D"],
+	["INFERNO", "La Divina Chiamata, I. Cadi nei gironi. Lei chiama.", "3D"],
+	["PURGATORIO", "La Divina Chiamata, II. Indovinelli sulla montagna.", "3D"],
+	["PARADISO", "La Divina Chiamata, III. Lassu' ti aspetta lei.", "3D"],
 ]
 const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",
 	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://eredita3d.tscn",
-	"res://aldila3d.tscn", "", "", "", ""]         # "" = livello segnaposto (scheda "IN ARRIVO")
+	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
 const BOMB_O := Vector3(-500.0, 0.0, 0.0)     # lo scantinato della scelta livelli, lontano dalle montagne
@@ -77,7 +77,7 @@ var bomb_off := Vector3.ZERO
 var shout2d: Label
 const PER_PAGE := 5
 const CartaLivello := preload("res://carta_livello.gd")
-const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila"]
+const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila", "dentista", "inferno", "purgatorio", "paradiso"]
 var desc_lbl: Label
 var level_pages: Array[Control] = []
 var page_idx := 0
@@ -637,7 +637,7 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	card.num = i + 1
 	card.title = str(data[0])
 	card.tema = TEMI_LIVELLI[i] if i < TEMI_LIVELLI.size() else ""
-	card.boss = i == 4 or i == 9
+	card.boss = i == 4 or i == 9 or i == 14
 	card.locked = locked
 	card.soon = soon
 	card.size = sz

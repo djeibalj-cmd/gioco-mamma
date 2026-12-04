@@ -30,6 +30,10 @@ const WIN_LINES := {
 	"patente": "PROMOSSO\n(per disperazione)",
 	"aldila": "Posto fisso.\nEterno. Finalmente.",
 	"eredita": "Hai ereditato:\nuna dentiera e un gatto.",
+	"dentista": "Zero carie.\n380 euro.",
+	"inferno": "Uscito dall'Inferno.\nOdore di fumo: 100%",
+	"purgatorio": "7 P cancellate.\nLa fronte e' pulita.",
+	"paradiso": "La mamma ti abbraccia.\nFINE.",
 }
 const LOSE_LINES := {
 	"cameriere": "Il panino e' caduto.\nCome i tuoi sogni.",
@@ -43,6 +47,10 @@ const LOSE_LINES := {
 	"patente": "Bocciato.\nCome papa'. Sei volte.",
 	"aldila": "Dio ti ha rimandato\ndalla mamma.",
 	"eredita": "La zia si e' presa tutto.\nAnche la tua dignita'.",
+	"dentista": "Svenuto sulla poltrona.\nCon la bocca aperta.",
+	"inferno": "Bruciato.\nLa mamma porta la crema.",
+	"purgatorio": "Tramontato il sole.\nE la tua dignita'.",
+	"paradiso": "Anche in Paradiso\nhai fatto arrabbiare\nla mamma.",
 }
 
 
@@ -169,6 +177,26 @@ func _draw() -> void:
 			_sticker(Vector2(150, 480), -0.1, "\"Lo zio voleva\ncosi'\" (fonte:\nlei)", Color(0.95, 0.85, 1.0), Color(0.3, 0.05, 0.35), 19)
 			_sticker(Vector2(1130, 250), 0.1, "Eredita':\n1 dentiera d'oro\n1 gatto\n0 soldi", Color(0.1, 0.1, 0.12), Color(1.0, 0.85, 0.3), 19)
 			_stamp(Vector2(1130, 480), 0.2, "CHI PRIMA ARRIVA", Color(0.8, 0.5, 1.0))
+		"dentista":
+			_sticker(Vector2(145, 215), -0.1, "Laurea in\nodontoiatria:\nuniversita' di\ninternet", Color(0.85, 1.0, 1.0), Color(0.0, 0.3, 0.35), 18)
+			_tooth(Vector2(150, 470), 1.0)
+			_sticker(Vector2(1130, 240), 0.1, "\"Senta solo\nun pizzico\"\n(bugia)", Color(1, 1, 1), Color(0.75, 0.1, 0.1), 20)
+			_stamp(Vector2(1130, 470), 0.18, "APRA DI PIU'", Color(0.4, 0.95, 0.95))
+		"inferno":
+			_sticker(Vector2(145, 215), -0.1, "Lasciate ogni\nspunta blu\no voi ch'entrate", Color(0.2, 0.02, 0.0), Color(1.0, 0.6, 0.2), 19)
+			_flame(Vector2(150, 470), 1.1)
+			_sticker(Vector2(1130, 240), 0.1, "Guida:\nNonno Virgilio\n(morto nel 1987)", Color(1.0, 0.9, 0.6), Color(0.35, 0.1, 0.0), 19)
+			_stamp(Vector2(1130, 470), 0.18, "GIRONE VIP", Color(1.0, 0.45, 0.1))
+		"purgatorio":
+			_sticker(Vector2(145, 215), -0.1, "Ogni P un peccato.\nOgni peccato\nuna telefonata\npersa.", Color(0.92, 0.94, 1.0), Color(0.2, 0.25, 0.45), 18)
+			_big_p(Vector2(150, 470), 1.0)
+			_sticker(Vector2(1130, 240), 0.1, "Pensa.\nNon e' un\nconsiglio.", Color(0.15, 0.18, 0.3), Color(0.95, 0.95, 1.0), 20)
+			_stamp(Vector2(1130, 470), 0.18, "PRIMA DEL TRAMONTO", Color(1.0, 0.7, 0.4))
+		"paradiso":
+			_boss_bar("LA MAMMA, come Beatrice", Color(1.0, 0.82, 0.3))
+			_halo(Vector2(150, 470), 1.1)
+			_sticker(Vector2(145, 215), -0.1, "Nove cieli.\nUna mamma.\nNessuna scusa.", Color(1.0, 0.97, 0.85), Color(0.5, 0.35, 0.05), 19)
+			_stamp(Vector2(1130, 470), 0.18, "L'ULTIMA CHIAMATA", Color(1.0, 0.85, 0.35))
 		"aldila":
 			_sticker(Vector2(145, 215), -0.1, "Sportello anime\nchiuso 12-15\n(dal 1300)", Color(0.98, 0.94, 0.8), Color(0.45, 0.3, 0.05), 19)
 			_ghost(Vector2(150, 460 + sin(t * 1.5) * 8.0), 1.1)
@@ -201,6 +229,14 @@ func _level_icon(c: Vector2) -> void:
 			_ghost(c, 1.0)
 		"eredita":
 			_handbag(c, 0.95, sin(t * 3.0) * 0.2)
+		"dentista":
+			_tooth(c, 0.9)
+		"inferno":
+			_flame(c, 1.0)
+		"purgatorio":
+			_big_p(c, 0.9)
+		"paradiso":
+			_halo(c, 1.0)
 
 
 # ------------------------------------------------------------ elementi base
@@ -690,6 +726,48 @@ func _traffic_light(c: Vector2, s: float) -> void:
 		if on:
 			draw_circle(c + Vector2(0, -55 + i * 52) * s, 30 * s, Color(cc, 0.25))
 		draw_circle(c + Vector2(0, -55 + i * 52) * s, 20 * s, cc if on else cc * 0.25 + Color(0, 0, 0, 0.75))
+
+
+func _tooth(c: Vector2, s: float) -> void:
+	# un dente col trapano che gli punta contro
+	var pts := PackedVector2Array([Vector2(-40, -45), Vector2(40, -45), Vector2(46, -10), Vector2(34, 20), Vector2(26, 60), Vector2(12, 60), Vector2(4, 25),
+		Vector2(-4, 25), Vector2(-12, 60), Vector2(-26, 60), Vector2(-34, 20), Vector2(-46, -10)])
+	var p := PackedVector2Array()
+	for q in pts:
+		p.append(c + q * s + Vector2(sin(t * 20.0), 0) * 1.5)
+	draw_colored_polygon(p, Color(0.98, 0.98, 0.96))
+	draw_polyline(p + PackedVector2Array([p[0]]), Color(0.2, 0.25, 0.3), 4.0 * s, true)
+	draw_colored_polygon(_ellipse(c + Vector2(-14, -16) * s, 5 * s, 7 * s), Color(0.1, 0.1, 0.18))
+	draw_colored_polygon(_ellipse(c + Vector2(14, -16) * s, 5 * s, 7 * s), Color(0.1, 0.1, 0.18))
+	draw_arc(c + Vector2(0, 8) * s, 10 * s, PI + 0.3, TAU - 0.3, 12, Color(0.1, 0.1, 0.18), 3 * s)
+	var d := c + Vector2(60, -60) * s
+	draw_line(d, d + Vector2(-26, 26) * s, Color(0.75, 0.78, 0.82), 9 * s)
+	draw_line(d + Vector2(-26, 26) * s, d + Vector2(-38, 38) * s, Color(0.95, 0.95, 0.95), 3 * s)
+	_sparkle(d + Vector2(-42, 42) * s, 9 * s, t * 9.0)
+
+
+func _flame(c: Vector2, s: float) -> void:
+	var k := 1.0 + 0.06 * sin(t * 11.0)
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -70) * s * k, c + Vector2(38, 0) * s, c + Vector2(28, 40) * s, c + Vector2(0, 52) * s, c + Vector2(-28, 40) * s, c + Vector2(-38, 0) * s]), Color(1.0, 0.45, 0.08))
+	draw_colored_polygon(PackedVector2Array([c + Vector2(0, -30) * s * k, c + Vector2(20, 10) * s, c + Vector2(0, 46) * s, c + Vector2(-20, 10) * s]), Color(1.0, 0.9, 0.4))
+	draw_rect(Rect2(c + Vector2(-34, 50) * s, Vector2(68, 30) * s), Color(0.8, 0.1, 0.1))
+
+
+func _big_p(c: Vector2, s: float) -> void:
+	draw_circle(c, 62 * s, Color(0.95, 0.85, 0.75))
+	draw_string(ThemeDB.fallback_font, c + Vector2(-26, 32) * s, "P", HORIZONTAL_ALIGNMENT_LEFT, -1, int(96 * s), Color(0.7, 0.12, 0.1))
+	var e := fposmod(t * 0.5, 1.0)
+	draw_line(c + Vector2(-50, 30) * s, c + Vector2(-50 + 100 * e, 30 - 60 * e) * s, Color(1, 1, 1, 0.9), 6 * s)
+
+
+func _halo(c: Vector2, s: float) -> void:
+	draw_arc(c + Vector2(0, -40) * s, 46 * s, 0, TAU, 40, Color(1, 0.85, 0.3, 0.35), 18 * s, true)
+	draw_arc(c + Vector2(0, -40) * s, 46 * s, 0, TAU, 40, Color(1, 0.88, 0.35), 8 * s, true)
+	draw_circle(c + Vector2(0, 30) * s, 34 * s, Color(1, 0.97, 0.9))
+	for k in 8:
+		var a := float(k) / 8.0 * TAU + t
+		draw_line(c + Vector2(cos(a), sin(a)) * 70 * s, c + Vector2(cos(a), sin(a)) * 86 * s, Color(1, 0.9, 0.5, 0.7), 3 * s)
+	_sparkle(c + Vector2(50, -70) * s, 10 * s, t * 4.0)
 
 
 func _ghost(c: Vector2, s: float) -> void:

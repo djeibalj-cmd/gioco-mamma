@@ -145,7 +145,7 @@ func _init() -> void:
 	level_num = 11
 	level_name = "L'ALDILA'"
 	level_time = 70.0
-	next_scene = ""
+	next_scene = "res://dentista3d.tscn"
 	music_file = "musica_aldila.ogg"
 	music_db = -12.0
 	gap_min = 2.1
