@@ -422,55 +422,59 @@ func _spawn() -> void:
 			# braccio sopra la corsia: il secondo semaforo e' proprio davanti al guidatore
 			Forme.mi(n, Forme.box(ROAD_W + 0.4 - 1.5, 0.1, 0.1), pole, Vector3((ROAD_W + 0.4 + 1.5) * 0.5, 5.45, 0))
 			var lights: Array = []
-			var glows: Array = []
+			var halos: Array = []
 			for head in [Vector3(ROAD_W + 0.4, 3.75, 0), Vector3(1.75, 4.75, 0)]:
 				var hc: Vector3 = head
-				# cassetta nera con il bordo bianco (si stacca dal cielo e dai palazzi)
-				Forme.mi(n, Forme.box(0.62, 1.62, 0.32), Forme.mat("bordo_semaforo", "", {"albedo_color": Color(0.95, 0.95, 0.92), "roughness": 0.6}), hc + Vector3(0, 0, -0.02))
-				Forme.mi(n, Forme.box(0.5, 1.5, 0.34), pole, hc)
+				# lanterna NERA opaca: si illuminano SOLO le luci, la cassetta resta scura
+				var nero := Forme.mat("lanterna_semaforo", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.8, "disable_fog": true})
+				Forme.mi(n, Forme.box(0.78, 1.92, 0.36), nero, hc)
 				for k in 3:
-					var col: Color = [Color(1, 0.12, 0.08), Color(1, 0.72, 0.05), Color(0.15, 1.0, 0.3)][k]
+					var col: Color = [Color(1, 0.1, 0.06), Color(1, 0.7, 0.04), Color(0.1, 1.0, 0.3)][k]
 					var lm: StandardMaterial3D = o.get("mat_%d" % k, null)
+					var hm: ShaderMaterial = o.get("alone_%d" % k, null)
 					if lm == null:
 						lm = StandardMaterial3D.new()
 						lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-						lm.albedo_color = col * 0.22
+						lm.albedo_color = col * 0.18
 						lm.emission_enabled = true
 						lm.emission = col
+						lm.disable_fog = true
 						o["mat_%d" % k] = lm
 						lights.append(lm)
-					var lp := hc + Vector3(0, 0.45 - k * 0.45, 0.17)
-					Forme.mi(n, Forme.sphere(0.17, 16), lm, lp, Vector3.ZERO, Vector3(1, 1, 0.5), false)
+						hm = ShaderMaterial.new()
+						hm.shader = _alone_shader()
+						hm.set_shader_parameter("col", col)
+						o["alone_%d" % k] = hm
+						halos.append(hm)
+					var lp := hc + Vector3(0, 0.58 - k * 0.58, 0.19)
+					Forme.mi(n, Forme.sphere(0.27, 18), lm, lp, Vector3.ZERO, Vector3(1, 1, 0.45), false)
+					# alone colorato attorno alla luce accesa: si vede anche da lontano
+					var q := QuadMesh.new()
+					q.size = Vector2(3.2, 3.2)
+					Forme.mi(n, q, hm, lp + Vector3(0, 0, 0.12), Vector3.ZERO, Vector3.ONE, false)
 					# visiera sopra ogni luce
-					Forme.mi(n, Forme.box(0.4, 0.03, 0.2), pole, lp + Vector3(0, 0.2, 0.08), Vector3(-15, 0, 0), Vector3.ONE, false)
-				var gl := OmniLight3D.new()
-				gl.position = hc + Vector3(0, 0, 0.6)
-				Forme.put(gl, {"omni_range": 4.0, "light_energy": 2.5, "shadow_enabled": false, "omni_attenuation": 1.4})
-				n.add_child(gl)
-				glows.append(gl)
+					Forme.mi(n, Forme.box(0.52, 0.03, 0.24), nero, lp + Vector3(0, 0.26, 0.1), Vector3(-15, 0, 0), Vector3.ONE, false)
 			o["lights"] = lights
-			o["glows"] = glows
+			o["halos"] = halos
 			Forme.mi(n, Forme.box(ROAD_W, 0.004, 0.4), paint, Vector3(ROAD_W / 2.0, 0.003, 0.3), Vector3.ZERO, Vector3.ONE, false)
 			_set_light(o, 0)
 		"buca":
 			o["x"] = [1.75, 1.75, 0.6, 2.6][rng.randi() % 4]
 			var hole := Forme.mat("buca", "asfalto", {"albedo_color": Color(0.25, 0.24, 0.24), "uv1_scale": Vector3(0.5, 0.5, 0.5)})
 			var water := Forme.mat("acqua_buca", "", {"albedo_color": Color(0.3, 0.32, 0.3), "roughness": 0.02, "metallic": 0.3})
-			# cratere: bordo d'asfalto rotto e rialzato, pareti che scendono scure, fondo quasi nero con
-			# l'acqua sporca. Visto dal posto di guida sembra profondo (la strada non si puo' bucare davvero).
-			var lip := Forme.mat("bordo_buca", "asfalto", {"albedo_color": Color(0.55, 0.53, 0.5), "uv1_scale": Vector3(0.6, 0.6, 0.6)})
-			var wall_m := Forme.mat("parete_buca", "asfalto", {"albedo_color": Color(0.09, 0.085, 0.08), "uv1_scale": Vector3(0.5, 0.5, 0.5)})
-			var deep := Forme.mat("fondo_buca", "", {"albedo_color": Color(0.015, 0.015, 0.015), "roughness": 1.0})
+			# BUCA PROFONDA: il disco sulla strada disegna dentro di se' un buco vero (pareti che scendono per
+			# 45 cm e fondo nero con l'acqua), calcolato dal punto di vista della camera: da qualunque angolo
+			# sembra scavato nell'asfalto. Bordo d'asfalto rotto chiaro tutto intorno per farla notare da lontano.
+			var lip := Forme.mat("bordo_buca_chiaro", "", {"albedo_color": Color(0.78, 0.76, 0.72), "roughness": 0.95})
 			var bx := Vector3(o["x"], 0.0, 0)
-			# bordo: anello rialzato e frastagliato
-			Forme.mi(n, Forme.lathe("bordo_buca", Forme.pts([[0.62, 0.0], [1.0, 0.0], [0.93, 0.07], [0.84, 0.1], [0.74, 0.08], [0.62, 0.04]]), 24), lip, bx, Vector3.ZERO, Vector3(1, 1, 0.75))
-			for k in 7:
-				var ca := TAU * float(k) / 7.0 + rng.randf() * 0.4
-				Forme.mi(n, Forme.box(rng.randf_range(0.14, 0.26), rng.randf_range(0.05, 0.1), rng.randf_range(0.1, 0.2)), lip, bx + Vector3(cos(ca) * 0.95, 0.04, sin(ca) * 0.72), Vector3(rng.randf_range(-15, 15), rad_to_deg(ca), rng.randf_range(-15, 15)))
-			# pareti scure che scendono verso il centro
-			Forme.mi(n, Forme.lathe("parete_buca", Forme.pts([[0.66, 0.046], [0.55, 0.025], [0.42, 0.012], [0.0, 0.012]]), 24), wall_m, bx, Vector3.ZERO, Vector3(1, 1, 0.75), false)
-			Forme.mi(n, Forme.cyl(0.44, 0.44, 0.004, 24), deep, bx + Vector3(0, 0.016, 0), Vector3.ZERO, Vector3(1, 1, 0.75), false)
-			Forme.mi(n, Forme.cyl(0.3, 0.3, 0.004, 20), water, bx + Vector3(0.05, 0.02, 0.02), Vector3.ZERO, Vector3(1, 1, 0.75), false)
+			Forme.mi(n, Forme.lathe("bordo_buca2", Forme.pts([[1.08, 0.0], [1.55, 0.0], [1.46, 0.07], [1.3, 0.12], [1.16, 0.09], [1.08, 0.06]]), 28), lip, bx, Vector3.ZERO, Vector3(1, 1, 1.45))
+			for k in 9:
+				var ca := TAU * float(k) / 9.0 + rng.randf() * 0.4
+				Forme.mi(n, Forme.box(rng.randf_range(0.16, 0.3), rng.randf_range(0.05, 0.11), rng.randf_range(0.1, 0.22)), lip, bx + Vector3(cos(ca) * 1.55, 0.05, sin(ca) * 2.2), Vector3(rng.randf_range(-15, 15), rad_to_deg(ca), rng.randf_range(-15, 15)))
+			var pm := PlaneMesh.new()
+			pm.size = Vector2(2.3 * 1.1, 2.3 * 1.45 * 1.1)
+			var pit := Forme.mi(n, pm, _buca_mat(), bx + Vector3(0, 0.012, 0), Vector3.ZERO, Vector3.ONE, false)
+			pit.extra_cull_margin = 1.0
 			# cartello: la buca e' un bene storico
 			var wood := Forme.mat("cartello_buca", "", {"albedo_color": Color(1, 1, 1)})
 			var leg := Forme.mat("palo_semaforo", "", {})
@@ -543,15 +547,88 @@ func _parked_car(n: Node3D, p: Vector3, col: Color, hazard: bool) -> void:
 		c.add_child(l)
 
 
+static var _alone: Shader = null
+static var _buca: ShaderMaterial = null
+
+# interno della buca: per ogni pixel del disco segue il raggio della camera dentro un cilindro ellittico
+# profondo PROF e colora la parete o il fondo che incontra (piu' scuro in basso, acqua sul fondo)
+static func _buca_mat() -> ShaderMaterial:
+	if _buca == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
+uniform float prof = 0.5;
+uniform vec2 raggio = vec2(1.14, 1.65);
+varying vec3 lp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void vertex() { lp = VERTEX; }
+void fragment() {
+	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	vec2 q = lp.xz / raggio;
+	float ang = atan(q.y, q.x);
+	float bordo = 1.0 + 0.07 * sin(ang * 5.0) + 0.04 * sin(ang * 11.0 + 1.3);
+	if (length(q) > bordo) discard;
+	q /= bordo;
+	vec3 d = normalize(lp - cam);
+	vec2 v = d.xz / (raggio * bordo);
+	float a = dot(v, v);
+	float b = 2.0 * dot(q, v);
+	float c = dot(q, q) - 1.0;
+	float t = (-b + sqrt(max(b * b - 4.0 * a * c, 0.0))) / (2.0 * max(a, 1e-5));
+	float y = d.y * t;
+	vec3 col;
+	if (-y < prof) {
+		// parete: asfalto spaccato, sempre piu' buio scendendo
+		vec2 w = q + v * t;
+		float k = -y / prof;
+		float strie = 0.75 + 0.25 * h(floor(vec2(atan(w.y, w.x) * 14.0, -y * 30.0)));
+		col = mix(vec3(0.035, 0.032, 0.03), vec3(0.0), pow(k, 0.5)) * strie;
+	} else {
+		// fondo: quasi nero, con una pozza d'acqua sporca che riflette un po' di cielo
+		float tf = -prof / d.y;
+		vec2 f = q + v * tf;
+		float pozza = smoothstep(0.62, 0.5, length(f - vec2(0.1, 0.05)));
+		col = mix(vec3(0.0), vec3(0.012, 0.014, 0.018), pozza);
+	}
+	ALBEDO = col;
+}
+"""
+		_buca = ShaderMaterial.new()
+		_buca.shader = sh
+	return _buca
+
+# alone del semaforo: disco luminoso sempre rivolto alla camera, additivo, la nebbia non lo spegne
+static func _alone_shader() -> Shader:
+	if _alone == null:
+		_alone = Shader.new()
+		_alone.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 col : source_color = vec4(1.0);
+uniform float forza = 0.0;
+void vertex() {
+	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+}
+void fragment() {
+	float d = length(UV - 0.5) * 2.0;
+	float a = pow(clamp(1.0 - d, 0.0, 1.0), 2.2) * forza;
+	ALBEDO = col.rgb * a * 3.0;
+}
+"""
+	return _alone
+
+
 func _set_light(o: Dictionary, phase: int) -> void:
 	o["phase"] = phase
 	var lights: Array = o["lights"]
 	var on := 2 if phase == 0 or phase == 3 else (1 if phase == 1 else 0)
 	for k in 3:
 		(lights[k] as StandardMaterial3D).emission_energy_multiplier = 16.0 if k == on else 0.12
+	var halos: Array = o.get("halos", [])
+	for k in halos.size():
+		(halos[k] as ShaderMaterial).set_shader_parameter("forza", 1.0 if k == on else 0.0)
 	var col: Color = [Color(1, 0.15, 0.08), Color(1, 0.7, 0.1), Color(0.2, 1.0, 0.35)][on]
-	for g in o.get("glows", []):
-		(g as OmniLight3D).light_color = col
 
 
 func _error(txt: String, line: String) -> void:

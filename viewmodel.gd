@@ -10,8 +10,9 @@ const GOOGLY_EYES := true            # occhietti sul panino (false = panino seri
 const TRAY_R := 0.216
 const TRAY_TOP := 0.005              # altezza del piano del vassoio
 const HAND_DIR := Vector3(0.67, 0.0, 0.74)          # direzione dal centro del vassoio verso il polso (lunghezza ~1)
-const WRIST := Vector3(0.67, 0.0, 0.74) * 0.236 + Vector3(0, -0.03, 0)   # polso, nel sistema del vassoio (appena fuori dal palmo)
-const ELBOW := Vector3(0.5, -0.44, -0.18)      # gomito, nel sistema della camera (fuori schermo)
+const WRIST := Vector3(0.67, 0.0, 0.74) * 0.178 + Vector3(0, -0.022, 0)   # polso, nel sistema del vassoio: sotto il vassoio, attaccato al piano
+const PALM_C := Vector3(0.67, 0.0, 0.74) * 0.108 + Vector3(0, -0.02, 0)   # centro del palmo, appoggiato sotto il vassoio
+const ELBOW := Vector3(0.45, -0.37, -0.2)      # gomito, nel sistema della camera (fuori schermo)
 
 var tray_pos := Vector3(0.05, -0.16, -0.52)   # centro del vassoio rispetto alla camera
 var level_deg := 22.0                           # tiene il vassoio in piano anche se la testa guarda in basso
@@ -41,7 +42,6 @@ func _ready() -> void:
 	var leather := Forme.mat("cinturino", "", {"albedo_color": Color(0.16, 0.09, 0.05), "roughness": 0.55})
 	var chrome := Forme.mat("cromo", "", {"albedo_color": Color(0.85, 0.85, 0.87), "metallic": 1.0, "roughness": 0.18})
 	var dial := Forme.mat("quadrante", "orologio", {"roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
-	var nail := Forme.mat("unghia", "", {"albedo_color": Color(0.93, 0.75, 0.7), "roughness": 0.25})
 
 	# --- vassoio
 	tray_rig = Node3D.new()
@@ -54,29 +54,19 @@ func _ready() -> void:
 	# si toccano/compenetrano: nessuna parte staccata.
 	var u := HAND_DIR                                   # dal centro del vassoio verso il braccio
 	var v := u.cross(Vector3.UP).normalized() * -1.0    # lato del pollice (mano destra, palmo in su)
-	var palm_c := u * 0.172 + Vector3(0, -0.026, 0)
+	var palm_c := PALM_C
 	var palm := Forme.mi(tray_rig, Forme.sphere(1.0, 24), skin)
-	_aim(palm, palm_c, u, Vector3(0.043, 0.019, 0.06))
+	_aim(palm, palm_c, u, Vector3(0.046, 0.019, 0.074))
 	# dita: dal bordo anteriore del palmo verso il centro, appoggiate sotto il vassoio
 	for i in 4:
 		var off := -0.027 + 0.018 * i
 		var fl: float = [0.05, 0.062, 0.066, 0.06][i]
 		var r: float = [0.0085, 0.0095, 0.0098, 0.0095][i]
-		var f0 := palm_c - u * 0.045 + v * off + Vector3(0, 0.008, 0)
+		var f0 := palm_c - u * 0.06 + v * off + Vector3(0, 0.008, 0)
 		var f1 := f0 - u * fl + Vector3(0, 0.006, 0)
 		f1.y = minf(f1.y, -r - 0.001)
 		_segment(Forme.mi(tray_rig, Forme.capsule(r, 0.06), skin), f0, f1, r)
-	# pollice: base dentro il palmo, gira attorno al bordo e finisce sopra il piano
-	var th0 := palm_c + v * 0.03 + u * 0.012
-	var rd := Vector3(th0.x, 0, th0.z).normalized()
-	var th1 := rd * (TRAY_R + 0.014) + Vector3(0, -0.006, 0)
-	var th2 := rd * (TRAY_R - 0.004) + Vector3(0, 0.036, 0)
-	var th3 := rd * (TRAY_R - 0.04) + Vector3(0, 0.019, 0)
-	_segment(Forme.mi(tray_rig, Forme.capsule(0.013, 0.06), skin), th0, th1, 0.013)
-	_segment(Forme.mi(tray_rig, Forme.capsule(0.0125, 0.06), skin), th1, th2, 0.0125)
-	_segment(Forme.mi(tray_rig, Forme.capsule(0.0112, 0.06), skin), th2, th3, 0.0112)
-	var nail_n := Forme.mi(tray_rig, Forme.sphere(1.0, 12), nail)
-	_aim(nail_n, th3 + (th2 - th3).normalized() * 0.006 + Vector3(0, 0.0095, 0), th3 - th2, Vector3(0.0075, 0.003, 0.009))
+	# niente pollice sopra il bordo (richiesta dell'utente): la mano resta tutta sotto il vassoio
 
 	# --- avambraccio (si allunga tra gomito fisso e polso che segue il vassoio)
 	forearm = Forme.mi(self, A.avambraccio(1.0, 0.037, 0.0265, 0.76), skin)      # avambraccio vero: ventre muscolare, polso piatto

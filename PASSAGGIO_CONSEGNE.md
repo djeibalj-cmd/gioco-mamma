@@ -68,10 +68,11 @@ Livelli: 1 cameriere col vassoio e il panino, 2 l'appuntamento, 3 la fuga dalla 
   - 11 aldila': tempo per smistare 5.5 -> 3.0 s (era 6.5 -> 3.6); ira di Dio +19 se sbagli (era 16), +15 se l'anima aspetta troppo (era 12).
 
 - TERZO GIRO DEL 2026-12-04 (richieste precise dell'utente, a sensazione, senza bot):
-  - Livello 1: il pollice e le dita sono ATTACCATI al palmo (`viewmodel.gd`: palmo ellissoide lungo `HAND_DIR`, 4 dita sotto il vassoio, pollice che parte dal palmo e passa sopra il bordo). Mai piu' dita staccate.
+  - Livello 1: avambraccio con l'orologio ben visibile (gomito `ELBOW` alzato a (0.45, -0.37, -0.2)), polso e palmo appoggiati SOTTO il vassoio (`WRIST`, `PALM_C`), dita sotto il piano. Il POLLICE E' STATO TOLTO su richiesta dell'utente: non rimetterlo.
+  - Livello 3: curva di difficolta' `_diff()`: a META' livello si arriva gia' alla difficolta' che prima c'era alla fine (1.0), poi sale fino a 1.4 alla fine (velocita' fino a ~12.9 m/s, distanza tra le file limitata a diff 1.15, recupero minimo 0.4/s).
   - Livello 3 ancora piu' difficile: `SPEED0` 8.4, `SPEED1` 11.6, `OBST_MORE` 1.65, vantaggio iniziale 48, recupero (1.9 - 1.0 diff)/s, urto -32, risposta sbagliata -16, nessuna risposta -20, tempo per rispondere 5.6 -> 3.6 s.
   - Livello 7 molto piu' difficile: `q_slow` 5.2, `q_fast` 3.0, gap 1.2-2.2 s; tempo per il tasto 1.3 -> 0.75 s; risata +8 se riesci, +38 se sbagli, +6 se ti agiti, +15 se la mamma fa figuracce; eventi ogni 1.6-2.6 s (-0.8 diff); la risata cala di 1.2/s.
-  - Livello 9: semafori grandi e luminosi (palo 5.6 m con braccio sopra la strada, due lanterne con bordo bianco, luci unshaded con emissione 16 e luce vera colorata); buche profonde (bordo rialzato, parete scura, fondo quasi nero, acqua); mani riorientate OGNI frame lungo il bordo del volante con il polso allineato all'avambraccio (`_update_arms`).
+  - Livello 9: semafori grandi (palo 5.6 m con braccio sopra la strada, due lanterne NERE opache); si illuminano SOLO le luci (sfere unshaded r 0.27, emissione 22, niente fog) con un alone additivo colorato attorno alla luce accesa (`_alone_shader`), nessuna luce che illumini la cassetta. Buche: disco con shader `_buca_mat()` che disegna un buco VERO profondo 45 cm (pareti e fondo calcolati dal raggio della camera), ellisse 0.95 x 1.38 m allungata nel senso di marcia, bordo d'asfalto rotto chiaro attorno. Dal posto di guida la strada si vede solo da ~25 m in avanti: le buche devono leggersi da lontano; mani riorientate OGNI frame lungo il bordo del volante con il polso allineato all'avambraccio (`_update_arms`).
   - Livello 11: 1 secondo di incipit (`INCIPIT`) con "Leggi il decreto: questi vanno all'INFERNO" prima della prima anima.
 
 ## Architettura del livello 3

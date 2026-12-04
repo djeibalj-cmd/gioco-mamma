@@ -193,7 +193,7 @@ func _process(delta: float) -> void:
 func _update_run(delta: float) -> void:
 	var target := 0.0
 	if state == S.PLAY:
-		target = lerpf(SPEED0, SPEED1, clampf(t_play / LEVEL_TIME, 0.0, 1.0)) * (1.0 - 0.55 * clampf(stumble / 0.7, 0.0, 1.0))
+		target = lerpf(SPEED0, SPEED1, _diff()) * (1.0 - 0.55 * clampf(stumble / 0.7, 0.0, 1.0))
 	elif state == S.INTRO:
 		target = 0.0
 	speed = move_toward(speed, target, delta * (9.0 if target > speed else 6.0))
@@ -243,8 +243,8 @@ func _update_play(delta: float) -> void:
 	if t_play >= LEVEL_TIME:
 		_start_escape()
 		return
-	var diff := clampf(t_play / LEVEL_TIME, 0.0, 1.0)
-	adv = minf(100.0, adv + (1.9 - 1.0 * diff) * delta)
+	var diff := _diff()
+	adv = minf(100.0, adv + maxf(0.4, 1.9 - 1.0 * diff) * delta)
 	_spawn(diff)
 	_check_obstacles()
 	if state != S.PLAY:
@@ -257,6 +257,13 @@ func _update_play(delta: float) -> void:
 
 
 # ------------------------------------------------------------ ostacoli
+
+# curva di difficolta': a META' livello si arriva gia' alla difficolta' che prima c'era alla fine (1.0),
+# poi continua a salire fino a 1.4 alla fine (piu' veloce, file piu' fitte, piu' file intere da saltare)
+func _diff() -> float:
+	var x := clampf(t_play / LEVEL_TIME, 0.0, 1.0)
+	return minf(x * 2.0, 1.0) + maxf(0.0, x - 0.5) * 0.8
+
 
 func _spawn(diff: float) -> void:
 	while next_row < dist + SPAWN_AHEAD:
@@ -302,7 +309,7 @@ func _spawn(diff: float) -> void:
 		prev_free = free_now if not free_now.is_empty() else [lanes[2]]
 		prev_row = next_row
 		# distanza tra le file: divisa per OBST_MORE rispetto all'inizio (era 17 -> 12)
-		next_row += (lerpf(17.0, 12.0, diff) + rng.randf_range(-1.5, 2.0)) / OBST_MORE
+		next_row += (lerpf(17.0, 12.0, minf(diff, 1.15)) + rng.randf_range(-1.5, 2.0)) / OBST_MORE
 
 
 func _check_obstacles() -> void:
