@@ -1,0 +1,111 @@
+# RIPRENDI DA QUI — istruzioni per il Claude che continua il progetto
+
+Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSEGNE.md` (dettagli tecnici livello per livello).
+
+## 1. Il progetto
+- **Rispondi alla Mamma**: gioco meme/black humor in **Godot 4.3** (GDScript, renderer Forward+), da vendere su Steam a 2-5 euro.
+- Concept: la mamma ti telefona mentre sei in una situazione impossibile. Rispondi con **I / O / P** e intanto gestisci la situazione.
+- L'utente non sa programmare. **Claude fa tutto**: codice, grafica 3D procedurale, texture PBR (generate in Python), audio, trailer.
+- Niente modelli o asset esterni: tutto è generato dal codice.
+- Codice: repository GitHub `djeibalj-cmd/gioco-mamma`, branch di lavoro **`claude/zen-ptolemy-cx8qzw`**. Lavora e fai push solo lì. **Niente pull request** se l'utente non le chiede.
+
+## 2. Regole dell'utente (OBBLIGATORIE)
+1. **Rispondi sempre in italiano.**
+2. **Alla fine di OGNI richiesta completata**:
+   1. fai commit e push;
+   2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
+   3. **invialo all'utente**.
+   L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 12 → il prossimo è il 13.**
+   - Comando (dalla cartella del repository; sostituisci N):
+     ```
+     sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
+     ```
+     Così il repository resta con `SBLOCCA_TUTTO := false` e lo zip ha `true`. Controlla con `unzip -p ... home3d.gd | grep SBLOCCA_TUTTO`.
+   - Lo zip contiene il progetto Godot, non un .exe. L'utente lo esporta da solo con Progetto → Esporta, preset "Windows Desktop".
+3. **Leggi ogni richiesta punto per punto e fai ESATTAMENTE quello che chiede.** Frase dell'utente: "NON VOGLIO RIVEDERE QUESTI ERRORI IN FUTURO". Prima di consegnare, **guarda le immagini** delle cose che hai cambiato (vedi sezione 5).
+4. Errori visivi da non ripetere mai:
+   - mani o dita staccate dal corpo, polsi storti;
+   - mani che entrano dentro il corpo di un altro personaggio;
+   - oggetti sospesi nel vuoto;
+   - porte, semafori e ostacoli poco leggibili;
+   - buche poco profonde;
+   - scenari che sembrano "nel vuoto".
+   Gli oggetti devono staccarsi dallo sfondo (bordini neri).
+5. **Difficoltà: si tara a sensazione, come dice l'utente, SENZA bot né test.** Frase dell'utente: "non usare bot o test ascolta me e basta". I bot si usano solo per fare schermate e trailer.
+6. Limiti dell'umorismo: niente battute su vittime o persone reali, nazismo, disabilità, colore della pelle.
+7. Stile grafico: **realistico "da gioco odierno"**, come il livello 1. A dicembre 2026 è stata fatta una passata di realismo su tutti i livelli (sezione 4); qualsiasi cosa nuova deve stare a quel livello.
+8. L'utente si scalda in fretta ("FAI BENE"): niente scuse lunghe. Fai il lavoro, controllalo, consegna lo zip, scrivi un riassunto corto in italiano semplice.
+
+## 3. Stato del gioco (tutto funzionante)
+| Liv. | Scena | Cosa |
+|---|---|---|
+| 1 | `cameriere3d` | cameriere col vassoio e il panino (riferimento di qualità grafica) |
+| 2 | `appuntamento3d` | appuntamento con Giulia, guardi il telefono di nascosto |
+| 3 | `fuga3d` | fuga dai carabinieri, corsa a corsie |
+| 4 | `colloquio3d` | colloquio di lavoro, sudore e fazzoletto |
+| 5 | `mamma3d` | boss: la mamma in persona in casa, ciabatte |
+| 6 | `funambolo3d` | sul cavo tra le montagne, equilibrio |
+| 7 | `funerale3d` | funerale |
+| 8 | `call3d` | call di lavoro sul portatile |
+| 9 | `patente3d` | esame di guida: semafori, buche, anatre |
+| 10 | `eredita3d` | BOSS: l'eredità, zia Carmela, movimento libero sul prato |
+| 11 | `aldila3d` | sportello dell'aldilà: paradiso o inferno |
+| 12 | `dentista3d` | il dentista |
+| 13-15 | `inferno3d`, `purgatorio3d`, `paradiso3d` | "La Divina Chiamata", il 15 è il BOSS |
+
+- **Home 3D** (`home3d.gd`): menu, impostazioni grafiche, lingua IT/EN, controller, obiettivi, crediti.
+- **Scelta livelli** a 3 pagine. Ogni pagina ha uno sfondo 3D, che è anche un'anteprima dei futuri livelli speciali:
+  - pagina 1: la scena della bomba;
+  - pagina 2: "Il Quiz del Milione";
+  - pagina 3: "Atterraggio d'emergenza", in cabina di pilotaggio.
+  Gli sfondi delle pagine 2 e 3 sono in `spoiler3d.gd`.
+- **Lingua inglese**: `tools/traduzioni_en.tsv` → `lingua_en.gd` (con `tools/genera_lingua.py`). Ogni testo nuovo va aggiunto lì.
+- **Trailer**: generale da 67 s più 11 mini trailer, in `tools/trailer/` (`registra.sh`, `registra_tutti.sh`, `monta.py`).
+
+## 4. Tecnica (cose da sapere subito)
+- `forme.gd`: helper di tutto.
+  - `Forme.mat(chiave, texture, proprietà)`: i materiali sono in cache per CHIAVE. Due materiali diversi devono avere chiavi diverse.
+  - `Forme.mi`, `rbox`, `lathe`, `sfx`, `tex`. Le texture si caricano da `assets/tex/<nome>_a.jpg`, `_n.png` e `_o.png` (R = AO, G = ruvidità).
+- **Passata di realismo**:
+  - `Forme.mat` aggiunge da solo un micro-dettaglio (`_dettaglio`) ai materiali senza texture. Per escluderne uno: `"liscio": true`.
+  - Texture nuove in `tools/texture_realismo.py` (`dettaglio`, `prato`, `alluminio_opaco`).
+  - Ambienti: luce ambiente bassa, contrasto ~1.1, ombre morbide, nebbia leggera. Ambiente alto con cielo chiaro = immagine piatta; nebbia volumetrica = effetto latte.
+- `livello_base.gd`: base comune dei livelli 6-15 (`make_env`, HUD, domande della mamma). I livelli 1-5 hanno il loro ambiente.
+- `ragazza.gd`: personaggi seduti o di busto (Giulia, la mamma, il figlio, la zia).
+  - Pose con IK delle braccia (`set_mode`).
+  - Mano sulla spalla di un altro personaggio: usa `shoulder_top_global()` e `grab_dir`. Esempio in `Spoiler._mano_sulla_spalla`.
+- `corpo.gd`: personaggi in piedi. `anatomia.gd`: mesh lisce dei corpi. `hud3d.gd`: HUD comune.
+- Salvataggi in `user://save.cfg`. `SBLOCCA_TUTTO` in `home3d.gd` e `main.gd` sblocca tutto (solo negli zip).
+
+## 5. Come controllare la grafica (Godot gira anche nel cloud, lento: Vulkan software)
+Il kit di prova è in `tools/prove/`. **Non mettere MAI gli autoload di prova nel progetto vero**: si usano solo nella copia.
+```
+LAB=<cartella di lavoro tua> bash tools/prove/prepara.sh
+LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
+```
+- `prepara.sh`: scarica Godot 4.3, copia il progetto in `$LAB/proj` e importa gli asset. Dopo ogni modifica, ricopia i file `.gd` cambiati in `$LAB/proj`.
+- `rendi.sh`: produce una schermata di gioco per livello, giocato da un bot (~5 minuti a livello).
+  - Se esce la schermata di GAME OVER, abbassa `FR` (es. 100).
+  - Senza `SHOT_MODE` l'autoload Shot prende il controllo della scena.
+- Primi piani mirati: copia uno dei `prova_*.gd` + `.tscn` e lancialo con `SHOT_MODE=prova OUT=<cartella>`. Esempi:
+  - `prova_sema2` (semaforo da vicino);
+  - `prova_spalla` (mano sulla spalla, 3 angolazioni);
+  - `prova_spoiler` (pagine della scelta livelli: `PAGES=0,1,2`).
+  Comando:
+  ```
+  xvfb-run -a -s "-screen 0 960x540x24" ../Godot_v4.3-stable_linux.x86_64 --path . --rendering-driver vulkan --audio-driver Dummy --resolution 960x540 --fixed-fps 30 res://prova_X.tscn
+  ```
+
+## 6. Ultime consegne
+- **Zip 10**: passata di realismo su tutti i livelli (micro-dettaglio, luci e ombre, prato vero nel 10, inferno con roccia vulcanica).
+- **Zip 11**: aldilà (11) meno "lattiginoso".
+- **Zip 12** (ultimo, richiesto dall'utente punto per punto):
+  - livello 6: tolti i cartelli sulla fune;
+  - livello 9: buche più piccole del 20% e **semaforo 3D vero** (cassetta rettangolare, pannello bordato, 3 lenti a cupola con visiera; quando cambia colore si accende SOLO la cupola);
+  - livello 8: portatile in **alluminio opaco** vero;
+  - scelta livelli pagina 3: **cabina di pilotaggio completa** al posto del vuoto (pannello sopra le teste, interruttori, porta sul corridoio, finestrini, sedili veri, fusoliera attorno al parabrezza), e la **mano della mamma appoggiata sulla spalla** del figlio (prima ci entrava dentro). Sistemata anche la pagina 2.
+
+## 7. Punti aperti / da proporre
+- Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.
+- L'utente controlla tutto fotogramma per fotogramma. Ogni modifica visiva va guardata da più angolazioni prima di consegnare.
