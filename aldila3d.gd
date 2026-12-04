@@ -176,12 +176,12 @@ func _build_level() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.2, -0.6, 0.7).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.7), "light_energy": 1.45, "shadow_enabled": true, "shadow_blur": 1.5, "light_angular_distance": 0.8,
-		"light_volumetric_fog_energy": 1.4})
+		"light_volumetric_fog_energy": 0.8})
 	add_child(sun)
 	if QUALITY >= 1:
 		# foschia dorata tra le nuvole: i raggi del sole si vedono, il fondo sfuma come in un tramonto vero
-		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.012, "volumetric_fog_albedo": Color(1.0, 0.94, 0.85),
-			"volumetric_fog_anisotropy": 0.7, "volumetric_fog_length": 40.0, "volumetric_fog_ambient_inject": 0.15})
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.0035, "volumetric_fog_albedo": Color(1.0, 0.94, 0.85),
+			"volumetric_fog_anisotropy": 0.7, "volumetric_fog_length": 40.0, "volumetric_fog_ambient_inject": 0.0})
 	_build_clouds()
 	_build_counter()
 	_build_gates()
