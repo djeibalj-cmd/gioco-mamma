@@ -169,10 +169,10 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	make_env({"ambient_light_energy": 0.24, "tonemap_exposure": 0.62, "adjustment_contrast": 1.14, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
-		"fog_enabled": true, "fog_light_color": Color(0.95, 0.86, 0.74), "fog_density": 0.0025, "fog_sky_affect": 0.3}, {
+	make_env({"ambient_light_energy": 0.16, "tonemap_exposure": 0.55, "adjustment_contrast": 1.2, "adjustment_saturation": 1.08, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
+		"fog_enabled": true, "fog_light_color": Color(0.95, 0.86, 0.74), "fog_density": 0.0012, "fog_sky_affect": 0.2}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
-		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})
+		"ground_bottom_color": Color(0.6, 0.55, 0.5), "ground_horizon_color": Color(0.95, 0.85, 0.72), "sky_energy_multiplier": 0.6})
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.2, -0.6, 0.7).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.7), "light_energy": 1.45, "shadow_enabled": true, "shadow_blur": 1.5, "light_angular_distance": 0.8,
@@ -238,7 +238,7 @@ void vertex() {
 	mi.position = Vector3(0, -0.2, -40)
 	add_child(mi)
 	# nuvoloni lontani
-	var puff := Forme.mat("nuvola", "", {"albedo_color": Color(1, 0.98, 0.95), "roughness": 1.0, "rim_enabled": true, "rim": 1.0, "rim_tint": 0.3})
+	var puff := Forme.mat("nuvola", "", {"albedo_color": Color(0.86, 0.84, 0.82), "roughness": 1.0, "rim_enabled": true, "rim": 0.6, "rim_tint": 0.4})
 	var r := RandomNumberGenerator.new()
 	r.seed = 4
 	for k in 26:
@@ -249,7 +249,7 @@ void vertex() {
 
 
 func _build_counter() -> void:
-	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.78, 0.77, 0.76), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
+	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.66, 0.64, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
 	var marble_d := Forme.mat("marmo_scuro_sportello", "marmo", {"albedo_color": Color(0.45, 0.5, 0.6), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "roughness": 0.1, "clearcoat_enabled": true})
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
 	var glass := Forme.mat("vetro_sportello", "", {"albedo_color": Color(0.9, 0.95, 1.0, 0.1), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.03, "metallic": 0.3})
