@@ -5,7 +5,7 @@ export RES=1280x720
 while read n scena t fine skill; do
   [ -z "$n" ] && continue
   [ -f raw/lv$n.mp4 ] && { echo "gia' fatto lv$n"; continue; }
-  ./registra.sh $scena $n $t $fine $skill
+  ./registra.sh $scena $n $t $fine $skill < /dev/null
 done <<LISTA
 01 cameriere3d 13 win 0.9
 02 appuntamento3d 13 lose 0.75
