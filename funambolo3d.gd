@@ -136,7 +136,7 @@ func _height(m: Array, x: float, z: float) -> float:
 	var d := Vector2(x, z).length() / radius
 	var f := pow(clampf(1.0 - d, 0.0, 1.0), 1.35)
 	var n := nz.get_noise_2d(x + c.x, z + c.z)
-	return minf(hgt * f + n * hgt * 0.2 * (0.25 + f), plateau)
+	return minf(hgt * f + n * hgt * 0.34 * (0.3 + f), plateau)     # creste e canaloni marcati: pareti di roccia vere, non coni
 
 
 func _mountain(c: Vector3, radius: float, hgt: float, plateau: float, seed_v: int, res: int, mat: Material) -> Array:
