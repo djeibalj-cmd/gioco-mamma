@@ -157,6 +157,7 @@ Tutto il gioco si gioca col controller (Xbox, PlayStation, Switch Pro, Steam Dec
 
 ## Trailer
 - Nella cartella di consegna ci sono il **trailer principale** (circa 1 minuto) e **11 mini trailer**, uno per livello, in 1920x1080 a 30 fps. Sono registrati dal gioco vero (Movie Maker di Godot, con un "bot" che gioca) e montati con ffmpeg: cartelli con il logo, scritte meme sopra al gioco, schermate di vittoria/game over, suoneria della mamma e tarantella della home.
+- Per rifarli: `tools/trailer/` (`cartelli.py` disegna cartelli e scritte meme, `registra_tutti.sh` registra le 11 partite, `monta.py` monta i video). Serve una copia del progetto con `tools/trailer/shot.gd` aggiunto come autoload `Shot`; i dettagli sono nel passaggio di consegne.
 
 ## Audio
 Tutto composto e sintetizzato col codice (`tools/genera_audio.py`), quindi nessun diritto da pagare:
