@@ -340,6 +340,15 @@ func is_looking() -> bool:
 	return attention > 0.6
 
 
+# posa "cloche" (sfondo dell'aereo nella scelta livelli): centro della cloche e mezza larghezza delle corna
+const CLOCHE := Vector3(0.0, 0.93, 0.42)
+const CLOCHE_HALF := 0.16
+
+
+static func cloche_roll(mt: float) -> float:
+	return 0.16 * sin(mt * 1.3) + 0.06 * sin(mt * 3.7)
+
+
 # ------------------------------------------------------------ pose (bersagli in coordinate locali)
 
 func _ss(a: float, b: float, x: float) -> float:
@@ -481,8 +490,29 @@ func _targets(m: String, mt: float) -> Dictionary:
 			# sinistra: pugno chiuso sui manici delle tronchesi (orientamento calcolato dalla scena);
 			# destra: piatta sul banco, la punta delle dita contro i candelotti per tenere ferma la bomba
 			if not l_override.is_empty():
-				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PINZA"]
+				p["l"] = [(l_override[0] as Vector3) + tr * 1.2, l_override[1], l_override[2], "PINZA" if l_override.size() < 4 else l_override[3]]
 			p["r"] = [Vector3(-0.31, TABLE_Y + 0.018, bomb_local.z - 0.02) + tr * 0.6, Vector3(1.0, -0.06, 0.12), Vector3(0.0, -1.0, 0.0), "PIATTA"]
+		"cloche":
+			# ai comandi dell'aereo nella tempesta: due pugni stretti sulla cloche che balla,
+			# schiena indietro (tira su il muso), occhi sbarrati sulla pista; ogni tanto un'occhiata alla mamma
+			var roll := cloche_roll(mt)
+			var pull := 0.012 * sin(mt * 2.3)
+			var tr2 := Vector3(sin(mt * 23.0), sin(mt * 19.0), 0.0) * 0.003
+			var glance2 := clampf(sin(mt * 0.7 + 1.0) * 3.0 - 2.3, 0.0, 1.0)
+			p["lean"] = -0.04 + 0.03 * sin(mt * 2.3)
+			p["look"] = 0.0
+			p["hp"] = -0.04
+			p["hy"] = -0.5 * glance2
+			p["hr"] = -roll * 0.4
+			p["eye"] = Vector3(0.0, 1.15, 3.0).lerp(Vector3(-0.8, 1.25, 0.2), glance2)
+			p["brow"] = 1.0
+			p["smile"] = 0.0
+			p["open"] = 0.25 + 0.1 * sin(mt * 4.0)
+			p["lid"] = 0.0
+			var c := CLOCHE + Vector3(0, 0, -pull)
+			var off := Vector3(CLOCHE_HALF * cos(roll), CLOCHE_HALF * sin(roll), 0.0)
+			p["r"] = [c - off + tr2 + Vector3(0, -0.05, -0.06), Vector3(0.12, 0.25, 1.0), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [c + off + tr2 + Vector3(0, -0.05, -0.06), Vector3(-0.12, 0.25, 1.0), Vector3(-1.0, 0.0, 0.0), "PRESA"]
 		"corsa":
 			# in piedi (livello 5): corre, le braccia piegate oscillano in opposizione alle gambe.
 			# run_amt 0 = fermo in piedi, braccia lungo i fianchi

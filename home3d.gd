@@ -6,6 +6,7 @@ extends Node3D
 const Forme := preload("res://forme.gd")
 const Persona := preload("res://persona.gd")
 const Scantinato := preload("res://scantinato3d.gd")
+const Spoiler := preload("res://spoiler3d.gd")
 
 var QUALITY: int = Impostazioni.qualita_livelli()
 const SAVE_PATH := "user://save.cfg"
@@ -36,7 +37,9 @@ const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://f
 	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
-const BOMB_O := Vector3(-500.0, 0.0, 0.0)     # lo scantinato della scelta livelli, lontano dalle montagne
+const BOMB_O := Vector3(-500.0, 0.0, 0.0)
+const QUIZ_O := Vector3(-500.0, 0.0, 40.0)     # pagina 2: lo studio del quiz
+const AEREO_O := Vector3(-500.0, 0.0, 80.0)    # pagina 3: la cabina dell'aereo     # lo scantinato della scelta livelli, lontano dalle montagne
 
 var t := 0.0
 var cam: Camera3D
@@ -83,7 +86,8 @@ var level_pages: Array[Control] = []
 var page_idx := 0
 var arrow_next: Button
 var arrow_prev: Button
-var neutral_bg: ColorRect
+var spoilers: Array = []         # sfondi 3D delle pagine 2 e 3 (anteprime dei livelli speciali)
+var spoiler_roots: Array[Node3D] = []
 var play_btn: Button
 var back_btn: Button
 var page_cards: Array = []      # per pagina: i pulsanti delle schede (navigazione col controller)
@@ -103,6 +107,12 @@ func _ready() -> void:
 	_build_landscape()
 	_build_characters()
 	bomb = Scantinato.build(self, BOMB_O)
+	for k in 2:
+		var r := Node3D.new()
+		add_child(r)
+		spoiler_roots.append(r)
+		spoilers.append(Spoiler.build_quiz(r, QUIZ_O) if k == 0 else Spoiler.build_aereo(r, AEREO_O))
+		r.visible = false
 	_build_ui()
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 0.0, 1.4)
@@ -389,10 +399,14 @@ func _process(delta: float) -> void:
 	cam_off = cam_off.lerp(Vector3(mp.x * 0.6, -mp.y * 0.3, 0), minf(1.0, delta * 2.0))
 	if in_levels:
 		# scantinato: la camera respira e segue appena il mouse
-		Scantinato.animate(bomb, t, delta)
+		var sc := _page_scene()
+		if page_idx == 0:
+			Scantinato.animate(bomb, t, delta)
+		else:
+			Spoiler.animate(sc, t, delta)
 		bomb_off = bomb_off.lerp(Vector3(mp.x * 0.08, -mp.y * 0.05, 0), minf(1.0, delta * 2.0))
-		var cp: Vector3 = bomb["cam_pos"]
-		var ct: Vector3 = bomb["cam_target"]
+		var cp: Vector3 = sc["cam_pos"]
+		var ct: Vector3 = sc["cam_target"]
 		cam.position = cp + bomb_off + Vector3(sin(t * 0.4) * 0.008, sin(t * 0.55) * 0.006, 0)
 		cam.look_at(ct + bomb_off * 0.2, Vector3.UP)
 		_place_shout()
@@ -554,16 +568,6 @@ func _build_ui() -> void:
 	levels_root.visible = false
 	levels_root.modulate.a = 0.0
 	ui.add_child(levels_root)
-	# sfondo neutro della seconda pagina (lo scenario vero arrivera' dopo)
-	neutral_bg = ColorRect.new()
-	neutral_bg.size = Vector2(1280, 720)
-	neutral_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var gm := ShaderMaterial.new()
-	gm.shader = Shader.new()
-	gm.shader.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 p = UV - vec2(0.5, 0.42);\n\tfloat v = 1.0 - smoothstep(0.1, 0.85, length(p * vec2(1.3, 1.0)));\n\tCOLOR = vec4(mix(vec3(0.07, 0.065, 0.08), vec3(0.2, 0.17, 0.2), v), 1.0);\n}"
-	neutral_bg.material = gm
-	neutral_bg.visible = false
-	levels_root.add_child(neutral_bg)
 	var lt := _label(levels_root, "SCEGLI IL LIVELLO", Vector2(0, 26), Vector2(1280, 60), font_bold, 40, Color(1, 0.98, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 	lt.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.95))
 	lt.add_theme_constant_override("outline_size", 10)
@@ -706,9 +710,7 @@ func _update_page_ui() -> void:
 		level_pages[k].visible = k == page_idx
 	arrow_prev.visible = page_idx > 0
 	arrow_next.visible = page_idx < level_pages.size() - 1
-	neutral_bg.visible = page_idx > 0
-	if shout2d:
-		shout2d.visible = page_idx == 0
+	_apply_page_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -834,9 +836,33 @@ func _set_scene(levels: bool) -> void:
 	cam_attr.dof_blur_far_distance = 1.85 if levels else 40.0
 	cam_attr.dof_blur_far_transition = 1.2 if levels else 60.0
 	cam_attr.dof_blur_amount = 0.09 if levels else 0.05
+	_apply_page_scene()
+
+
+# scenario 3D della pagina attuale: pagina 1 lo scantinato, 2 il quiz, 3 l'aereo
+func _page_scene() -> Dictionary:
+	if page_idx > 0 and page_idx - 1 < spoilers.size():
+		return spoilers[page_idx - 1]
+	return bomb
+
+
+# accende solo lo scenario della pagina attuale (gli altri non costano niente) e ne regola luce, nebbia, fuoco
+func _apply_page_scene() -> void:
+	for k in spoiler_roots.size():
+		spoiler_roots[k].visible = in_levels and page_idx == k + 1
+	if not in_levels:
+		return
+	var sc := _page_scene()
+	env.fog_light_color = sc.get("fog_col", Color(0.08, 0.06, 0.05))
+	env.ambient_light_energy = float(sc.get("ambient", 0.12))
+	cam.fov = float(sc.get("fov", 44.0))
+	cam_attr.dof_blur_far_distance = float(sc.get("dof_far", 1.85))
+	if shout2d:
+		shout2d.modulate.a = 0.0
 
 
 func _place_shout() -> void:
+	var bomb := _page_scene()
 	if not bomb.has("mouth"):
 		return
 	shout2d.text = str(bomb["shout_text"])
@@ -846,7 +872,7 @@ func _place_shout() -> void:
 	var sh: float = bomb["shout_shake"]
 	# a destra della sua faccia, sullo sfondo scuro (mai sopra il viso, mai fuori dallo schermo)
 	var x := clampf(sp.x + 130.0, 24.0, 1256.0 - w) + sin(t * 40.0) * 2.0 * sh
-	var y := clampf(sp.y - 30.0, 96.0, 420.0) + cos(t * 37.0) * 2.0 * sh
+	var y := clampf(sp.y - 30.0 + float(bomb.get("shout_dy", 0.0)), 96.0, 420.0) + cos(t * 37.0) * 2.0 * sh
 	shout2d.position = Vector2(x, y)
 	shout2d.pivot_offset = Vector2(0, shout2d.size.y)
 	shout2d.scale = Vector2.ONE * float(bomb["shout_pop"])

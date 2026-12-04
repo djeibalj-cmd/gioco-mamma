@@ -158,3 +158,36 @@ Tutti estendono `livello_base.gd`. Audio sintetizzato in `tools/audio_livelli12_
 - **14 `purgatorio3d.gd`** (LOGICA): montagna a 7 cornici (camera sulla cornice, angelo = `Ragazza` "figlio" bianco con ali, aureola e nuvola). Pannello `Enigma`: indovinelli `ENIGMI` (15, 3 risposte, `good` = indice, `aiuto` = spiegazione di Virgilio) con A/S/D; E = usa un lumino (toglie una sbagliata). Cornice 4 = FIUME (mamma, suocera, torta: lupo-capra-cavolo) interattivo: A/S/D carica/scarica, SPAZIO attraversa, il passeggero scende da solo all'arrivo; `_fiume_hint()` = suggerimento col lumino. Giusto = P cancellata e sali (`CLIMB_TIME`), sbagliato o tempo scaduto = scendi di una cornice. Il sole cala col tempo (`_update_sun`): al tramonto (200 s) game over. Gli errori diventano `p_rimaste` (max 5) per il 15.
 - **15 `paradiso3d.gd`** (FINALE, niente indovinelli): volo verso l'alto (camera che guarda in su) nei 9 cieli (`CIELI`, ognuno con colore e una battuta). Passare DENTRO gli anelli di luce ricarica la LUCE (cala sempre; 0 = game over). `p_rimaste` = meno agilita' + nuvole nere "DOPO TI RICHIAMO". A `EMPIREO_AT` (66 s) lampo bianco e si passa alla Candida Rosa con la mamma (`Corpo.new("mamma")` con aureola): interrogatorio finale a raffica con le domande `FINALI` (richiamano tutti i livelli, l'abbraccio per ultimo; `_next_question` sovrascritto). A fine tempo: abbraccio, "HAI FINITO IL GIOCO", riepilogo e la nota "arriveranno nuovi livelli. Gratis."
 - Integrazione: `home3d.gd` (LEVELS, SCENES, TEMI_LIVELLI; il 15 e' segnato boss), `aldila3d.gd` -> 12, 12 -> 13 -> 14 -> 15; temi HUD `dentista/inferno/purgatorio/paradiso` in `hud3d.gd`; adesivi, icone (`_tooth`, `_flame`, `_big_p`, `_halo`) e frasi in `riquadro.gd`; `LEGENDE` in `pad.gd` (le frecce/croce bastano, non servono MAPPE); obiettivi `ACH_LV12..15`, `ACH_TUTTI` ora a 15; traduzioni nel TSV.
+
+## Sfondi 3D della scelta livelli (pagine 2 e 3) — anteprime dei livelli speciali
+
+Le pagine 2 e 3 di "SCEGLI IL LIVELLO" non hanno più lo sfondo neutro: hanno una scena 3D nello stile
+dello scantinato della pagina 1 (primo piano, situazione ad alta tensione, la mamma che urla nell'orecchio).
+Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
+
+- `spoiler3d.gd`
+  - `build_quiz(root, o)`, pagina 2, **IL QUIZ DEL MILIONE**. Studio TV con parete di LED, fasci di
+    luce colorati e maxischermo con la domanda "CHI HA SEMPRE RAGIONE?". Le risposte sono A/B/C "LA MAMMA"
+    e D "PAPÀ"; la D, cioè quella scelta da lui, lampeggia. Sullo schermo ci sono anche il montepremi
+    € 1.000.000 e il timer. Lui è al bancone col nome "IL FIGLIO", la mano sospesa sul pulsante rosso
+    che trema. Lei gli stringe la spalla e indica il pulsante ("È LA B!", "PREMI! PREMI!"...).
+  - `build_aereo(root, o)`, pagina 3, **ATTERRAGGIO D'EMERGENZA**. Cabina di pilotaggio nella tempesta:
+    pioggia che scorre sul parabrezza (`assets/tex/pioggia_vetro_a.png`), lampi, spia rossa
+    d'allarme, maschere dell'ossigeno che ballano nel corridoio dietro. Lui ha il berretto da comandante
+    e la cloche in mano, che balla. Lei è sul sedile del copilota e indica la pista ("TIRA SU!!",
+    "TI SEI ALLACCIATO?!"...).
+  - `animate(info, t, delta)` è comune alle due scene. Il dizionario ha le stesse chiavi di
+    `Scantinato` (son, mom, cam_pos, cam_target, shout_*, mouth) più le regolazioni della pagina:
+    fov, fog_col, ambient, dof_far, shout_dy.
+- `ragazza.gd`
+  - nuova posa **"cloche"**: due pugni sulla cloche, con `CLOCHE`, `CLOCHE_HALF` e `cloche_roll(mt)`.
+    La scena usa la stessa formula per far girare la cloche con le mani.
+  - `l_override` accetta un 4° elemento con la forma della mano (nel quiz "RILASSATA" sopra il pulsante).
+- `home3d.gd`
+  - le due scene sono a `QUIZ_O` / `AEREO_O`, ognuna sotto un suo nodo, e solo quella della pagina
+    attuale è visibile, così le altre non costano niente;
+  - `_page_scene()` restituisce lo scenario della pagina; `_apply_page_scene()` ne regola luce,
+    nebbia e fuoco a ogni cambio pagina;
+  - il fumetto dell'urlo segue la scena attiva.
+- Per un nuovo livello speciale basato su una di queste scene, si può partire da `spoiler3d.gd`
+  (stanza, luci, pose e battute sono già lì).
