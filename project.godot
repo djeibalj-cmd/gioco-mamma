@@ -9,7 +9,9 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 
 [autoload]
 
+Pad="*res://pad.gd"
 Impostazioni="*res://impostazioni.gd"
+Obiettivi="*res://obiettivi.gd"
 Pausa="*res://pausa.gd"
 
 [display]

@@ -20,7 +20,7 @@ const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
 
 # --- qualita' grafica: 0 = bassa (PC vecchi), 1 = media, 2 = alta
-const QUALITY := 2
+var QUALITY: int = Impostazioni.qualita_livelli()
 
 const SAVE_PATH := "user://save.cfg"
 # Il numero che il figlio chiama (finale segreto). Solo il nome, niente logo ne' numero vero.
@@ -474,6 +474,8 @@ func _process(delta: float) -> void:
 func _input_dir() -> Vector2:
 	if has_meta("bot_move"):
 		return get_meta("bot_move")
+	if Pad.stick() != Vector2.ZERO:
+		return Pad.stick().limit_length(1.0)
 	var d := Vector2.ZERO
 	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 		d.x -= 1.0
@@ -1448,6 +1450,7 @@ func _save_ending(kind: String) -> void:
 	cfg.load(SAVE_PATH)
 	cfg.set_value("finali5", kind, true)
 	cfg.save(SAVE_PATH)
+	Obiettivi.finale5(kind)
 
 
 func _save_progress(unlock: int, open_level: int) -> void:

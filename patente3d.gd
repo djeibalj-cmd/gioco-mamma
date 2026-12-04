@@ -637,6 +637,8 @@ func _update_level(delta: float, diff: float) -> void:
 		dir -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		dir += 1.0
+	if Pad.asse_x() != 0.0:
+		dir = Pad.asse_x()      # stick del controller: inclinazione analogica
 	var brake := Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_SPACE) or Input.is_key_pressed(KEY_DOWN)
 	steer = move_toward(steer, dir, delta * 4.0)
 	var target := CRUISE + diff * 3.0

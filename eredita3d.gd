@@ -780,6 +780,8 @@ func _update_me(delta: float) -> void:
 		dir.x -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		dir.x += 1.0
+	if Pad.stick() != Vector2.ZERO:
+		dir = Pad.stick()
 	if has_meta("bot_move"):
 		dir = get_meta("bot_move")
 	if me_stun > 0.0:

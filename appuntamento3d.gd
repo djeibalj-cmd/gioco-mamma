@@ -14,7 +14,7 @@ const IoSeduto := preload("res://io_seduto.gd")
 const MainScript := preload("res://main.gd")
 
 # --- qualita' grafica: 0 = bassa (PC vecchi), 1 = media, 2 = alta
-const QUALITY := 2
+var QUALITY: int = Impostazioni.qualita_livelli()
 
 const LEVEL_TIME := 60.0
 const EYE := Vector3(0.0, 1.22, 0.0)

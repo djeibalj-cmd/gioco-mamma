@@ -13,7 +13,7 @@ const MainScript := preload("res://main.gd")
 const CorsaMani := preload("res://corsa_mani.gd")
 
 # --- qualita' grafica: 0 = bassa (PC vecchi), 1 = media, 2 = alta
-const QUALITY := 2
+var QUALITY: int = Impostazioni.qualita_livelli()
 
 const LEVEL_TIME := 50.0
 const MODULES := 9

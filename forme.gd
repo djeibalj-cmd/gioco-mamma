@@ -463,6 +463,13 @@ static func player(parent: Node, file: String, db: float, loop: bool = false) ->
 			st.set("loop", true)
 		p.stream = st
 	p.volume_db = db
+	# bus audio (volumi separati nelle Impostazioni): musiche, voci (stream messo dopo) ed effetti
+	if file.begins_with("musica") or file in ["coro.ogg"]:
+		p.bus = "Musica"
+	elif file == "" or file.begins_with("voce"):
+		p.bus = "Voci"
+	else:
+		p.bus = "Effetti"
 	parent.add_child(p)
 	return p
 
@@ -476,6 +483,7 @@ static func sfx(parent: Node, file: String, db: float = 0.0, pitch: float = 1.0)
 	p.stream = st
 	p.volume_db = db
 	p.pitch_scale = pitch
+	p.bus = "Voci" if file.get_slice("_", 0) in ["voce", "mamma", "lei", "capo", "zia", "giulia"] else "Effetti"
 	parent.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()

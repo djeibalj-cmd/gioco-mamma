@@ -594,6 +594,8 @@ func _update_level(delta: float, diff: float) -> void:
 		dir -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		dir += 1.0
+	if Pad.asse_x() != 0.0:
+		dir = Pad.asse_x()      # stick del controller: inclinazione analogica
 	# raffiche: prima l'avviso, poi la spinta
 	gust_t -= delta
 	if gust_t <= 0.0 and gust_warn <= 0.0 and gust_on <= 0.0:

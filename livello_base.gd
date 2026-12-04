@@ -16,7 +16,7 @@ const Forme := preload("res://forme.gd")
 const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
 const SAVE_PATH := "user://save.cfg"
-const QUALITY := 2                 # 0 = bassa (PC vecchi), 1 = media, 2 = alta
+var QUALITY: int = Impostazioni.qualita_livelli()                 # 0 = bassa (PC vecchi), 1 = media, 2 = alta
 
 enum S { INTRO, PLAY, ENDING, OVER }
 

@@ -12,7 +12,7 @@ const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
 
 # --- qualita' grafica: 0 = bassa (PC vecchi), 1 = media, 2 = alta
-const QUALITY := 2
+var QUALITY: int = Impostazioni.qualita_livelli()
 
 const LEVEL_TIME := 60.0
 const MODULES := 8
@@ -228,6 +228,8 @@ func _update_play(delta: float) -> void:
 		dir -= 1.0
 	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
 		dir += 1.0
+	if Pad.asse_x() != 0.0:
+		dir = Pad.asse_x()      # stick del controller: inclinazione analogica
 	tilt = move_toward(tilt, dir * MAX_TILT, 100.0 * delta)
 	ball_v += sin(deg_to_rad(tilt)) * ACC * delta
 	ball_v *= (1.0 - 0.35 * delta)

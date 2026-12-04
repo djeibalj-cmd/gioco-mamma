@@ -265,6 +265,13 @@ const Riquadro := preload("res://riquadro.gd")
 var font_bold: Font = load("res://assets/font/Poppins-Bold.ttf")
 var font_med: Font = load("res://assets/font/Poppins-Medium.ttf")
 var photos := {}
+# controller: tastini da cambiare quando si passa da tastiera a joypad
+var errori := 0                 # risposte sbagliate alla mamma in questa partita (obiettivi)
+var key_caps: Array = []        # [Panel, Label, testo tastiera, tasto pad, colore tastiera]
+var overlay_caps: Array = []    # [Label, IconaPad]
+var pad_legend: Control
+const PAD_RISPOSTE := ["X", "Y", "B"]
+const PAD_RISPOSTE2 := ["←", "↑", "→"]
 
 
 func _ready() -> void:
@@ -278,6 +285,9 @@ func _ready() -> void:
 			if img != null and not img.is_empty():
 				photos[m] = ImageTexture.create_from_image(img)
 	_build()
+	add_to_group("hud3d")
+	Pad.device_changed.connect(_on_pad_changed)
+	_refresh_pad()
 
 
 # ------------------------------------------------------------ costruzione
@@ -438,6 +448,7 @@ void fragment() {
 		var key := _panel(p, Vector2(10, 9), Vector2(36, 36), _style(Color(1, 1, 1, 0.15), 10))
 		var kl := _label(key, KEYS[i], Vector2(0, 4), Vector2(36, 28), 18, Color.WHITE)
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key_caps.append([key, kl, KEYS[i], PAD_RISPOSTE[i], Color(1, 1, 1, 0.15)])
 		var al := _label(p, "", Vector2(56, 6), Vector2(276, 44), 16, Color(1, 1, 1, 0.92))
 		al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		answer_panels.append(p)
@@ -474,6 +485,7 @@ void fragment() {
 		var key := _panel(p, Vector2(8, 7), Vector2(32, 32), _style(Color(0.45, 0.6, 1.0, 0.3), 9))
 		var kl := _label(key, str(i + 1), Vector2(0, 3), Vector2(32, 26), 17, Color.WHITE)
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		key_caps.append([key, kl, str(i + 1), PAD_RISPOSTE2[i], Color(0.45, 0.6, 1.0, 0.3)])
 		var al := _label(p, "", Vector2(48, 3), Vector2(292, 40), 15, Color(1, 1, 1, 0.92))
 		al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		answer2_panels.append(p)
@@ -663,7 +675,7 @@ func _refresh_answers() -> void:
 		else:
 			answer_labels[i].text = ""
 		answer_labels[i].visible = peek or not has
-	hint_label.text = "" if peek or not has else "Le risposte sono sul telefono...\n\nTieni premuto  SPAZIO\nper abbassare lo sguardo"
+	hint_label.text = "" if peek or not has else ("Le risposte sono sul telefono...\n\nTieni premuto  A\nper abbassare lo sguardo" if Pad.in_uso else "Le risposte sono sul telefono...\n\nTieni premuto  SPAZIO\nper abbassare lo sguardo")
 	card.modulate = Color(1, 1, 1, 1.0 if peek else 0.8)
 
 
@@ -733,6 +745,7 @@ func say(who: String, txt: String, col: Color = Color(1, 0.82, 0.9)) -> void:
 
 
 func splash() -> void:
+	Pad.vibra(0.5, 0.7, 0.45)
 	splash_t = 0.0
 	splash_rect.visible = true
 
@@ -742,6 +755,9 @@ func set_answer_timer(frac: float) -> void:
 
 
 func mark_answer(slot: int, good: bool) -> void:
+	Obiettivi.risposta(good)
+	if not good:
+		errori += 1
 	if slot >= 0 and slot < 3:
 		answer_styles[slot].bg_color = Color(0.25, 0.75, 0.4, 0.55) if good else Color(0.9, 0.25, 0.25, 0.55)
 
@@ -750,6 +766,8 @@ func react(txt: String, good: bool) -> void:
 	reaction.text = txt
 	reaction.add_theme_color_override("font_color", Color(0.6, 1.0, 0.65) if good else Color(1.0, 0.55, 0.5))
 	reaction_t = 2.5
+	if not good:
+		Pad.vibra(0.25, 0.5, 0.18)
 
 
 func notice(txt: String) -> void:
@@ -791,10 +809,69 @@ func show_overlay(title: String, body: String, buttons: Array = [], mood: String
 	overlay_deco.setup(lv, mood)
 	for c in overlay_buttons.get_children():
 		c.queue_free()
+	overlay_caps.clear()
+	if pad_legend != null:
+		pad_legend.queue_free()
+		pad_legend = null
+	if mood == "intro" and Pad.connesso():
+		pad_legend = Pad.legenda(_level_scene(), font_med)
+		if pad_legend != null:
+			var bg := PanelContainer.new()
+			var st := _style(Color(0.03, 0.03, 0.05, 0.82), 16, Color(1, 1, 1, 0.12), 1)
+			st.content_margin_left = 16
+			st.content_margin_right = 16
+			st.content_margin_top = 5
+			st.content_margin_bottom = 5
+			bg.add_theme_stylebox_override("panel", st)
+			bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bg.add_child(pad_legend)
+			overlay.add_child(bg)
+			bg.reset_size()
+			bg.position = Vector2(W * 0.5 - bg.size.x * 0.5, 650)
+			pad_legend = bg
+	if mood == "lose":
+		Pad.vibra(0.6, 1.0, 0.6)
+		Obiettivi.fine_livello(_level_scene(), false, errori, ansia_bar.value)
+	elif mood == "win":
+		Pad.vibra(0.35, 0.0, 0.3)
+		Obiettivi.fine_livello(_level_scene(), true, errori, ansia_bar.value)
 	for b in buttons:
 		overlay_buttons.add_child(_overlay_button(str(b[0]), int(b[1]), bool(b[2]) if b.size() > 2 else false))
 	overlay.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _level_scene() -> String:
+	var p := get_parent()
+	if p != null and p.scene_file_path != "":
+		return p.scene_file_path.get_file().get_basename()
+	if p != null and p.get_script() != null:
+		return (p.get_script() as Script).resource_path.get_file().get_basename()
+	return ""
+
+
+func _on_pad_changed(_on: bool) -> void:
+	_refresh_pad()
+
+
+# tastiera <-> controller: cambia le lettere sui tastini
+func _refresh_pad() -> void:
+	var pad: bool = Pad.in_uso
+	for kc in key_caps:
+		var panel: Panel = kc[0]
+		var lbl: Label = kc[1]
+		lbl.text = kc[3] if pad else kc[2]
+		var st := (panel.get_theme_stylebox("panel") as StyleBoxFlat)
+		var col: Color = kc[4]
+		if pad and Pad.COLORI.has(kc[3]):
+			col = Pad.COLORI[kc[3]]
+		st.bg_color = col
+	for oc in overlay_caps:
+		if is_instance_valid(oc[0]):
+			oc[0].visible = not pad or oc[1] == null
+			if oc[1] != null:
+				oc[1].visible = pad
+	_refresh_answers()
 
 
 # tema dal livello che ha creato l'HUD (cameriere3d.gd -> "cameriere", ...)
@@ -868,6 +945,20 @@ func _overlay_button(txt: String, key: int, primary: bool) -> Button:
 	kl.add_theme_font_override("font", font_bold)
 	kl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	kl.offset_bottom = -3
+	var pad_name := {KEY_ENTER: "A", KEY_ESCAPE: "B", KEY_R: "X"}.get(key, "") as String
+	var ic: Control = null
+	if pad_name != "":
+		ic = Pad.icona(pad_name, 34.0)
+		for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
+			ic.set_anchor(side, 0.5)
+		ic.offset_left = -17.0
+		ic.offset_right = 17.0
+		ic.offset_top = -18.0
+		ic.offset_bottom = 16.0
+		cap.add_child(ic)
+		ic.visible = Pad.in_uso
+		kl.visible = not Pad.in_uso
+	overlay_caps.append([kl, ic])
 	b.pressed.connect(_press_key.bind(key))
 	return b
 

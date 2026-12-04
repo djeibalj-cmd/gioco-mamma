@@ -7,7 +7,7 @@ const Forme := preload("res://forme.gd")
 const Persona := preload("res://persona.gd")
 const Scantinato := preload("res://scantinato3d.gd")
 
-const QUALITY := 2
+var QUALITY: int = Impostazioni.qualita_livelli()
 const SAVE_PATH := "user://save.cfg"
 # true = tutti i livelli giocabili subito (versione di prova). Metti false per il gioco normale.
 const SBLOCCA_TUTTO := false
@@ -84,6 +84,9 @@ var page_idx := 0
 var arrow_next: Button
 var arrow_prev: Button
 var neutral_bg: ColorRect
+var play_btn: Button
+var back_btn: Button
+var page_cards: Array = []      # per pagina: i pulsanti delle schede (navigazione col controller)
 
 
 func _ready() -> void:
@@ -450,7 +453,7 @@ func _button(parent: Node, txt: String, pos: Vector2, sz: Vector2, primary: bool
 	b.text = txt
 	b.position = pos
 	b.size = sz
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL      # tastiera e controller: frecce + INVIO / A
 	b.add_theme_font_override("font", font_bold)
 	b.add_theme_font_size_override("font_size", 24 if primary else 20)
 	if primary:
@@ -463,7 +466,10 @@ func _button(parent: Node, txt: String, pos: Vector2, sz: Vector2, primary: bool
 		b.add_theme_stylebox_override("hover", _style(Color(0.1, 0.08, 0.08, 0.82), 16, ORANGE, 2))
 		b.add_theme_stylebox_override("pressed", _style(Color(0.03, 0.03, 0.05, 0.9), 16, ORANGE, 2))
 		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.92))
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var ring := _style(Color(0, 0, 0, 0), 18, Color(1.0, 0.85, 0.45), 3)
+	ring.draw_center = false
+	ring.set_expand_margin_all(4)
+	b.add_theme_stylebox_override("focus", ring)
 	b.add_theme_stylebox_override("disabled", _style(Color(0.05, 0.05, 0.07, 0.45), 16, Color(1, 1, 1, 0.05), 1))
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
 	b.add_theme_color_override("font_pressed_color", Color(1, 0.92, 0.8))
@@ -471,6 +477,8 @@ func _button(parent: Node, txt: String, pos: Vector2, sz: Vector2, primary: bool
 	b.mouse_entered.connect(func(): _hover(b, true))
 	b.pressed.connect(func(): Forme.sfx(self, "click.wav", -4.0))
 	b.mouse_exited.connect(func(): _hover(b, false))
+	b.focus_entered.connect(func(): _hover(b, true))
+	b.focus_exited.connect(func(): _hover(b, false))
 	parent.add_child(b)
 	return b
 
@@ -527,13 +535,16 @@ func _build_ui() -> void:
 	ui.add_child(menu_root)
 	var bw := 340.0
 	var bx := 640.0 - bw * 0.5
-	var play := _button(menu_root, "GIOCA", Vector2(bx, 336), Vector2(bw, 70), true)
+	var play := _button(menu_root, "GIOCA", Vector2(bx, 318), Vector2(bw, 68), true)
 	play.pressed.connect(_show_levels)
-	var opt := _button(menu_root, "IMPOSTAZIONI", Vector2(bx, 424), Vector2(bw, 56), false)
+	play_btn = play
+	var obj := _button(menu_root, "OBIETTIVI", Vector2(bx, 400), Vector2(bw, 52), false)
+	obj.pressed.connect(func(): Obiettivi.apri())
+	var opt := _button(menu_root, "IMPOSTAZIONI", Vector2(bx, 462), Vector2(bw, 52), false)
 	opt.pressed.connect(func(): Impostazioni.open())
-	var cred := _button(menu_root, "CREDITI", Vector2(bx, 494), Vector2(bw, 56), false)
+	var cred := _button(menu_root, "CREDITI", Vector2(bx, 524), Vector2(bw, 52), false)
 	cred.pressed.connect(func(): _toast("Crediti: in arrivo nella prossima versione"))
-	var quit := _button(menu_root, "ESCI", Vector2(bx, 564), Vector2(bw, 56), false)
+	var quit := _button(menu_root, "ESCI", Vector2(bx, 586), Vector2(bw, 52), false)
 	quit.pressed.connect(func(): get_tree().quit())
 
 	# scelta livelli
@@ -591,10 +602,15 @@ func _build_ui() -> void:
 	shout2d.add_theme_constant_override("outline_size", 12)
 	var back := _button(levels_root, "INDIETRO", Vector2(640 - 90, top + ch + 8.0), Vector2(180, 40), false)
 	back.pressed.connect(_show_menu)
+	back_btn = back
+	back.focus_entered.connect(func(): _show_desc(-1))
+	# le frecce tonde si usano col mouse: con tastiera/controller si cambia pagina dalla scheda in fondo
+	arrow_next.focus_mode = Control.FOCUS_NONE
+	arrow_prev.focus_mode = Control.FOCUS_NONE
 
 	# testi in basso
 	_label(ui, "Demo · v0.4" + (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
-	toast = _label(ui, "", Vector2(0, 640), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+	toast = _label(ui, "", Vector2(0, 650), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	toast.add_theme_constant_override("outline_size", 6)
 
@@ -611,8 +627,12 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var locked := i >= unlocked or soon
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for st in ["normal", "hover", "pressed", "disabled"]:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var ring := _style(Color(0, 0, 0, 0), 22, Color(1.0, 0.85, 0.45), 4)
+	ring.draw_center = false
+	ring.set_expand_margin_all(6)
+	b.add_theme_stylebox_override("focus", ring)
 	var card: Control = CartaLivello.new()
 	card.num = i + 1
 	card.title = str(data[0])
@@ -623,6 +643,11 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	card.size = sz
 	b.add_child(card)
 	b.mouse_entered.connect(func(): _show_desc(i))
+	b.focus_entered.connect(func(): _show_desc(i))
+	var pg := i / PER_PAGE
+	while page_cards.size() <= pg:
+		page_cards.append([])
+	page_cards[pg].append(b)
 	b.mouse_exited.connect(func(): _show_desc(-1))
 	b.pressed.connect(func(): _start_level(i))
 
@@ -665,6 +690,9 @@ func _change_page(dir: int) -> void:
 		return
 	page_idx = np
 	_update_page_ui()
+	if get_viewport().gui_get_focus_owner() != null and page_idx < page_cards.size():
+		var cards: Array = page_cards[page_idx]
+		(cards[0 if dir > 0 else cards.size() - 1] as Button).grab_focus()
 	var pg: Control = level_pages[page_idx]
 	pg.modulate.a = 0.0
 	pg.position.x = 60.0 * float(dir)
@@ -684,12 +712,43 @@ func _update_page_ui() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not in_levels or busy or not (event is InputEventKey) or not event.pressed or event.echo:
+	if busy or Impostazioni.is_open or Obiettivi.is_open or not (event is InputEventKey) or not event.pressed:
 		return
-	if event.keycode == KEY_RIGHT or event.keycode == KEY_D:
+	var k: int = event.keycode
+	var focus := get_viewport().gui_get_focus_owner()
+	# primo tasto di navigazione (frecce, INVIO, A del controller): si accende il cursore sui pulsanti
+	if focus == null and k in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER]:
+		get_viewport().set_input_as_handled()
+		_focus_default()
+		return
+	if event.echo:
+		return
+	if in_levels and k == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		_show_menu()
+		return
+	if not in_levels:
+		return
+	if k == KEY_RIGHT or k == KEY_D:
 		_change_page(1)
-	elif event.keycode == KEY_LEFT or event.keycode == KEY_A:
+	elif k == KEY_LEFT or k == KEY_A:
 		_change_page(-1)
+
+
+# pulsante da evidenziare quando si comincia a usare tastiera o controller
+func _focus_default() -> void:
+	if not in_levels:
+		play_btn.grab_focus()
+		return
+	var cards: Array = page_cards[page_idx] if page_idx < page_cards.size() else []
+	for c in cards:
+		if not (c as Button).disabled:
+			(c as Button).grab_focus()
+			return
+	if not cards.is_empty():
+		(cards[0] as Button).grab_focus()
+	else:
+		back_btn.grab_focus()
 
 
 # lucchetto disegnato con due rettangoli (non dipende dai caratteri del font)
@@ -726,10 +785,13 @@ func _show_levels() -> void:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.25)
 	tw.tween_callback(func():
+		var had := get_viewport().gui_get_focus_owner() != null or Pad.in_uso
 		_set_scene(true)
 		menu_root.visible = false
 		levels_root.visible = true
-		levels_root.modulate.a = 1.0)
+		levels_root.modulate.a = 1.0
+		if had:
+			_focus_default())
 	tw.tween_property(fade, "color:a", 0.0, 0.4)
 	tw.tween_callback(func(): busy = false)
 
@@ -741,10 +803,13 @@ func _show_menu() -> void:
 	var tw := create_tween()
 	tw.tween_property(fade, "color:a", 1.0, 0.25)
 	tw.tween_callback(func():
+		var had := get_viewport().gui_get_focus_owner() != null or Pad.in_uso
 		_set_scene(false)
 		levels_root.visible = false
 		menu_root.visible = true
-		menu_root.modulate.a = 1.0)
+		menu_root.modulate.a = 1.0
+		if had:
+			_focus_default())
 	tw.tween_property(fade, "color:a", 0.0, 0.4)
 	tw.tween_callback(func(): busy = false)
 

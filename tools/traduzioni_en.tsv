@@ -1220,3 +1220,112 @@ La mamma urla: il selezionatore ti guarda!	Mom yells: the interviewer is looking
 La mamma urla: ti sentono tutti!	Mom yells: everyone can hear you!
 # --- varie
 BAR	BAR
+# --- impostazioni nuove (audio separato, grafica, controller)
+Volume generale	Master volume
+Musica	Music
+Effetti	Effects
+Voci	Voices
+AUDIO	AUDIO
+SCHERMO	DISPLAY
+GRAFICA	GRAPHICS
+CONTROLLER	CONTROLLER
+Modalità	Mode
+Risoluzione	Resolution
+Qualità grafica	Graphics quality
+V-Sync	V-Sync
+Limite FPS	FPS limit
+Mostra FPS	Show FPS
+Vibrazione	Vibration
+Finestra	Windowed
+Schermo intero	Fullscreen
+Senza bordi	Borderless
+Bassa	Low
+Media	Medium
+Alta	High
+Ultra	Ultra
+No	No
+Sì	Yes
+Nessuno	None
+La qualità completa si applica dal prossimo livello.	Full quality applies from the next level.
+# --- controller: legende dei livelli
+inclini il vassoio	tilt the tray
+rispondi alla mamma	answer mom
+(tieni) guardi il telefono	(hold) look at the phone
+cambi corsia	change lane
+salti	jump
+(tieni) ti asciughi	(hold) wipe your forehead
+rispondi a lei	answer her
+la mamma	mom
+corri	run
+scatto	sprint
+nasconditi	hide
+rispondi	answer
+stai in equilibrio	keep your balance
+trattieni le risate	hold back the laughs
+microfono	microphone
+rispondi al capo	answer the boss
+sterzi	steer
+freni	brake
+spintone	shove
+molla	drop
+smisti le anime	sort the souls
+pausa	pause
+Le risposte sono sul telefono...\n\nTieni premuto  A\nper abbassare lo sguardo	The answers are on the phone...\n\nHold  A\nto look down
+# --- obiettivi
+OBIETTIVI	ACHIEVEMENTS
+OBIETTIVO SBLOCCATO	ACHIEVEMENT UNLOCKED
+Obiettivo segreto: continua a giocare.	Secret achievement: keep playing.
+Pronto, mamma?	Hello, Mom?
+Rispondi bene alla prima domanda della mamma.	Give mom the right answer for the first time.
+Figlio modello	Model child
+Dai 50 risposte giuste alla mamma.	Give mom 50 right answers.
+Figlio d'oro	Golden child
+Dai 200 risposte giuste alla mamma.	Give mom 200 right answers.
+Ti richiamo dopo	I'll call you back
+Sbaglia 25 risposte. Lei se le ricorda tutte.	Get 25 answers wrong. She remembers every single one.
+Il panino è salvo	The sandwich is safe
+Completa IL CAMERIERE.	Complete THE WAITER.
+Galeotto fu lo smartphone	The phone ruined the date
+Completa L'APPUNTAMENTO.	Complete THE DATE.
+Latitante, ma ha mangiato	On the run, but well fed
+Completa LA FUGA.	Complete THE ESCAPE.
+Posto fisso	Job for life
+Completa IL COLLOQUIO.	Complete THE JOB INTERVIEW.
+Sopravvissuto alla ciabatta	Slipper survivor
+Batti LA MAMMA IN PERSONA.	Beat MOM IN PERSON.
+Mi sono coperto, mamma	Yes mom, I wore a jacket
+Completa IL FUNAMBOLO.	Complete THE TIGHTROPE WALKER.
+Non ho riso (quasi)	I didn't laugh (almost)
+Completa IL FUNERALE.	Complete THE FUNERAL.
+Sei in muto	You're on mute
+Completa LA CALL DI LAVORO.	Complete THE WORK CALL.
+Patentato	Licensed
+Completa L'ESAME DI GUIDA.	Complete THE DRIVING TEST.
+Testamento? Mio.	The will? Mine.
+Batti la zia Carmela nell'EREDITÀ.	Beat aunt Carmela in THE INHERITANCE.
+Lei chiama anche qui	She calls here too
+Completa L'ALDILÀ.	Complete THE AFTERLIFE.
+Rispondi alla mamma	Answer Your Mom
+Completa tutti gli 11 livelli.	Complete all 11 levels.
+Mamma, ti richiamo	Mom, I'll call you back
+Perdi un livello per la prima volta.	Lose a level for the first time.
+Testardo come tuo padre	Stubborn like your father
+Perdi lo stesso livello 5 volte.	Lose the same level 5 times.
+Senza un graffio	Not a scratch
+Vinci un livello senza sbagliare nessuna risposta.	Win a level without a single wrong answer.
+Ansia zero	Zero anxiety
+Vinci un livello con l'ansia della mamma sotto il 25%.	Win a level with mom's anxiety under 25%.
+Sul filo del rasoio	On a knife's edge
+Vinci un livello con l'ansia della mamma sopra l'85%.	Win a level with mom's anxiety over 85%.
+Tutte le strade portano a lei	All roads lead to her
+Trova i 3 finali della MAMMA IN PERSONA.	Find all 3 endings of MOM IN PERSON.
+Chiamata d'emergenza	Emergency call
+Trova il finale segreto del livello 5.	Find the secret ending of level 5.
+Vai a dormire!	Go to bed!
+Gioca tra mezzanotte e le 5 del mattino.	Play between midnight and 5 AM.
+La senti lo stesso	You can still hear her
+Abbassa il volume generale a zero.	Turn the master volume down to zero.
+Telecomando alla mano	Controller in hand
+Vinci un livello col controller.	Win a level with a controller.
+Bolletta telefonica	Phone bill
+Passa un'ora in chiamata con la mamma.	Spend an hour on the phone with mom.
