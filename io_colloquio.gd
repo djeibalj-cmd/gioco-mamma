@@ -10,6 +10,7 @@ extends Node3D
 #   io.shake_target = <posizione globale della mano di lei>   (finale: stretta di mano)
 
 const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 
@@ -30,8 +31,7 @@ var arm: Node3D               # figlio della camera
 var hand: Node3D
 var cloth: Node3D
 var flap: MeshInstance3D
-var fore: MeshInstance3D
-var upper: MeshInstance3D
+var limb       # braccio destro (anatomia.gd, Arto)
 var cuff: MeshInstance3D
 var shirt: StandardMaterial3D
 var jacket: StandardMaterial3D
@@ -49,28 +49,17 @@ func _ready() -> void:
 	skin = Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
 	var shoes := Forme.mat("scarpe_io", "", {"albedo_color": Color(0.03, 0.025, 0.02), "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.6})
 
-	# busto (giacca), camicia, cravatta, risvolti, gambe: come al ristorante, ma in grigio antracite
-	var prof := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.158, 0.12], [0.165, 0.27], [0.185, 0.38], [0.19, 0.42], [0.16, 0.465], [0.07, 0.48], [0.0, 0.482]])
-	Forme.mi(self, Forme.lathe("busto_io", prof, 32), jacket, Vector3(0, 0.58, 0.1), Vector3(-3, 0, 0), Vector3(1.0, 1.0, 0.62))
-	Forme.mi(self, Forme.box(0.11, 0.36, 0.01), shirt, Vector3(0, 0.86, 0.004), Vector3(-6, 0, 0))
-	Forme.mi(self, Forme.box(0.045, 0.32, 0.008), tie, Vector3(0, 0.88, -0.003), Vector3(-6, 0, 0))
-	for s in [-1.0, 1.0]:
-		var sd: float = s
-		Forme.mi(self, Forme.box(0.05, 0.3, 0.012), jacket, Vector3(sd * 0.075, 0.9, 0.0), Vector3(-6, 0, sd * -12.0))
-		var thigh := Forme.lathe("coscia_io", Forme.pts([[0.0, 0.0], [0.058, 0.0], [0.066, 0.03], [0.07, 0.15], [0.08, 0.32], [0.088, 0.44], [0.07, 0.5], [0.0, 0.51]]), 24)
-		var th := Forme.mi(self, thigh, trousers)
-		_place_between(th, Vector3(sd * 0.115, 0.6, -0.45), Vector3(sd * 0.1, 0.585, 0.06))
-		th.scale = Vector3(1.0, 1.0, 0.85)
-		Forme.mi(self, Forme.sphere(0.06, 16), trousers, Vector3(sd * 0.116, 0.598, -0.448))
-		_limb(Vector3(sd * 0.116, 0.598, -0.45), Vector3(sd * 0.12, 0.1, -0.47), 0.052, trousers)
-		Forme.mi(self, Forme.box(0.1, 0.07, 0.27), shoes, Vector3(sd * 0.12, 0.035, -0.53))
+	# il mio corpo (anatomia.gd): giacca e camicia che seguono il busto, cravatta, gambe sedute, scarpe
+	A.io_seduto(self, {"giacca": jacket, "camicia": shirt, "cravatta": tie, "pantaloni": trousers, "scarpe": shoes, "pelle": skin})
 	# mano sinistra appoggiata sul bordo della scrivania
 	var lw := Vector3(-0.17, 0.793, -0.33)
 	var lf := Vector3(0.32, -0.04, -1.0).normalized()
 	_hand_world(GD.MANO_RILASSATA, true, lw, lf, Vector3(0.0, -1.0, 0.0))
-	var r := _ik(SHOULDER_L, lw - lf * 0.012, UPPER, FORE, SHOULDER_L + Vector3(-0.4, -0.35, 0.1))
-	_limb(SHOULDER_L, r[0], 0.046, jacket)
-	_limb(r[0], r[1], 0.041, jacket)
+	var lpole := SHOULDER_L + Vector3(-0.4, -0.35, 0.1)
+	var r := _ik(SHOULDER_L, lw - lf * 0.012, UPPER, FORE, lpole)
+	var arm_l := A.braccio("uomo", "giacca", UPPER, FORE, skin, jacket)
+	add_child(arm_l)
+	arm_l.posa(SHOULDER_L, r[0], r[1], lpole)
 	var c := Forme.mi(self, Forme.cyl(0.035, 0.035, 0.024, 20), shirt)
 	_place_between(c, lw - lf * 0.03, lw - lf * 0.006)
 
@@ -97,10 +86,11 @@ func attach_arm(camera: Camera3D) -> void:
 	cloth.position = Ragazza.GRIP
 	Forme.mi(cloth, _crumpled(0.042, 5), linen, Vector3.ZERO, Vector3(10, 30, 0), Vector3(1.35, 1.1, 1.0), false)
 	flap = Forme.mi(cloth, _flap_mesh(), linen, Vector3(0.012, -0.02, -0.012), Vector3.ZERO, Vector3.ONE, false)
-	fore = Forme.mi(arm, _arm_mesh(FORE + 0.02, 0.043), jacket, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-	upper = Forme.mi(arm, _arm_mesh(UPPER, 0.048), jacket, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	limb = A.braccio("uomo", "giacca", UPPER, FORE, skin, jacket)
+	arm.add_child(limb)
+	limb.mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	cuff = Forme.mi(arm, Forme.cyl(0.036, 0.036, 0.028, 20), shirt, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
-	for n in [fore, upper, cuff, hm]:
+	for n in [cuff, hm]:
 		(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	update(0.0, 0.0)
 
@@ -148,8 +138,8 @@ func update(delta: float, w: float) -> void:
 	if shake_amt > 0.0:
 		elbow_dir = elbow_dir.lerp(Vector3(0.36, -0.5, -0.15), smoothstep(0.0, 1.0, shake_amt))   # stretta: il braccio arriva dal basso a destra
 	var elbow := wrist + (elbow_dir - wrist).normalized() * FORE
-	_place_between(fore, wrist - fwd * 0.01, elbow)
-	_place_between(upper, elbow, elbow + (SHOULDER_CAM - elbow).normalized() * UPPER)
+	var shoulder := elbow + (SHOULDER_CAM - elbow).normalized() * UPPER
+	limb.posa(shoulder, elbow, wrist, A.polo_gomito(shoulder, elbow, wrist, elbow + Vector3(0.3, -0.2, 0.2)))
 	_place_between(cuff, wrist - fwd * 0.035, wrist - fwd * 0.008)
 	arm.visible = k > 0.01 or shake_amt > 0.01
 
@@ -228,20 +218,6 @@ func _hand_world(data: Dictionary, mirror: bool, wrist: Vector3, fwd: Vector3, p
 	var hx := fwd.cross(palm).normalized()
 	h.transform = Transform3D(Basis(hx, fwd, palm).scaled(Vector3(1.12, 1.12, 1.12)), wrist)
 	return h
-
-
-func _arm_mesh(length: float, r: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = length + r * 2.0
-	m.radial_segments = 20
-	m.rings = 6
-	return m
-
-
-func _limb(a: Vector3, b: Vector3, r: float, mat: Material) -> void:
-	var mi := Forme.mi(self, _arm_mesh(a.distance_to(b), r), mat)
-	_place_between(mi, a, b)
 
 
 func _place_between(n: Node3D, a: Vector3, b: Vector3) -> void:

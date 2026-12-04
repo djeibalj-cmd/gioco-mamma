@@ -4,6 +4,7 @@ extends Node3D
 # Va aggiunto come figlio della Camera3D (coordinate della camera: -Z avanti, +Y su).
 
 const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
 
 const GOOGLY_EYES := true            # occhietti sul panino (false = panino serio)
 const TRAY_R := 0.216
@@ -58,7 +59,7 @@ func _ready() -> void:
 	_aim(nail_n, th2 + (th1 - th2).normalized() * 0.006 + Vector3(0, 0.0085, 0), th2 - th1, Vector3(0.0075, 0.003, 0.009))
 
 	# --- avambraccio (si allunga tra gomito fisso e polso che segue il vassoio)
-	forearm = Forme.mi(self, Forme.cyl(0.028, 0.038, 1.0, 28), skin)
+	forearm = Forme.mi(self, A.avambraccio(1.0, 0.037, 0.0265, 0.76), skin)      # avambraccio vero: ventre muscolare, polso piatto
 	sleeve = Forme.mi(self, Forme.cyl(0.05, 0.056, 1.0, 28), shirt)
 	cuff = Forme.mi(self, _torus(0.036, 0.062), shirt)
 	watch_band = Forme.mi(self, _torus(0.027, 0.034), leather)

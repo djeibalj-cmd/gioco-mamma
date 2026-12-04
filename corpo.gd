@@ -7,6 +7,7 @@ extends Node3D
 
 const Forme := preload("res://forme.gd")
 const Ragazza := preload("res://ragazza.gd")
+const A := preload("res://anatomia.gd")
 
 const THIGH := 0.44
 const SHIN := 0.43
@@ -22,7 +23,7 @@ var run_amt := 0.0
 var hip_y := 0.93
 var hips: Node3D
 var skirt: Node3D
-var legs: Array = []        # per lato: [coscia, ginocchio, stinco, piede]
+var legs: Array = []        # per lato: [gamba (anatomia.gd, Arto), piede]
 var feet_pos: Array[Vector3] = [Vector3(-0.095, 0, 0), Vector3(0.095, 0, 0)]
 var hand_slipper: Node3D    # mamma: la ciabatta in mano (visibile quando sta per tirarla)
 
@@ -57,8 +58,6 @@ func _ready() -> void:
 		ankle_m = Forme.mat("caviglia_mamma5", "", {"albedo_color": Color(0.86, 0.68, 0.6), "roughness": 0.5})
 		shoe_m = Forme.mat("ciabatta_pile", "pile", {"uv1_triplanar": true, "uv1_scale": Vector3(8, 8, 8)})
 		sole_m = Forme.mat("suola_ciabatta", "", {"albedo_color": Color(0.35, 0.22, 0.25), "roughness": 0.8})
-		var prof := Forme.pts([[0.0, 0.07], [0.145, 0.07], [0.163, 0.0], [0.17, -0.07], [0.158, -0.13], [0.12, -0.175], [0.0, -0.185]])
-		Forme.mi(hips, Forme.lathe("pantaloni_bacino_mamma", prof, 32), legs_m, Vector3(0, 0, 0.018), Vector3.ZERO, Vector3(1.0, 1.0, 0.7))
 		hand_slipper = slipper(null)
 		if zia:
 			# la zia: calze velate scure, scarpe nere col tacchetto e la borsetta (l'arma) al posto della ciabatta
@@ -73,25 +72,34 @@ func _ready() -> void:
 	else:
 		legs_m = Forme.mat("jeans_figlio", "jeans", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5)})
 		shoe_m = Forme.mat("scarpe_ginnastica", "", {"albedo_color": Color(0.92, 0.92, 0.9), "roughness": 0.5})
-		var prof := Forme.pts([[0.0, 0.1], [0.155, 0.1], [0.165, 0.0], [0.16, -0.1], [0.12, -0.16], [0.0, -0.17]])
-		Forme.mi(hips, Forme.lathe("jeans_bacino", prof, 28), legs_m, Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 1.0, 0.72))
-		Forme.mi(hips, Forme.cyl(0.158, 0.158, 0.03, 28), Forme.mat("cintura", "pelle", {"albedo_color": Color(0.25, 0.15, 0.1)}), Vector3(0, 0.07, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.73))
+	# bacino coi fianchi e i glutei, sotto l'orlo della maglia
+	var btype := "uomo" if not mamma else ("zia" if zia else "mamma")
+	Forme.mi(hips, A.bacino(btype, 0.0), legs_m, Vector3.ZERO, Vector3.ZERO, Vector3(0.93, 1.0, 0.94))
+	var skin := Forme.mat("caviglia_" + kind, "pelle_viso", {"albedo_color": Color(0.98, 0.86, 0.8), "roughness": 0.5})
+	var shoe_kind := "ginnastica"
+	var vest := "jeans"
+	var smats := {"suola": sole_m, "tomaia": shoe_m}
+	if mamma:
+		vest = "comodi"
+		shoe_kind = "ciabatta"
+		smats["piede"] = ankle_m
+		smats["pon"] = Forme.mat("pon_pon", "pile", {"albedo_color": Color(1.2, 1.1, 1.15)})
+		skin = ankle_m
+		if zia:
+			vest = "eleganti"
+			shoe_kind = "decollete"
+	else:
+		smats["lacci"] = Forme.mat("lacci", "", {"albedo_color": Color(0.15, 0.2, 0.5)})
+		smats["striscia"] = Forme.mat("striscia_scarpe", "", {"albedo_color": Color(0.12, 0.22, 0.62), "roughness": 0.4})
 	for side in 2:
-		var thigh := Forme.mi(self, _taper(0.088 if mamma else 0.074, 0.058 if mamma else 0.052, THIGH), legs_m)
-		var knee := Forme.mi(self, Forme.sphere(0.052, 14), legs_m)
-		var shin := Forme.mi(self, _taper(0.054 if mamma else 0.05, 0.038 if mamma else 0.036, SHIN), legs_m)
+		var sgn := -1.0 if side == 0 else 1.0
+		# gamba in un pezzo: coscia, ginocchio, polpaccio e caviglia lisci, con i pantaloni fino all'orlo
+		var leg := A.gamba(btype, vest, THIGH, SHIN, legs_m, skin)
+		add_child(leg)
 		var foot := Node3D.new()
 		add_child(foot)
-		if mamma:
-			Forme.mi(foot, Forme.box(0.095, 0.025, 0.25), sole_m, Vector3(0, -ANKLE + 0.0125, 0.05))
-			Forme.mi(foot, Forme.sphere(1.0, 16), shoe_m, Vector3(0, -ANKLE + 0.045, 0.09), Vector3.ZERO, Vector3(0.055, 0.035, 0.09))
-			Forme.mi(foot, Forme.sphere(1.0, 12), ankle_m, Vector3(0, -ANKLE + 0.05, -0.02), Vector3.ZERO, Vector3(0.04, 0.035, 0.07))
-		else:
-			Forme.mi(foot, Forme.box(0.105, 0.03, 0.28), sole_m, Vector3(0, -ANKLE + 0.015, 0.055))
-			Forme.mi(foot, Forme.sphere(1.0, 16), shoe_m, Vector3(0, -ANKLE + 0.055, 0.07), Vector3.ZERO, Vector3(0.052, 0.05, 0.135))
-			Forme.mi(foot, Forme.cyl(0.048, 0.05, 0.07, 14), shoe_m, Vector3(0, -ANKLE + 0.07, -0.02))
-			Forme.mi(foot, Forme.box(0.06, 0.012, 0.1), Forme.mat("lacci", "", {"albedo_color": Color(0.15, 0.2, 0.5)}), Vector3(0, -ANKLE + 0.1, 0.08), Vector3(-18, 0, 0))
-		legs.append([thigh, knee, shin, foot])
+		foot.add_child(A.scarpa(shoe_kind, sgn, ANKLE, smats))
+		legs.append([leg, foot])
 	_update(0.0)
 
 
@@ -124,7 +132,7 @@ func _update(delta: float) -> void:
 		skirt.rotation.x = -0.05 * run_amt + 0.04 * sin(phase * 2.0) * run_amt
 	for side in 2:
 		var sgn := -1.0 if side == 0 else 1.0
-		var hip := Vector3(sgn * 0.09, hy - 0.06, hips.position.z)
+		var hip := Vector3(sgn * 0.085, hy - 0.06, hips.position.z)
 		var ph := phase + (PI if side == 1 else 0.0)
 		var s := fmod(ph, TAU) / TAU
 		var fz := 0.0
@@ -151,10 +159,8 @@ func _update(delta: float) -> void:
 		var knee: Vector3 = r[0]
 		var ankle: Vector3 = r[1]
 		var parts: Array = legs[side]
-		_between(parts[0], hip, knee)
-		(parts[1] as Node3D).position = knee
-		_between(parts[2], knee, ankle)
-		var f := parts[3] as Node3D
+		parts[0].posa(hip, knee, ankle, pole)
+		var f := parts[1] as Node3D
 		f.position = ankle
 		f.rotation = Vector3(pitch + (-0.9 * sit), 0.0, 0.0)
 	# la ciabatta in mano segue la mano destra
@@ -190,18 +196,6 @@ static func make_slipper() -> Node3D:
 	return n
 
 
-# capsula affusolata (asse Y, centrata) lunga len tra i centri
-func _taper(r0: float, r1: float, length: float) -> ArrayMesh:
-	var pts: Array = []
-	for k in 7:
-		var a := PI * 0.5 * float(k) / 6.0
-		pts.append([r0 * sin(a), -length * 0.5 - r0 * cos(a)])
-	for k in 7:
-		var a := PI * 0.5 * float(k) / 6.0
-		pts.append([r1 * cos(a), length * 0.5 + r1 * sin(a)])
-	return Forme.lathe("gamba_%.3f_%.3f_%.3f" % [r0, r1, length], Forme.pts(pts), 18)
-
-
 func _ik(a: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -> Array:
 	var d := target - a
 	var dist := clampf(d.length(), 0.02, l1 + l2 - 0.002)
@@ -214,16 +208,6 @@ func _ik(a: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -> Ar
 		pp = dir.cross(Vector3.RIGHT)
 	pp = pp.normalized()
 	return [a + dir * x + pp * h, a + dir * dist]
-
-
-func _between(n: Node3D, a: Vector3, b: Vector3) -> void:
-	var y := (b - a).normalized()
-	var ref := Vector3.BACK
-	if absf(y.dot(ref)) > 0.95:
-		ref = Vector3.RIGHT
-	var x := y.cross(ref).normalized()
-	var z := x.cross(y).normalized()
-	n.transform = Transform3D(Basis(x, y, z), (a + b) * 0.5)
 
 
 # La borsetta della zia: pelle di coccodrillo (finta), manico, fermaglio d'oro. Pesa come un mattone.

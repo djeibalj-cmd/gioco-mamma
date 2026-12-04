@@ -6,6 +6,7 @@ extends Node3D
 # Coordinate locali: piedi a y = 0, il personaggio guarda verso +Z.
 
 const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
 
 const UPPER := 0.29
 const FORE := 0.27
@@ -40,19 +41,41 @@ func _ready() -> void:
 		legs = Forme.mat("pantaloni", "", {"albedo_color": Color(0.05, 0.05, 0.06), "roughness": 0.7, "rim_enabled": true, "rim": 0.5})
 
 	var sph := Forme.sphere(1.0, 20)
-	_add("pelvis", sph, legs if not mamma else top)
-	_add("abdomen", sph, top)
-	_add("chest", sph, top)
-	_add("neck", Forme.capsule(0.048, 0.17), skin)
-	_add("head", sph, skin)
+	# corpo anatomico (anatomia.gd): busto col collo, vestito che ne segue le forme, bacino coi glutei,
+	# braccia e gambe in un pezzo che si piegano su due ossa, scarpe vere
+	var bt := "zia" if mamma else "uomo"
+	var torso := Node3D.new()
+	add_child(torso)
+	parts["torso"] = torso
+	Forme.mi(torso, A.busto(bt), skin)
+	var cp: Array
+	if mamma:
+		cp = A.capo(bt, 0.008, -0.1, {"dietro": 0.528, "davanti": 0.49}, 1.0, 0.01)
+	else:
+		# camicia infilata nei pantaloni, con la cintura
+		cp = A.capo(bt, 0.006, 0.0, {"dietro": 0.545, "davanti": 0.528, "v": 0.47, "v_largo": 0.22}, 1.0, 0.0)
+		Forme.mi(torso, A.bacino(bt, 0.0), legs, Vector3.ZERO, Vector3.ZERO, Vector3(1.04, 1.0, 1.06))
+		var belt_ring := PackedVector3Array()
+		for i in 40:
+			belt_ring.append(A.punto_busto(A.corporatura(bt), 0.045, TAU * float(i) / 40.0, 0.012))
+		Forme.mi(torso, A.bordo(belt_ring, 0.011), Forme.mat("cintura", "pelle", {"albedo_color": Color(0.25, 0.15, 0.1)}), Vector3.ZERO, Vector3.ZERO, Vector3(1.0, 0.45, 1.0))
+	Forme.mi(torso, cp[0], top)
+	Forme.mi(torso, A.bordo(cp[1], 0.006), top)
+	Forme.mi(torso, A.bordo(cp[2], 0.007), top)
+	_add("head", A.testa_sagoma(), skin)
 	_add("hair", sph, hair)
+	var smats := {"suola": shoes, "tomaia": shoes, "piede": legs}
 	for s in ["l", "r"]:
-		_add("upper_" + s, Forme.capsule(0.047, UPPER + 0.094), top)
-		_add("fore_" + s, Forme.capsule(0.039, FORE + 0.078), top if not mamma else skin)
-		_add("hand_" + s, Forme.capsule(0.036, 0.15), skin)
-		_add("thigh_" + s, Forme.capsule(0.078, THIGH + 0.156), legs)
-		_add("shin_" + s, Forme.capsule(0.057, SHIN + 0.114), legs)
-		_add("foot_" + s, Forme.box(0.095, 0.07, 0.25), shoes)
+		var arm := A.braccio(bt, "corta" if mamma else "camicia", UPPER, FORE, skin, top)
+		add_child(arm)
+		parts["arm_" + s] = arm
+		_add("hand_" + s, Forme.capsule(0.028, 0.14), skin)
+		var leg := A.gamba(bt, "" if mamma else "eleganti", THIGH, SHIN, legs, skin)
+		add_child(leg)
+		parts["leg_" + s] = leg
+		var foot := A.scarpa("decollete" if mamma else "elegante", -1.0 if s == "l" else 1.0, 0.075, smats)
+		add_child(foot)
+		parts["foot_" + s] = foot
 	var phone := Forme.mat("telefono", "", {"albedo_color": Color(0.02, 0.02, 0.025), "metallic": 0.6, "roughness": 0.15})
 	_add("phone", Forme.box(0.012, 0.15, 0.074), phone)
 	if mamma:
@@ -132,33 +155,30 @@ func _arm(s: String, shoulder: Vector3, hand: Vector3, pole: Vector3) -> Vector3
 	var r := _ik(shoulder, hand, UPPER, FORE, pole)
 	var elbow: Vector3 = r[0]
 	var wrist: Vector3 = r[1]
-	_seg("upper_" + s, shoulder, elbow)
-	_seg("fore_" + s, elbow, wrist)
+	parts["arm_" + s].posa(shoulder, elbow, wrist, pole)
 	var dir := (wrist - elbow).normalized()
 	_seg("hand_" + s, wrist, wrist + dir * 0.09)
 	return wrist
 
 
 func _leg(s: String, hip: Vector3, ankle: Vector3, fwd: Vector3) -> void:
-	var r := _ik(hip, ankle, THIGH, SHIN, hip + fwd * 0.6 + Vector3(0, -0.3, 0))
+	var pole := hip + fwd * 0.6 + Vector3(0, -0.3, 0)
+	var r := _ik(hip, ankle, THIGH, SHIN, pole)
 	var knee: Vector3 = r[0]
 	var a: Vector3 = r[1]
-	_seg("thigh_" + s, hip, knee)
-	_seg("shin_" + s, knee, a)
-	_orient("foot_" + s, a + Vector3(0, -0.035, 0) + fwd * 0.06, Vector3.UP, fwd)
+	parts["leg_" + s].posa(hip, knee, a, pole)
+	_orient("foot_" + s, a, Vector3.UP, fwd)
 
 
 # Costruisce il tronco e restituisce [spalla_sx, spalla_dx, centro testa]
 func _body(hips: Vector3, b: Basis, head_b: Basis, big: float) -> Array:
-	_ellip("pelvis", hips, b, Vector3(0.17, 0.12, 0.11) * big)
-	_ellip("abdomen", hips + b * Vector3(0, 0.17, 0.0), b, Vector3(0.15 * big, 0.17, 0.105 * big))
-	_ellip("chest", hips + b * Vector3(0, 0.35, 0.0), b, Vector3(0.2 * big, 0.17, 0.12 * big))
-	var neck := hips + b * Vector3(0, 0.5, 0)
-	var head := neck + head_b * Vector3(0, 0.15, 0.01)
-	_seg("neck", hips + b * Vector3(0, 0.45, 0), neck + head_b * Vector3(0, 0.06, 0))
-	_ellip("head", head, head_b, Vector3(0.093, 0.118, 0.105))
+	(parts["torso"] as Node3D).transform = Transform3D(b, hips)
+	var neck := hips + b * Vector3(0, 0.52, -0.012)
+	var head := neck + head_b * Vector3(0, 0.165, 0.025)
+	_ellip("head", head, head_b, Vector3(0.088, 0.115, 0.102))
 	head_world = global_transform * head
-	return [hips + b * Vector3(-0.19, 0.45, 0), hips + b * Vector3(0.19, 0.45, 0), head]
+	var sx := 0.147 if big > 1.1 else 0.152
+	return [hips + b * Vector3(-sx, 0.455, -0.02), hips + b * Vector3(sx, 0.455, -0.02), head]
 
 
 # ------------------------------------------------------------ animazioni

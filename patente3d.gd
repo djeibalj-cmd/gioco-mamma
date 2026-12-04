@@ -10,6 +10,7 @@ const Auto3D := preload("res://auto3d.gd")
 const Arredo := preload("res://arredo3d.gd")
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
+const A := preload("res://anatomia.gd")
 
 const MOD_L := 30.0
 const MODULES := 7
@@ -312,7 +313,7 @@ func _build_car() -> void:
 		hand.transform = Transform3D(hb.scaled(Vector3.ONE * 1.12), gp - hb * (Ragazza.GRIP * 1.12))
 		wheel.add_child(hand)
 		hands.append(hand)
-		var fa := Forme.mi(dash_root, Forme.capsule(0.034, 0.36), sleeve)
+		var fa := Forme.mi(dash_root, A.avambraccio(0.36, 0.04, 0.033, 0.88, 0.6), sleeve)     # manica della felpa con le grinze
 		var cf := Forme.mi(dash_root, Forme.cyl(0.031, 0.033, 0.04, 20), rib)
 		arms.append([fa, cf, Vector3(float(side) * 0.3 - 0.36, 0.72, 0.3)])
 	for n in [wheel, dash_root]:
@@ -461,9 +462,11 @@ func _spawn() -> void:
 			var skin := Forme.mat("pelle_persona", "pelle_umana", {})
 			Forme.mi(guy, Forme.box(0.15, 0.05, 0.9), Forme.mat("nero_lucido", "", {}), Vector3(0, 0.1, 0))
 			Forme.mi(guy, Forme.cyl(0.02, 0.02, 1.0, 8), Forme.mat("cromo", "", {}), Vector3(0, 0.6, -0.4))
-			Forme.mi(guy, Forme.capsule(0.18, 0.9), hood, Vector3(0, 1.1, 0))
-			Forme.mi(guy, Forme.capsule(0.08, 0.8), Forme.mat("pantaloni", "", {}), Vector3(0, 0.5, 0))
-			Forme.mi(guy, Forme.sphere(0.11, 14), skin, Vector3(0, 1.7, 0))
+			# il ragazzo in piedi sulla pedana, mani sul manubrio (guarda verso -Z, dove va il monopattino)
+			var rider := A.passante(guy, {"felpa": hood, "pelle": skin, "pantaloni": Forme.mat("jeans_monopattino", "jeans", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5)}),
+				"capelli": Forme.mat("capelli_monopattino", "", {"albedo_color": Color(0.08, 0.05, 0.03), "roughness": 0.8}), "scarpe": Forme.mat("scarpe_monopattino", "", {"albedo_color": Color(0.95, 0.95, 0.95)})},
+				0.125, [Vector3(0.2, 1.08, 0.4), Vector3(-0.2, 1.08, 0.4)])
+			rider.rotation.y = PI
 			var l := Label3D.new()
 			Forme.put(l, {"text": "STO ANDANDO A 40\nIN CONTROMANO\nCON LE CUFFIE", "font_size": 26, "pixel_size": 0.003, "modulate": Color(1, 1, 0.6), "outline_size": 8, "billboard": BaseMaterial3D.BILLBOARD_ENABLED})
 			l.position = Vector3(0, 2.3, 0)

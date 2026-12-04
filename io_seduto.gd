@@ -11,6 +11,7 @@ extends Node3D
 # Coordinate: come il livello (occhi in (0, 1.22, 0), guardo verso -Z, la mia destra e' +X).
 
 const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
 const Ragazza := preload("res://ragazza.gd")
 const Sala := preload("res://sala3d.gd")
 const Telefono3D := preload("res://telefono3d.gd")
@@ -27,8 +28,7 @@ const EYE_DOWN := Vector3(0.0, 1.117, -0.075)       # dove sono gli occhi quando
 var t := 0.0
 var phone      # Telefono3D
 var hand_r: Node3D
-var upper_r: MeshInstance3D
-var fore_r: MeshInstance3D
+var arm_r: Node3D        # braccio destro (anatomia.gd)
 var cuff_r: MeshInstance3D
 var shirt: StandardMaterial3D
 var jacket: StandardMaterial3D
@@ -44,23 +44,8 @@ func _ready() -> void:
 	var napkin := Forme.mat("tovagliolo_io", "lino", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3), "cull_mode": BaseMaterial3D.CULL_DISABLED, "albedo_color": Color(0.55, 0.1, 0.13)})
 	var shoes := Forme.mat("scarpe_io", "", {"albedo_color": Color(0.03, 0.025, 0.02), "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.6})
 
-	# busto: giacca (tornio schiacciato), camicia e cravatta nell'apertura
-	var prof := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.158, 0.12], [0.165, 0.27], [0.185, 0.38], [0.19, 0.42], [0.16, 0.465], [0.07, 0.48], [0.0, 0.482]])
-	Forme.mi(self, Forme.lathe("busto_io", prof, 32), jacket, Vector3(0, 0.58, 0.1), Vector3(-3, 0, 0), Vector3(1.0, 1.0, 0.62))
-	Forme.mi(self, Forme.box(0.11, 0.36, 0.01), shirt, Vector3(0, 0.86, 0.004), Vector3(-6, 0, 0))
-	Forme.mi(self, Forme.box(0.045, 0.32, 0.008), tie, Vector3(0, 0.88, -0.003), Vector3(-6, 0, 0))
-	for s in [-1.0, 1.0]:
-		var sd: float = s
-		# risvolti della giacca
-		Forme.mi(self, Forme.box(0.05, 0.3, 0.012), jacket, Vector3(sd * 0.075, 0.9, 0.0), Vector3(-6, 0, sd * -12.0))
-		# cosce (piu' larghe verso l'anca), ginocchia, gambe e scarpe (sotto il tavolo)
-		var thigh := Forme.lathe("coscia_io", Forme.pts([[0.0, 0.0], [0.058, 0.0], [0.066, 0.03], [0.07, 0.15], [0.08, 0.32], [0.088, 0.44], [0.07, 0.5], [0.0, 0.51]]), 24)
-		var th := Forme.mi(self, thigh, trousers)
-		_place_between(th, Vector3(sd * 0.115, 0.6, -0.45), Vector3(sd * 0.1, 0.585, 0.06))
-		th.scale = Vector3(1.0, 1.0, 0.85)
-		Forme.mi(self, Forme.sphere(0.06, 16), trousers, Vector3(sd * 0.116, 0.598, -0.448))
-		_limb(Vector3(sd * 0.116, 0.598, -0.45), Vector3(sd * 0.12, 0.1, -0.47), 0.052, trousers)
-		Forme.mi(self, Forme.box(0.1, 0.07, 0.27), shoes, Vector3(sd * 0.12, 0.035, -0.53))
+	# il mio corpo (anatomia.gd): giacca e camicia che seguono il busto, cravatta, gambe sedute, scarpe
+	A.io_seduto(self, {"giacca": jacket, "camicia": shirt, "cravatta": tie, "pantaloni": trousers, "scarpe": shoes, "pelle": skin})
 	# tovagliolo appoggiato sulle cosce: stesso drappeggio della tovaglia, in piccolo
 	Forme.mi(self, Sala._cloth_mesh(0.15, 0.07, -1.0, 17), napkin, Vector3(0.0, 0.689, -0.25), Vector3(2.0, 6.0, 0.0))
 
@@ -69,16 +54,18 @@ func _ready() -> void:
 	var lf := Vector3(0.32, -0.04, -1.0).normalized()
 	var lp := Vector3(0.0, -1.0, 0.0)
 	_hand(GD.MANO_RILASSATA, true, lw, lf, lp)
-	var r := _ik(SHOULDER_L, lw - lf * 0.012, UPPER, FORE, SHOULDER_L + Vector3(-0.4, -0.35, 0.1))
-	_seg(_arm_mesh(UPPER, 0.046), SHOULDER_L, r[0])
-	_seg(_arm_mesh(FORE, 0.041), r[0], r[1])
+	var lpole := SHOULDER_L + Vector3(-0.4, -0.35, 0.1)
+	var r := _ik(SHOULDER_L, lw - lf * 0.012, UPPER, FORE, lpole)
+	var arm_l := A.braccio("uomo", "giacca", UPPER, FORE, skin, jacket)
+	add_child(arm_l)
+	arm_l.posa(SHOULDER_L, r[0], r[1], lpole)
 	var cuff := Forme.mi(self, Forme.cyl(0.035, 0.035, 0.024, 20), shirt)
 	_place_between(cuff, lw - lf * 0.03, lw - lf * 0.006)
 
 	# mano destra, braccio e telefono (si muovono)
 	hand_r = _hand(GD.MANO_RILASSATA, false, PHONE_REST, Vector3.FORWARD, Vector3.UP)
-	upper_r = Forme.mi(self, _arm_mesh(UPPER, 0.046), jacket)
-	fore_r = Forme.mi(self, _arm_mesh(FORE, 0.041), jacket)
+	arm_r = A.braccio("uomo", "giacca", UPPER, FORE, skin, jacket)
+	add_child(arm_r)
 	cuff_r = Forme.mi(self, Forme.cyl(0.035, 0.035, 0.024, 20), shirt)
 	phone = Telefono3D.new()
 	add_child(phone)
@@ -113,8 +100,7 @@ func update(delta: float, up: float, voice: bool, call_time: float) -> void:
 	hand_r.transform = Transform3D(hb.scaled(Vector3(1.05, 1.05, 1.05)), wrist)
 	var pole := SHOULDER_R + Vector3(0.38, -0.25, 0.3)
 	var r := _ik(SHOULDER_R, wrist - hf * 0.012, UPPER, FORE, pole)
-	_place_between(upper_r, SHOULDER_R, r[0])
-	_place_between(fore_r, r[0], r[1])
+	arm_r.posa(SHOULDER_R, r[0], r[1], pole)
 	_place_between(cuff_r, wrist - hf * 0.032, wrist - hf * 0.008)
 	phone.set_glow(0.035 * k)
 	# schermo: si aggiorna solo quando lo guardo
@@ -135,25 +121,6 @@ func _hand(data: Dictionary, mirror: bool, wrist: Vector3, fwd: Vector3, palm: V
 	var hx := fwd.cross(palm).normalized()
 	h.transform = Transform3D(Basis(hx, fwd, palm).scaled(Vector3(1.12, 1.12, 1.12)), wrist)
 	return h
-
-
-func _arm_mesh(length: float, r: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = length + r * 2.0
-	m.radial_segments = 20
-	m.rings = 6
-	return m
-
-
-func _seg(mesh: Mesh, a: Vector3, b: Vector3) -> void:
-	var mi := Forme.mi(self, mesh, jacket)
-	_place_between(mi, a, b)
-
-
-func _limb(a: Vector3, b: Vector3, r: float, mat: Material) -> void:
-	var mi := Forme.mi(self, _arm_mesh(a.distance_to(b), r), mat)
-	_place_between(mi, a, b)
 
 
 func _place_between(n: Node3D, a: Vector3, b: Vector3) -> void:

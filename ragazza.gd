@@ -12,6 +12,7 @@ extends Node3D
 
 const Forme := preload("res://forme.gd")
 const D := preload("res://giulia_dati.gd")
+const A := preload("res://anatomia.gd")
 
 const PELVIS := Vector3(0.0, 0.56, 0.0)
 const UPPER := 0.27
@@ -73,8 +74,9 @@ var md_v_smile := PackedVector3Array()
 var md_n_smile := PackedVector3Array()
 var mouth_last := Vector2(-1.0, -1.0)
 
-var deltoid_in := 0.0          # blazer: la spalla imbottita rientra verso il busto
-var arm_parts: Array = []        # per lato: [deltoide, braccio, gomito, avambraccio]
+var arm_parts: Array = []        # per lato: braccio intero (anatomia.gd, Arto: pelle su due ossa)
+var body_type := "donna"         # corporatura del busto (anatomia.gd): donna, uomo, mamma, zia
+var shoulder_x := D.SPALLA.x     # le spalle dell'uomo sono un po' piu' larghe
 var hands: Array[Node3D] = []    # 0 = destra (x negativa), 1 = sinistra
 var hand_meshes: Array = []      # per lato: {"PIATTA": mi, "RILASSATA": mi, "PRESA": mi}
 var hand_pos: Array[Vector3] = [R_REST, L_REST]
@@ -273,12 +275,10 @@ func _build_arms(skin: Material) -> void:
 		var d: Dictionary = data[pose]
 		meshes[pose] = [_mesh(d, false), _mesh(d, true)]
 	for side in 2:
-		var parts: Array = []
-		parts.append(_mi(self, Forme.sphere(0.036, 16), skin))                     # spalla (deltoide)
-		parts.append(_mi(self, _capsule(0.031, 0.027, UPPER), skin))                # braccio
-		parts.append(_mi(self, Forme.sphere(0.027, 14), skin))                     # gomito
-		parts.append(_mi(self, _capsule(0.026, 0.02, FORE), skin))                  # avambraccio
-		arm_parts.append(parts)
+		# braccio in un pezzo: spalla, bicipite, gomito, avambraccio e polso lisci, piegati da due ossa
+		var arm := A.braccio("donna", "", UPPER, FORE, skin, skin)
+		add_child(arm)
+		arm_parts.append(arm)
 		var h := Node3D.new()
 		add_child(h)
 		hands.append(h)
@@ -288,18 +288,6 @@ func _build_arms(skin: Material) -> void:
 			mi.visible = pose == "PIATTA"
 			hm[pose] = mi
 		hand_meshes.append(hm)
-
-
-# capsula che si assottiglia (tornio), alta len tra i centri delle due estremita', asse Y
-func _capsule(r0: float, r1: float, length: float) -> ArrayMesh:
-	var pts: Array = []
-	for k in 7:
-		var a := PI * 0.5 * float(k) / 6.0
-		pts.append([r0 * sin(a), -length * 0.5 - r0 * cos(a)])
-	for k in 7:
-		var a := PI * 0.5 * float(k) / 6.0
-		pts.append([r1 * cos(a), length * 0.5 + r1 * sin(a)])
-	return Forme.lathe("braccio_%.3f_%.3f_%.3f" % [r0, r1, length], Forme.pts(pts), 20)
 
 
 func _build_props() -> void:
@@ -805,17 +793,13 @@ func _arm(side: int, target: Array, delta: float) -> void:
 	var q := Basis(x, fwd, palm).orthonormalized().get_rotation_quaternion()
 	hand_rot[side] = hand_rot[side].slerp(q, k)
 	var sgn := -1.0 if side == 0 else 1.0
-	var sh := torso.transform * Vector3(D.SPALLA.x * sgn, D.SPALLA.y, D.SPALLA.z)
+	var sh := torso.transform * Vector3(shoulder_x * sgn, D.SPALLA.y, D.SPALLA.z)
 	var wrist: Vector3 = hand_pos[side]
 	var pole := sh + Vector3(sgn * 0.5, -0.4, -0.35)
 	var r := _ik(sh, wrist, UPPER, FORE, pole)
 	var elbow: Vector3 = r[0]
 	var w: Vector3 = r[1]
-	var parts: Array = arm_parts[side]
-	(parts[0] as Node3D).position = sh + Vector3(sgn * (0.004 - deltoid_in), 0.006 - deltoid_in * 0.6, 0.0)
-	_between(parts[1], sh, elbow)
-	(parts[2] as Node3D).position = elbow
-	_between(parts[3], elbow, w)
+	arm_parts[side].posa(sh, elbow, w, pole)
 	hands[side].transform = Transform3D(Basis(hand_rot[side]), w)
 	var pose: String = target[3]
 	var hm: Dictionary = hand_meshes[side]
@@ -934,38 +918,53 @@ func _apply_variant(skin: Material) -> void:
 	dress_mi.visible = false
 	necklace_mi.visible = false
 	hair_mi.visible = false
-	# busto: maglia a girocollo modellata sulle misure del busto
+	# busto anatomico (anatomia.gd): pelle di busto e collo con le forme vere (petto o seno, vita,
+	# fianchi, scapole, trapezi che scendono alle spalle) e sopra il capo che segue quelle forme
 	var bb := bust_mi.mesh.get_aabb()
 	var r := bb.size.x * 0.5 * 1.05
 	var yb := bb.position.y
 	var yt := D.COLLO.y - 0.005
-	var h := yt - yb
-	var prof := Forme.pts([[0.0, yb], [r * 0.9, yb], [r * 0.93, yb + h * 0.35], [r * 1.0, yb + h * 0.72], [r * 0.93, yb + h * 0.88], [r * 0.55, yb + h * 0.97], [r * 0.3, yt], [0.0, yt]])
-	var depth := (bb.size.z / bb.size.x) * 1.08
+	body_type = {"figlio": "uomo", "mamma": "mamma", "zia": "zia"}.get(variant, "donna")
+	shoulder_x = {"uomo": 0.152, "mamma": 0.145, "zia": 0.147}.get(body_type, D.SPALLA.x)
+	bust_mi.mesh = A.busto(body_type)
+	var infl := 0.007
+	var scollo := {"dietro": 0.528, "davanti": 0.5}
+	match variant:
+		"figlio":
+			scollo = {"dietro": 0.535, "davanti": 0.52}
+			if look.has("cravatta"):
+				scollo = {"dietro": 0.54, "davanti": 0.525, "v": 0.35, "v_largo": 0.42}     # giacca aperta sulla camicia
+				infl = 0.011
+		"mamma":
+			scollo = {"dietro": 0.525, "davanti": 0.492}
+			if standing:
+				scollo = {"dietro": 0.525, "davanti": 0.5, "v": 0.385, "v_largo": 0.42}   # scollo a V sul decollete'
+		"zia":
+			scollo = {"dietro": 0.528, "davanti": 0.49}
+		"selezionatrice":
+			scollo = {"dietro": 0.535, "davanti": 0.505, "v": 0.445, "v_largo": 0.26}  # camicetta col colletto aperto
+			infl = 0.005
+	var y0 := -0.05
 	if standing:
-		# in piedi (livello 5) si vede tutto il busto: vita stretta, petto, spalle che scendono
-		var k := r / 0.173
-		prof = Forme.pts([[0.0, yb], [0.15 * k, yb], [0.15 * k, yb + 0.07], [0.136 * k, yb + 0.17], [0.143 * k, yb + 0.26], [0.162 * k, yb + 0.35],
-			[0.168 * k, yb + 0.42], [0.166 * k, yb + 0.47], [0.142 * k, yb + 0.505], [0.08 * k, yt - 0.004], [0.0, yt]])
-		depth = (bb.size.z / bb.size.x) * 1.05
-		if variant != "mamma" and variant != "zia":
-			# il busto di Giulia sotto la maglia sporgerebbe: al suo posto solo il collo
-			bust_mi.visible = false
-			Forme.mi(torso, Forme.cyl(0.046, 0.05, 0.13, 20), my_skin, Vector3(0.0, yt + 0.03, D.COLLO.z), Vector3.ZERO, Vector3(1.0, 1.0, 0.9))
-	var top: MeshInstance3D
-	if standing and (variant == "mamma" or variant == "zia"):
-		# la mamma in piedi: il maglioncino segue la forma vera del busto (seno, vita, fianchi),
-		# appena staccato dalla pelle, con lo scollo a V che lascia vedere il decollete'
-		bust_mi.mesh = _bosom(bust_mi.mesh, 0.034)
-		top = _mi(torso, _shell(bust_mi.mesh, yt - 0.012, 0.0075, 0.13, 0.55), knit)
-		var rib := _shell(bust_mi.mesh, yb + 0.045, 0.011, 0.0, 0.0)
-		_mi(torso, rib, knit)
-	else:
-		top = Forme.mi(torso, Forme.lathe("maglia_busto_" + variant + ("_piedi" if standing else ""), prof, 40), knit, Vector3(bb.get_center().x, 0.0, bb.get_center().z), Vector3.ZERO, Vector3(1.0, 1.0, depth))
+		y0 = -0.1 if body_type == "uomo" else -0.075
+	var cp: Array = A.capo(body_type, infl, y0, scollo, 1.0, 0.026 if standing else 0.0)
+	var top := _mi(torso, cp[0], knit)
 	top.name = "Maglia"
-	for side in arm_parts:
-		for part in side:
-			(part as MeshInstance3D).material_override = knit if blazer == null else blazer
+	# bordo dello scollo: costine arrotolate (girocollo del ragazzo piu' spesso), revers per la giacca
+	var rim := 0.0105 if variant == "figlio" and not look.has("cravatta") else 0.0065
+	_mi(torso, A.bordo(cp[1], rim), knit)
+	if standing:
+		_mi(torso, A.bordo(cp[2], 0.009), knit)       # orlo a costine
+	yt = float(scollo["davanti"])
+	# braccia: maniche del capo fino al polsino, mani e polsi scoperti
+	var sleeve := "maglia"
+	if variant == "selezionatrice" or (variant == "figlio" and look.has("cravatta")):
+		sleeve = "giacca"
+	for side in 2:
+		(arm_parts[side] as Node).queue_free()
+		var arm := A.braccio(body_type, sleeve, UPPER, FORE, my_skin, knit if blazer == null else blazer)
+		add_child(arm)
+		arm_parts[side] = arm
 	if variant == "selezionatrice":
 		_dress_interviewer(top, blazer, hair, r, yb, yt, bb)
 		return
@@ -1007,21 +1006,22 @@ func _apply_variant(skin: Material) -> void:
 			# giacca con camicia bianca e cravatta
 			var shirt := Forme.mat("camicia_colletto", "camicia", {"albedo_color": Color(0.95, 0.95, 0.93)})
 			var tie := Forme.mat("cravatta_" + (look["cravatta"] as Color).to_html(false), "raso", {"albedo_color": look["cravatta"], "uv1_scale": Vector3(4, 4, 4)})
-			var fz := bb.get_center().z + r * depth * 0.93
+			var body := A.corporatura("uomo")
+			var sh_cp: Array = A.capo("uomo", 0.004, -0.05, {"dietro": 0.548, "davanti": 0.535})
+			_mi(torso, sh_cp[0], shirt)
+			_mi(torso, A.bordo(sh_cp[1], 0.006), shirt)
 			var collar := TorusMesh.new()
-			collar.inner_radius = 0.045
-			collar.outer_radius = 0.062
-			Forme.mi(torso, collar, shirt, Vector3(0, yt - 0.01, -0.01), Vector3(-14, 0, 0), Vector3(1.05, 0.9, 1.0))
-			Forme.mi(torso, Forme.rbox(0.07, 0.2, 0.012, 0.005), shirt, Vector3(0, yt - 0.11, fz - 0.012), Vector3(-10, 0, 0))
-			Forme.mi(torso, Forme.rbox(0.032, 0.035, 0.016, 0.006), tie, Vector3(0, yt - 0.035, fz - 0.002), Vector3(-10, 0, 0))
-			Forme.mi(torso, Forme.rbox(0.044, 0.19, 0.008, 0.004), tie, Vector3(0, yt - 0.14, fz + 0.003), Vector3(-10, 0, 0))
-			for sx in [-1.0, 1.0]:
-				Forme.mi(torso, Forme.rbox(0.05, 0.26, 0.012, 0.005), knit, Vector3(sx * 0.05, yt - 0.13, fz + 0.006), Vector3(-10, 0, sx * -14.0))
-		else:
-			var hood := TorusMesh.new()
-			hood.inner_radius = 0.055
-			hood.outer_radius = 0.1
-			Forme.mi(torso, hood, knit, Vector3(0, yt - 0.01, -0.03), Vector3(-12, 0, 0), Vector3(1.15, 0.8, 1.0))
+			collar.inner_radius = 0.047
+			collar.outer_radius = 0.06
+			Forme.mi(torso, collar, shirt, Vector3(0, 0.538, -0.012), Vector3(-14, 0, 0), Vector3(1.08, 0.7, 1.02))
+			var fz := A.punto_busto(body, 0.5, PI * 0.5, 0.004).z
+			Forme.mi(torso, Forme.rbox(0.032, 0.033, 0.016, 0.006), tie, Vector3(0, 0.512, fz + 0.004), Vector3(-14, 0, 0))
+			for k in 6:
+				# la cravatta scende appoggiata sulla camicia, seguendo il petto
+				var y := 0.49 - float(k) * 0.03
+				var zz := A.punto_busto(body, y, PI * 0.5, 0.004).z + 0.004
+				var wd := 0.036 + float(k) * 0.002
+				Forme.mi(torso, Forme.rbox(wd, 0.034, 0.007, 0.003), tie, Vector3(0, y, zz), Vector3(-8.0 + float(k) * 3.0, 0, 0))
 		# gocce di sudore sulla fronte
 		var drop := Forme.mat("sudore", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.9, 0.95, 1.0, 0.35), "roughness": 0.02, "metallic_specular": 1.0})
 		for i in (0 if standing or not look.get("sudore", true) else 4):
@@ -1044,9 +1044,7 @@ func _apply_variant(skin: Material) -> void:
 			var ex: float = sx * hb.size.x * 0.5
 			Forme.mi(head, Forme.sphere(0.012, 10), gold, hc + Vector3(ex, -hb.size.y * 0.12, -hb.size.z * 0.02))
 		var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
-		for i in 17:
-			var a := PI * (0.12 + 0.76 * float(i) / 16.0)
-			Forme.mi(torso, Forme.sphere(0.0095, 8), pearl, Vector3(cos(a) * r * 0.55, yt - 0.035 - sin(a) * 0.06, bb.get_center().z + sin(a) * r * 0.55 * (bb.size.z / bb.size.x) * 1.15 + 0.012), Vector3.ZERO, Vector3.ONE, false)
+		_pearls(17, 0.0095, 0.07, infl, pearl)
 	elif standing:
 		# in piedi (livello 5): capelli lunghi sciolti, castani, con la riga di lato
 		hair_mi.visible = true
@@ -1072,9 +1070,18 @@ func _apply_variant(skin: Material) -> void:
 		_mom_glasses(head, hb)
 		# collana di perle sopra il golfino
 		var pearl := Forme.mat("perle", "", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
-		for i in 15:
-			var a := PI * (0.15 + 0.7 * float(i) / 14.0)
-			Forme.mi(torso, Forme.sphere(0.008, 8), pearl, Vector3(cos(a) * r * 0.5, yt - 0.03 - sin(a) * 0.05, bb.get_center().z + sin(a) * r * 0.5 * (bb.size.z / bb.size.x) * 1.1 + 0.01), Vector3.ZERO, Vector3.ONE, false)
+		_pearls(15, 0.008, 0.055, infl, pearl)
+
+
+# filo di perle appoggiato sul golfino: scende a "U" sul petto seguendo la forma del busto
+func _pearls(n: int, size: float, drop: float, infl: float, pearl: Material) -> void:
+	var body := A.corporatura(body_type)
+	for i in n:
+		var t := float(i) / float(n - 1)
+		var a := PI * 0.5 + (t - 0.5) * 2.3
+		var y := 0.505 - 0.012 - drop * sin(PI * t) - 0.01 * (1.0 - sin(PI * t))
+		var p := A.punto_busto(body, y, a, infl + size * 0.9, 1.0)
+		Forme.mi(torso, Forme.sphere(size, 8), pearl, p, Vector3.ZERO, Vector3.ONE, false)
 
 
 # occhiali rossi della mamma (montatura tonda, stanghette, ponte)
@@ -1100,73 +1107,6 @@ func _mom_glasses(head: Node3D, hb: AABB, fcol: Color = Color(0.6, 0.05, 0.08)) 
 	Forme.mi(head, Forme.cyl(0.0025, 0.0025, absf(e0.x - e1.x) - 0.04, 8), frame, (e0 + e1) * 0.5 + Vector3(0, 0.006, 0.021), Vector3(0, 0, 90), Vector3.ONE, false)
 
 
-# Busto piu' formoso: due rigonfiamenti morbidi sul petto (centrati sul punto piu' avanzato del seno
-# della mesh, a specchio), che spingono in avanti e un po' in fuori; la valle in mezzo resta.
-static func _bosom(src: Mesh, amt: float) -> ArrayMesh:
-	var arr := src.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var tip := Vector3(0.06, 0.38, -10.0)
-	for p in v:
-		if p.y > 0.3 and p.y < 0.48 and absf(p.x) > 0.035 and p.z > tip.z:
-			tip = Vector3(absf(p.x), p.y, p.z)
-	var nv := PackedVector3Array()
-	nv.resize(v.size())
-	for i in v.size():
-		var p := v[i]
-		var w := 0.0
-		if n[i].z > -0.2:
-			var d := Vector2(absf(p.x) - tip.x, (p.y - tip.y) * 0.9)
-			w = exp(-d.length_squared() / (2.0 * 0.052 * 0.052)) * clampf(n[i].z + 0.4, 0.0, 1.0)
-		var dir := Vector3(signf(p.x) * 0.25, -0.15, 1.0).normalized()
-		nv[i] = p + dir * amt * w
-	arr[Mesh.ARRAY_VERTEX] = nv
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	if src.get_surface_count() > 0 and src.surface_get_material(0) != null:
-		mesh.surface_set_material(0, src.surface_get_material(0))
-	return mesh
-
-
-# Guscio di stoffa ricavato da una mesh (il busto): tiene i triangoli sotto y_max, li gonfia lungo
-# la normale di "inflate" e toglie lo scollo a V davanti (profondo v_depth, largo v_width per metro).
-static func _shell(src: Mesh, y_max: float, inflate: float, v_depth: float, v_width: float) -> ArrayMesh:
-	var arr := src.surface_get_arrays(0)
-	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var zc := 0.0
-	for p in v:
-		zc += p.z
-	zc /= float(maxi(1, v.size()))
-	var out := PackedInt32Array()
-	for k in idx.size() / 3:
-		var a := v[idx[k * 3]]
-		var b := v[idx[k * 3 + 1]]
-		var c := v[idx[k * 3 + 2]]
-		if a.y > y_max or b.y > y_max or c.y > y_max:
-			continue
-		var m := (a + b + c) / 3.0
-		if v_depth > 0.0 and m.z > zc and m.y > y_max - v_depth and absf(m.x) < (m.y - (y_max - v_depth)) * v_width + 0.004:
-			continue
-		out.append(idx[k * 3])
-		out.append(idx[k * 3 + 1])
-		out.append(idx[k * 3 + 2])
-	var nv := PackedVector3Array()
-	nv.resize(v.size())
-	for i in v.size():
-		nv[i] = v[i] + n[i] * inflate
-	var na := []
-	na.resize(Mesh.ARRAY_MAX)
-	na[Mesh.ARRAY_VERTEX] = nv
-	na[Mesh.ARRAY_NORMAL] = n
-	na[Mesh.ARRAY_TEX_UV] = arr[Mesh.ARRAY_TEX_UV]
-	na[Mesh.ARRAY_INDEX] = out
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, na)
-	return mesh
-
-
 func _all_meshes(n: Node) -> Array:
 	var out: Array = []
 	for ch in n.get_children():
@@ -1185,22 +1125,15 @@ func _dress_interviewer(top: MeshInstance3D, blazer: StandardMaterial3D, hair: M
 	phone.visible = true
 	menu_rest = Vector3(0.12, TABLE_Y + 0.003, 0.64)
 	laptop_local = Vector3(0.5, TABLE_Y, 0.36)
-	var h := yt - yb
-	var sz := (bb.size.z / bb.size.x) * 1.08
-	var prof := [[r * 0.93, yb], [r * 0.96, yb + h * 0.35], [r * 1.03, yb + h * 0.72], [r * 0.96, yb + h * 0.88], [r * 0.6, yb + h * 0.97], [r * 0.36, yt + 0.004]]
-	var jacket := _v_lathe(prof, 1.04, yb + h * 0.6, 0.55, 0.0, 0.0)
-	# spalle imbottite del blazer: la sfera della spalla diventa una spallina larga che unisce busto e manica
-	deltoid_in = 0.014
-	for side_parts in arm_parts:
-		(side_parts[0] as Node3D).scale = Vector3(1.5, 1.0, 1.3)
-	var pos := Vector3(bb.get_center().x, 0.0, bb.get_center().z)
-	Forme.mi(torso, jacket, blazer, pos, Vector3.ZERO, Vector3(1.0, 1.0, sz)).name = "Blazer"
-	# revers: una fascia appena sollevata lungo i bordi della V, larga a meta' petto
-	var lapel := _v_lathe(prof, 1.08, yb + h * 0.6, 0.55, 0.3, 1.0)
-	Forme.mi(torso, lapel, blazer, pos, Vector3.ZERO, Vector3(1.0, 1.0, sz)).name = "Revers"
+	# blazer sopra la camicetta: stesso busto, piu' gonfio, scollo a V profondo; il bordo arrotolato fa i revers
+	var body := A.corporatura("donna")
+	var jk: Array = A.capo("donna", 0.0145, -0.05, {"dietro": 0.54, "davanti": 0.525, "v": 0.3, "v_largo": 0.5}, 1.0)
+	Forme.mi(torso, jk[0], blazer).name = "Blazer"
+	Forme.mi(torso, A.bordo(jk[1], 0.0075, 0.002), blazer).name = "Revers"
 	# bottone del blazer alla base della V
 	var btn := Forme.mat("bottone_sel", "", {"albedo_color": Color(0.05, 0.05, 0.07), "roughness": 0.2, "clearcoat_enabled": true, "clearcoat": 0.8})
-	Forme.mi(torso, Forme.cyl(0.009, 0.009, 0.004, 16), btn, pos + Vector3(0, yb + h * 0.55, r * 0.99 * sz + 0.004), Vector3(90, 0, 0), Vector3.ONE, false)
+	var bp := A.punto_busto(body, 0.27, PI * 0.5, 0.0145, 1.0)
+	Forme.mi(torso, Forme.cyl(0.009, 0.009, 0.004, 16), btn, bp + Vector3(0, 0, 0.002), Vector3(90, 0, 0), Vector3.ONE, false)
 	# capelli castani tirati indietro, riga di lato, chignon basso
 	var hb := head_mi.mesh.get_aabb()
 	var hc := hb.get_center()
@@ -1262,69 +1195,3 @@ func _dress_interviewer(top: MeshInstance3D, blazer: StandardMaterial3D, hair: M
 	Forme.mi(pen, Forme.cyl(0.0045, 0.0045, 0.12, 12), pen_m, Vector3(0, 0.078, 0), Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(pen, Forme.box(0.002, 0.04, 0.004), gold, Vector3(0, 0.115, 0.005), Vector3.ZERO, Vector3.ONE, false)
 
-
-# Tornio con lo scollo a V davanti (+Z): sotto y_v e' chiuso, sopra si apre fino a open_top radianti.
-# lapel > 0: invece del capo intero costruisce solo la fascia dei revers, larga "lapel" radianti a meta' altezza.
-static func _v_lathe(prof: Array, scale_r: float, y_v: float, open_top: float, lapel: float, _unused: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rows := 30
-	var cols := 48
-	var y0: float = prof[0][1]
-	var y1: float = prof[prof.size() - 1][1]
-	var ring_n := 0
-	for i in rows + 1:
-		var y := lerpf(y0, y1, float(i) / float(rows))
-		# raggio dal profilo (interpolazione lineare)
-		var rr: float = prof[0][0]
-		for k in prof.size() - 1:
-			var ya: float = prof[k][1]
-			var yb: float = prof[k + 1][1]
-			if y >= ya and y <= yb:
-				rr = lerpf(float(prof[k][0]), float(prof[k + 1][0]), (y - ya) / maxf(yb - ya, 0.0001))
-		rr *= scale_r
-		var u := clampf((y - y_v) / (y1 - y_v), 0.0, 1.0)
-		var a0 := open_top * u
-		var a_from := a0
-		var a_to := TAU - a0
-		if lapel > 0.0:
-			var wdt := lapel * sin(PI * clampf(u * 1.05, 0.0, 1.0)) * (1.0 if u > 0.0 else 0.0) + 0.001
-			# due fasce (sinistra e destra): la costruisco come un solo anello che va da a0 a a0+w,
-			# e l'altra simmetrica; qui uso cols/2 colonne per lato
-			for side in 2:
-				for j in cols / 2 + 1:
-					var f := float(j) / float(cols / 2)
-					var a := a0 + wdt * f
-					if side == 1:
-						a = TAU - a
-					st.set_uv(Vector2(f, float(i) / float(rows)))
-					st.add_vertex(Vector3(sin(a) * rr, y, cos(a) * rr))
-			ring_n = (cols / 2 + 1) * 2
-			continue
-		for j in cols + 1:
-			var a := lerpf(a_from, a_to, float(j) / float(cols))
-			st.set_uv(Vector2(float(j) / float(cols), float(i) / float(rows)))
-			st.add_vertex(Vector3(sin(a) * rr, y, cos(a) * rr))
-		ring_n = cols + 1
-	if lapel > 0.0:
-		var half := cols / 2 + 1
-		for i in rows:
-			for side in 2:
-				for j in cols / 2:
-					var a := i * ring_n + side * half + j
-					var b := a + ring_n
-					if side == 0:
-						st.add_index(a); st.add_index(b); st.add_index(a + 1)
-						st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
-					else:
-						st.add_index(a); st.add_index(a + 1); st.add_index(b)
-						st.add_index(a + 1); st.add_index(b + 1); st.add_index(b)
-	else:
-		for i in rows:
-			for j in cols:
-				var a := i * ring_n + j
-				var b := a + ring_n
-				st.add_index(a); st.add_index(b); st.add_index(a + 1)
-				st.add_index(a + 1); st.add_index(b); st.add_index(b + 1)
-	st.generate_normals()
-	return st.commit()

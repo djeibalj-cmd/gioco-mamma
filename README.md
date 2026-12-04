@@ -161,6 +161,7 @@ Per rigenerare solo l'audio del livello 2: `python3 tools/genera_audio.py livell
 - `locale3d.gd`: il ristorante (muri, tavoli, sedie, lampade, finestre)
 - `hud3d.gd`: interfaccia (chiamata stile smartphone, ansia, tempo, effetti)
 - `forme.gd`: materiali PBR e forme 3D generate col codice
+- `anatomia.gd`: corpi anatomici lisci per tutti i personaggi: busto e collo (uomo, donna, mamma, zia: petto o seno, vita, fianchi, scapole, trapezi), vestiti che seguono il corpo (maglie, camicette, giacche con lo scollo), bacino coi glutei, braccia e gambe in un pezzo su due ossa (gomiti e ginocchia si piegano senza giunture a palla), scarpe vere (da ginnastica, eleganti, decollete, ciabatte)
 - `assets/tex/`: texture (legno, intonaco, mattoni, pelle, tovaglia, pane...). Si rigenerano con `python3 tools/genera_texture.py`
 - `appuntamento3d.gd`: il livello 2 (camera seduta, sguardo sul telefono, Giulia attenta/distratta, telefonata, finali)
 - `io_seduto.gd`: il mio corpo seduto al tavolo e le mani (livello 2)

@@ -6,6 +6,7 @@ extends Node3D
 #   mani.update(delta, fase_del_passo, quanto_corro_0_1, mamma_parla, secondi_di_chiamata)
 
 const Forme := preload("res://forme.gd")
+const A := preload("res://anatomia.gd")
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 const Telefono3D := preload("res://telefono3d.gd")
@@ -32,8 +33,9 @@ func _ready() -> void:
 	add_child(phone)
 	hand_r = _hand(GD.MANO_RILASSATA, false, skin)
 	hand_l = _hand(GD.MANO_PRESA, true, skin)
-	fore_r = Forme.mi(self, _arm(0.3, 0.048), hoodie)
-	fore_l = Forme.mi(self, _arm(0.3, 0.048), hoodie)
+	# maniche della felpa: morbide, piu' larghe al gomito, con le grinze
+	fore_r = Forme.mi(self, A.avambraccio(0.3, 0.049, 0.041, 0.9, 0.8), hoodie)
+	fore_l = Forme.mi(self, A.avambraccio(0.3, 0.049, 0.041, 0.9, 0.8), hoodie)
 	cuff_r = Forme.mi(self, Forme.cyl(0.042, 0.042, 0.04, 20), rib)
 	cuff_l = Forme.mi(self, Forme.cyl(0.042, 0.042, 0.04, 20), rib)
 	for n in [phone, hand_r, hand_l, fore_r, fore_l, cuff_r, cuff_l]:
@@ -83,15 +85,6 @@ func _hand(data: Dictionary, mirror: bool, skin: Material) -> Node3D:
 	mi.material_override = skin
 	h.add_child(mi)
 	return h
-
-
-func _arm(length: float, r: float) -> CapsuleMesh:
-	var m := CapsuleMesh.new()
-	m.radius = r
-	m.height = length + r * 2.0
-	m.radial_segments = 20
-	m.rings = 6
-	return m
 
 
 func _no_shadow(n: Node) -> void:
