@@ -92,7 +92,7 @@ func _build_level() -> void:
 	_build_landscape()
 	_build_clouds()
 	_build_wire()
-	_build_signs()
+	# (cartelli sotto il cavo tolti: distraevano e basta)
 	_build_player()
 	_build_eagle()
 	_build_streaks()

@@ -197,3 +197,7 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - `tools/texture_realismo.py` genera `dettaglio_*` e `prato_*` (erba vera, usata dal prato di Eredità, livello 10).
 - `livello_base.make_env` in qualità alta aggiunge SSR e SSIL più forte. Ogni livello ha l'ambiente ritoccato: ambient più basso (le ombre si vedono), contrasto ~1.1, sole con ombre morbide (angular), nebbia leggera. Regola: ambient alto + cielo chiaro = immagine piatta; nebbia volumetrica solo a densità bassissime (sennò latte).
 - Inferno: roccia vulcanica scura, la luce rossa viene dalla lava, saturazione 1.05.
+- Livello 9: semaforo vero (cassetta rettangolare, pannello nero bordato di bianco, lenti a cupola con visiera a mezzo tubo `_visiera_mesh`); acceso si illumina SOLO la cupola (`_set_light`), bagliore piccolo. Buche ridotte del 20% (anche la collisione: 0.92).
+- Livello 8: portatile in alluminio anodizzato opaco (`alluminio_opaco_*`, da `texture_realismo.py`), luce dello schermo debole e lontana dalla tastiera.
+- Livello 6: tolti i cartelli appesi sotto la fune (`_build_signs` non viene più chiamata).
+- Scelta livelli pagina 3: cabina di pilotaggio completa (pannello sopra le teste, interruttori automatici, porta sul corridoio, finestrini, sedili con braccioli e cinture, fusoliera attorno al parabrezza). Mano della mamma sulla spalla: `Ragazza.shoulder_top_global()` + `grab_dir`, ricalcolata ogni fotogramma in `Spoiler._mano_sulla_spalla` (altezza 0.05 aereo, 0.042 quiz).

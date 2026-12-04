@@ -313,7 +313,9 @@ func _build_level() -> void:
 	var wall := Forme.mat("camera_muro", "parati_casa", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.85, 0.92, 0.95)})
 	var floor_m := Forme.mat("camera_pavimento", "rovere", {"uv1_scale": Vector3(3, 3, 3)})
 	var desk := Forme.mat("scrivania", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.95, 0.9, 0.85), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.3})
-	var alu := Forme.mat("alluminio_satinato", "acciaio", {"albedo_color": Color(0.56, 0.57, 0.6), "metallic": 0.9, "roughness": 0.4, "uv1_scale": Vector3(4, 4, 4)})
+	# alluminio anodizzato sabbiato (come i portatili veri): grigio uniforme, opaco, grana finissima, riflesso morbido
+	var alu := Forme.mat("alluminio_opaco", "alluminio_opaco", {"albedo_color": Color(0.54, 0.55, 0.57), "metallic": 1.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9),
+		"normal_scale": 0.35, "metallic_specular": 0.4})
 	var black := Forme.mat("nero_lucido", "", {"albedo_color": Color(0.02, 0.02, 0.025), "roughness": 0.15})
 	var keys_m := Forme.mat("tasti", "plastica_auto", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.55, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
 	var white_m := Forme.mat("vernice_bianca", "intonaco", {"albedo_color": Color(0.95, 0.95, 0.93), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
@@ -346,7 +348,7 @@ func _build_level() -> void:
 				continue
 			Forme.mi(lap, key, keys_m, Vector3(-0.205 + float(col) * 0.0293, 0.018, -0.11 + float(row) * 0.0285), Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(lap, Forme.rbox(0.17, 0.006, 0.024, 0.004), keys_m, Vector3(0.0, 0.018, 0.004), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(lap, Forme.rbox(0.14, 0.002, 0.085, 0.006), Forme.mat("touchpad", "", {"albedo_color": Color(0.6, 0.61, 0.64), "metallic": 0.7, "roughness": 0.25}), Vector3(0, 0.0165, 0.1))
+	Forme.mi(lap, Forme.rbox(0.14, 0.002, 0.085, 0.006), Forme.mat("touchpad", "alluminio_opaco", {"albedo_color": Color(0.5, 0.51, 0.53), "metallic": 1.0, "uv1_triplanar": true, "uv1_scale": Vector3(14, 14, 14), "normal_scale": 0.15}), Vector3(0, 0.0165, 0.1))
 	Forme.mi(lap, Forme.cyl(0.006, 0.006, 0.4, 12), alu, Vector3(0, 0.016, -0.168), Vector3(0, 0, 90))
 	var lid := Node3D.new()
 	lid.position = Vector3(0, 0.018, -0.17)
@@ -374,8 +376,8 @@ func _build_level() -> void:
 	sm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	Forme.mi(lid, Forme.quad(0.46, 0.2875), sm, Vector3(0, 0.168, 0.0025), Vector3.ZERO, Vector3.ONE, false)
 	var glow := OmniLight3D.new()
-	glow.position = Vector3(0, 0.18, 0.15)
-	Forme.put(glow, {"light_color": Color(0.7, 0.8, 1.0), "light_energy": 0.5, "omni_range": 1.2, "shadow_enabled": false})
+	glow.position = Vector3(0, 0.2, 0.4)
+	Forme.put(glow, {"light_color": Color(0.7, 0.8, 1.0), "light_energy": 0.22, "omni_range": 1.2, "shadow_enabled": false, "light_specular": 0.15})
 	lid.add_child(glow)
 	# telefono sul tavolo: e' la mamma
 	var ph := Node3D.new()

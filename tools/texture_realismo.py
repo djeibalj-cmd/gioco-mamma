@@ -3,6 +3,7 @@
   dettaglio   micro-dettaglio neutro che forme.gd applica da solo ai materiali "a tinta unita"
               (colore quasi bianco che moltiplica il colore del materiale: macchie, polvere, grana;
               normal map con grana fine e piccole ammaccature; ruvidita' che varia del 25%)
+  alluminio_opaco  alluminio anodizzato sabbiato dei portatili: tinta uniforme, grana finissima, niente righe
   prato       erba vera vista dall'alto (fili, trifoglio, zolle, terra che si vede)
 Uso: python3 tools/texture_realismo.py [nome]
 """
@@ -41,6 +42,18 @@ def make_dettaglio():
     rough = np.clip(0.86 + 0.14 * (big - 0.5) * 2.0 + 0.06 * (mid - 0.5), 0.7, 1.0)
     ao = np.clip(1.0 - 0.08 * np.clip(0.5 - big, 0, 1), 0.85, 1.0)
     save("dettaglio", alb, hm, ao, rough)
+
+
+def make_alluminio_opaco():
+    rng = np.random.default_rng(23)
+    grana = noise(S, S, 512, 512, rng)
+    macro = fbm(S, S, 4, 4, 3, rng)
+    v = 0.86 + 0.02 * (grana - 0.5) + 0.015 * (macro - 0.5)
+    alb = np.stack([v, v, v * 1.01], -1)
+    hm = 0.6 * noise(S, S, 512, 512, rng) + 0.25 * noise(S, S, 160, 160, rng)
+    hm = blur(hm, 0.5)
+    rough = np.clip(0.64 + 0.05 * (macro - 0.5) + 0.04 * (grana - 0.5), 0.55, 0.75)
+    save("alluminio_opaco", np.clip(alb, 0, 1), hm, None, rough)
 
 
 def make_prato():
@@ -88,7 +101,7 @@ def make_prato():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["dettaglio", "prato"]
+    which = sys.argv[1:] or ["dettaglio", "prato", "alluminio_opaco"]
     for n in which:
         globals()["make_" + n]()
         print("fatta", n)

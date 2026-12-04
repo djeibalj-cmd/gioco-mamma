@@ -423,21 +423,36 @@ func _spawn() -> void:
 			Forme.mi(n, Forme.box(ROAD_W + 0.4 - 1.5, 0.1, 0.1), pole, Vector3((ROAD_W + 0.4 + 1.5) * 0.5, 5.45, 0))
 			var lights: Array = []
 			var halos: Array = []
+			# SEMAFORO VERO: cassetta rettangolare scura con pannello nero bordato di bianco dietro, tre lenti a cupola
+			# incassate in un anello nero, ognuna con la sua visiera a mezzo tubo. Quando cambia colore si accende
+			# SOLO la cupola di quella luce: la cassetta resta scura, le altre due lenti restano vetro spento.
+			var cassa := Forme.mat("cassa_semaforo", "", {"albedo_color": Color(0.06, 0.07, 0.06), "roughness": 0.55, "metallic": 0.15})
+			var nero := Forme.mat("lanterna_semaforo", "", {"albedo_color": Color(0.02, 0.02, 0.022), "roughness": 0.85, "disable_fog": true, "liscio": true})
+			var bianco := Forme.mat("bordo_pannello_semaforo", "", {"albedo_color": Color(0.85, 0.85, 0.82), "roughness": 0.7})
+			var visiera := Forme.mat("visiera_semaforo", "", {"albedo_color": Color(0.03, 0.035, 0.03), "roughness": 0.6, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+			var cupola := SphereMesh.new()
+			cupola.radius = 0.2
+			cupola.height = 0.2
+			cupola.is_hemisphere = true
+			cupola.radial_segments = 24
+			cupola.rings = 8
 			for head in [Vector3(ROAD_W + 0.4, 3.75, 0), Vector3(1.75, 4.75, 0)]:
 				var hc: Vector3 = head
-				# lanterna NERA opaca: si illuminano SOLO le luci, la cassetta resta scura
-				var nero := Forme.mat("lanterna_semaforo", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.8, "disable_fog": true})
-				Forme.mi(n, Forme.box(0.78, 1.92, 0.36), nero, hc)
+				Forme.mi(n, Forme.box(1.12, 2.16, 0.02), bianco, hc + Vector3(0, 0, -0.2))
+				Forme.mi(n, Forme.box(1.0, 2.04, 0.025), nero, hc + Vector3(0, 0, -0.19), Vector3.ZERO, Vector3.ONE, false)
+				Forme.mi(n, Forme.rbox(0.62, 1.86, 0.34, 0.05), cassa, hc)
 				for k in 3:
-					var col: Color = [Color(1, 0.1, 0.06), Color(1, 0.7, 0.04), Color(0.1, 1.0, 0.3)][k]
+					var col: Color = [Color(1, 0.12, 0.05), Color(1, 0.62, 0.05), Color(0.1, 1.0, 0.45)][k]
 					var lm: StandardMaterial3D = o.get("mat_%d" % k, null)
 					var hm: ShaderMaterial = o.get("alone_%d" % k, null)
 					if lm == null:
+						# vetro colorato: spento e' scuro e lucido (riflette il cielo), acceso e' pieno di luce
 						lm = StandardMaterial3D.new()
-						lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-						lm.albedo_color = col * 0.18
+						lm.albedo_color = col * 0.1
+						lm.roughness = 0.12
 						lm.emission_enabled = true
 						lm.emission = col
+						lm.emission_energy_multiplier = 0.0
 						lm.disable_fog = true
 						o["mat_%d" % k] = lm
 						lights.append(lm)
@@ -446,14 +461,17 @@ func _spawn() -> void:
 						hm.set_shader_parameter("col", col)
 						o["alone_%d" % k] = hm
 						halos.append(hm)
-					var lp := hc + Vector3(0, 0.58 - k * 0.58, 0.19)
-					Forme.mi(n, Forme.sphere(0.27, 18), lm, lp, Vector3.ZERO, Vector3(1, 1, 0.45), false)
-					# alone colorato attorno alla luce accesa: si vede anche da lontano
+					var lp := hc + Vector3(0, 0.58 - k * 0.58, 0.17)
+					# anello nero in cui e' incassata la lente
+					Forme.mi(n, Forme.cyl(0.25, 0.25, 0.03, 24), nero, lp + Vector3(0, 0, 0.005), Vector3(90, 0, 0), Vector3.ONE, false)
+					# lente a cupola (mezza sfera schiacciata) rivolta verso chi guida
+					Forme.mi(n, cupola, lm, lp + Vector3(0, 0, 0.015), Vector3(90, 0, 0), Vector3(1, 0.55, 1), false)
+					# visiera a mezzo tubo sopra la lente
+					Forme.mi(n, _visiera_mesh(), visiera, lp + Vector3(0, 0, 0.02), Vector3.ZERO, Vector3.ONE, false)
+					# bagliore piccolo, solo attorno alla lente accesa (si vede anche da lontano, non copre la cassetta)
 					var q := QuadMesh.new()
-					q.size = Vector2(3.2, 3.2)
-					Forme.mi(n, q, hm, lp + Vector3(0, 0, 0.12), Vector3.ZERO, Vector3.ONE, false)
-					# visiera sopra ogni luce
-					Forme.mi(n, Forme.box(0.52, 0.03, 0.24), nero, lp + Vector3(0, 0.26, 0.1), Vector3(-15, 0, 0), Vector3.ONE, false)
+					q.size = Vector2(0.95, 0.95)
+					Forme.mi(n, q, hm, lp + Vector3(0, 0, 0.16), Vector3.ZERO, Vector3.ONE, false)
 			o["lights"] = lights
 			o["halos"] = halos
 			Forme.mi(n, Forme.box(ROAD_W, 0.004, 0.4), paint, Vector3(ROAD_W / 2.0, 0.003, 0.3), Vector3.ZERO, Vector3.ONE, false)
@@ -467,12 +485,12 @@ func _spawn() -> void:
 			# sembra scavato nell'asfalto. Bordo d'asfalto rotto chiaro tutto intorno per farla notare da lontano.
 			var lip := Forme.mat("bordo_buca_chiaro", "", {"albedo_color": Color(0.78, 0.76, 0.72), "roughness": 0.95})
 			var bx := Vector3(o["x"], 0.0, 0)
-			Forme.mi(n, Forme.lathe("bordo_buca2", Forme.pts([[1.08, 0.0], [1.55, 0.0], [1.46, 0.07], [1.3, 0.12], [1.16, 0.09], [1.08, 0.06]]), 28), lip, bx, Vector3.ZERO, Vector3(1, 1, 1.45))
+			Forme.mi(n, Forme.lathe("bordo_buca3", Forme.pts([[0.86, 0.0], [1.24, 0.0], [1.17, 0.06], [1.04, 0.1], [0.93, 0.075], [0.86, 0.05]]), 28), lip, bx, Vector3.ZERO, Vector3(1, 1, 1.45))
 			for k in 9:
 				var ca := TAU * float(k) / 9.0 + rng.randf() * 0.4
-				Forme.mi(n, Forme.box(rng.randf_range(0.16, 0.3), rng.randf_range(0.05, 0.11), rng.randf_range(0.1, 0.22)), lip, bx + Vector3(cos(ca) * 1.55, 0.05, sin(ca) * 2.2), Vector3(rng.randf_range(-15, 15), rad_to_deg(ca), rng.randf_range(-15, 15)))
+				Forme.mi(n, Forme.box(rng.randf_range(0.13, 0.24), rng.randf_range(0.04, 0.09), rng.randf_range(0.08, 0.18)), lip, bx + Vector3(cos(ca) * 1.24, 0.04, sin(ca) * 1.76), Vector3(rng.randf_range(-15, 15), rad_to_deg(ca), rng.randf_range(-15, 15)))
 			var pm := PlaneMesh.new()
-			pm.size = Vector2(2.3 * 1.1, 2.3 * 1.45 * 1.1)
+			pm.size = Vector2(2.3 * 1.1 * 0.8, 2.3 * 1.45 * 1.1 * 0.8)
 			var pit := Forme.mi(n, pm, _buca_mat(), bx + Vector3(0, 0.012, 0), Vector3.ZERO, Vector3.ONE, false)
 			pit.extra_cull_margin = 1.0
 			# cartello: la buca e' un bene storico
@@ -548,6 +566,31 @@ func _parked_car(n: Node3D, p: Vector3, col: Color, hazard: bool) -> void:
 
 
 static var _alone: Shader = null
+static var _visiera: ArrayMesh = null
+
+# visiera del semaforo: mezzo tubo (meta' di sopra) lungo 30 cm che sporge davanti alla lente
+static func _visiera_mesh() -> ArrayMesh:
+	if _visiera == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var r := 0.245
+		var L := 0.3
+		var seg := 14
+		for i in seg:
+			var a0 := PI * (1.16 * float(i) / seg - 0.08)
+			var a1 := PI * (1.16 * float(i + 1) / seg - 0.08)
+			var p0 := Vector3(cos(a0) * r, sin(a0) * r, 0)
+			var p1 := Vector3(cos(a1) * r, sin(a1) * r, 0)
+			var n0 := Vector3(cos(a0), sin(a0), 0)
+			var n1 := Vector3(cos(a1), sin(a1), 0)
+			# leggermente svasata verso la punta
+			var q0 := p0 * 1.08 + Vector3(0, 0, L)
+			var q1 := p1 * 1.08 + Vector3(0, 0, L)
+			for v in [[p0, n0], [q0, n0], [p1, n1], [p1, n1], [q0, n0], [q1, n1]]:
+				st.set_normal(v[1])
+				st.add_vertex(v[0])
+		_visiera = st.commit()
+	return _visiera
 static var _buca: ShaderMaterial = null
 
 # interno della buca: per ogni pixel del disco segue il raggio della camera dentro un cilindro ellittico
@@ -559,7 +602,7 @@ static func _buca_mat() -> ShaderMaterial:
 shader_type spatial;
 render_mode unshaded, cull_back, shadows_disabled, fog_disabled;
 uniform float prof = 0.5;
-uniform vec2 raggio = vec2(1.14, 1.65);
+uniform vec2 raggio = vec2(0.91, 1.32);
 varying vec3 lp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void vertex() { lp = VERTEX; }
@@ -624,10 +667,12 @@ func _set_light(o: Dictionary, phase: int) -> void:
 	var lights: Array = o["lights"]
 	var on := 2 if phase == 0 or phase == 3 else (1 if phase == 1 else 0)
 	for k in 3:
-		(lights[k] as StandardMaterial3D).emission_energy_multiplier = 16.0 if k == on else 0.12
+		var lm: StandardMaterial3D = lights[k]
+		lm.emission_energy_multiplier = 7.0 if k == on else 0.0
+		lm.albedo_color = lm.emission * (0.9 if k == on else 0.1)
 	var halos: Array = o.get("halos", [])
 	for k in halos.size():
-		(halos[k] as ShaderMaterial).set_shader_parameter("forza", 1.0 if k == on else 0.0)
+		(halos[k] as ShaderMaterial).set_shader_parameter("forza", 0.55 if k == on else 0.0)
 	var col: Color = [Color(1, 0.15, 0.08), Color(1, 0.7, 0.1), Color(0.2, 1.0, 0.35)][on]
 
 
@@ -676,7 +721,7 @@ func _update_obstacles(delta: float) -> void:
 			"buca":
 				if not o["done"] and dz < 0.4:
 					o["done"] = true
-					if absf(cx - float(o["x"])) < 1.15:
+					if absf(cx - float(o["x"])) < 0.92:
 						_error("BUCA PRESA IN PIENO", "Ha distrutto un monumento nazionale.")
 			"anatre":
 				# attraversano quando ti avvicini

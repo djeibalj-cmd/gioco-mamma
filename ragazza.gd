@@ -35,6 +35,7 @@ var laptop_local := Vector3(0.5, TABLE_Y, 0.36)   # posa "portatile": dove sta i
 const NOTE_REST := Vector3(-0.17, TABLE_Y, 0.43)  # blocco degli appunti (solo selezionatrice)
 var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
 var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
+var grab_dir := Vector3.ZERO                  # posa "urla": verso delle dita sulla spalla (locale); zero = in avanti
 var point_local := Vector3.ZERO               # posa "urla": dove punta il dito (la bomba)
 var l_override: Array = []                    # posa "bomba": bersaglio esatto della mano sinistra [polso, dita, palmo, posa]
 var bust_mi: MeshInstance3D
@@ -658,7 +659,7 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["open"] = 0.35 + 0.65 * sh
 			p["lid"] = 0.0
 			if grab_local != Vector3.ZERO:
-				p["r"] = [grab_local + Vector3(0, 0.01 * sin(mt * 8.0) * sh, 0), Vector3(0.0, -0.3, 1.0), Vector3(0.0, -1.0, 0.0), "RILASSATA"]
+				p["r"] = [grab_local + Vector3(0, 0.006 * sin(mt * 8.0) * sh, 0), grab_dir if grab_dir != Vector3.ZERO else Vector3(0.0, -0.3, 1.0), Vector3(0.0, -1.0, 0.0), "RILASSATA"]
 			else:
 				p["r"] = [Vector3(-0.085, 1.09, 0.2), Vector3(0.15, 1.0, 0.2), Vector3(0.9, 0.0, 0.3), "RILASSATA"]
 			if point_local != Vector3.ZERO:
@@ -835,6 +836,12 @@ func _arm(side: int, target: Array, delta: float) -> void:
 	var hm: Dictionary = hand_meshes[side]
 	for key in hm:
 		(hm[key] as Node3D).visible = key == pose
+
+
+# punto sopra la spalla (sulla superficie del deltoide), in coordinate globali. side 0 = destra (-x), 1 = sinistra (+x)
+func shoulder_top_global(side: int, up: float = 0.065) -> Vector3:
+	var sgn := -1.0 if side == 0 else 1.0
+	return to_global(torso.transform * Vector3(shoulder_x * sgn, D.SPALLA.y + up, D.SPALLA.z))
 
 
 func _ik(a: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -> Array:

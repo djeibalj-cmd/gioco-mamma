@@ -163,45 +163,109 @@ static func build_quiz(root: Node3D, o: Vector3) -> Dictionary:
 
 static func build_aereo(root: Node3D, o: Vector3) -> Dictionary:
 	var info := {"kind": "aereo", "shouts": SHOUTS_AEREO, "shout_i": 0, "last": -10.0, "flash": 0.0, "next_flash": 1.5}
-	var dark := Forme.mat("aereo_scocca", "", {"albedo_color": Color(0.13, 0.14, 0.16), "roughness": 0.55})
-	var grey := Forme.mat("aereo_pannelli", "", {"albedo_color": Color(0.2, 0.22, 0.27), "roughness": 0.5})
+	# CABINA DI PILOTAGGIO VERA (vista da fuori, attraverso il parabrezza): pannelli grigio chiaro come negli
+	# aerei di linea, pannello di interruttori sopra le teste, parete con gli interruttori automatici, porta aperta
+	# sul corridoio, finestrini laterali, sedili da pilota con poggiatesta, braccioli e cinture. Plafoniera calda.
+	var dark := Forme.mat("aereo_scocca", "", {"albedo_color": Color(0.14, 0.15, 0.17), "roughness": 0.55})
+	var grey := Forme.mat("aereo_pannelli", "", {"albedo_color": Color(0.46, 0.48, 0.5), "roughness": 0.6})
+	var grey_d := Forme.mat("aereo_pannelli_scuri", "", {"albedo_color": Color(0.2, 0.21, 0.23), "roughness": 0.5})
 	var black := Forme.mat("aereo_nero", "", {"albedo_color": Color(0.03, 0.03, 0.035), "roughness": 0.4})
-	# cabina: pavimento, pareti, soffitto curvo, porta aperta sulla cabina passeggeri dietro
-	Forme.mi(root, Forme.box(3.0, 0.1, 3.0), dark, o + Vector3(0.3, -0.05, 0.2))
-	Forme.mi(root, Forme.box(0.1, 2.4, 3.0), grey, o + Vector3(-0.95, 1.1, 0.2))
-	Forme.mi(root, Forme.box(0.1, 2.4, 3.0), grey, o + Vector3(1.55, 1.1, 0.2))
-	Forme.mi(root, Forme.box(3.0, 0.1, 3.0), grey, o + Vector3(0.3, 2.0, 0.2))
-	# parete di fondo con la porta aperta e il corridoio della cabina passeggeri in penombra
-	Forme.mi(root, Forme.box(1.0, 2.1, 0.08), grey, o + Vector3(-0.45, 1.0, -0.75))
-	Forme.mi(root, Forme.box(1.0, 2.1, 0.08), grey, o + Vector3(1.05, 1.0, -0.75))
-	Forme.mi(root, Forme.box(0.6, 0.35, 0.08), grey, o + Vector3(0.3, 1.88, -0.75))
-	for i in 5:
-		for j in 8:
-			Forme.mi(root, Forme.cyl(0.008, 0.008, 0.01, 8), black, o + Vector3(-0.85 + float(j) * 0.07, 1.25 + float(i) * 0.08, -0.705), Vector3(90, 0, 0), Vector3.ONE, false)
+	var white := Forme.mat("aereo_tappi_bianchi", "", {"albedo_color": Color(0.85, 0.85, 0.82), "roughness": 0.4})
+	var skin_m := Forme.mat("aereo_fusoliera", "", {"albedo_color": Color(0.82, 0.84, 0.86), "metallic": 0.35, "roughness": 0.25, "clearcoat_enabled": true, "clearcoat": 0.6})
+	# pavimento con la moquette, pareti, soffitto
+	Forme.mi(root, Forme.box(3.0, 0.1, 3.0), Forme.mat("aereo_moquette_cabina", "moquette", {"albedo_color": Color(0.22, 0.23, 0.26), "uv1_triplanar": true}), o + Vector3(0.3, -0.05, 0.2))
+	Forme.mi(root, Forme.box(3.0, 0.1, 3.0), grey, o + Vector3(0.3, 2.2, 0.2))
+	for sd in [-1.0, 1.0]:
+		var wx: float = 0.3 + sd * 1.27
+		# parete laterale: pannello basso, finestrino col telaio, pannello alto curvo verso il soffitto
+		Forme.mi(root, Forme.box(0.1, 0.95, 3.0), grey, o + Vector3(wx, 0.47, 0.2))
+		Forme.mi(root, Forme.box(0.1, 0.5, 2.0), grey, o + Vector3(wx, 1.85, -0.3), Vector3(0, 0, -sd * 18.0))
+		Forme.mi(root, Forme.box(0.1, 0.9, 0.9), grey, o + Vector3(wx, 1.4, -0.9))
+		Forme.mi(root, Forme.rbox(0.06, 0.62, 1.0, 0.08), black, o + Vector3(wx - sd * 0.03, 1.34, 0.32))
+		# console laterale con il volantino di sterzo a terra e il portacarte
+		Forme.mi(root, Forme.rbox(0.28, 0.12, 0.9, 0.03), grey_d, o + Vector3(wx - sd * 0.18, 0.78, 0.2))
+		var tiller := TorusMesh.new()
+		tiller.inner_radius = 0.035
+		tiller.outer_radius = 0.05
+		Forme.mi(root, tiller, black, o + Vector3(wx - sd * 0.18, 0.86, 0.4))
+		Forme.mi(root, Forme.box(0.2, 0.22, 0.04), grey_d, o + Vector3(wx - sd * 0.18, 0.62, -0.2))
+	# pannello degli interruttori sopra le teste, inclinato, con pulsanti accesi e levette
+	var ov := Node3D.new()
+	ov.position = o + Vector3(0.3, 2.05, 0.05)
+	ov.rotation_degrees = Vector3(28, 0, 0)
+	root.add_child(ov)
+	Forme.mi(ov, Forme.box(0.95, 0.05, 0.9), grey_d, Vector3.ZERO)
+	var amber := _emit("aereo_tasti_ambra", Color(1.0, 0.6, 0.12), 2.2)
+	var wht := _emit("aereo_tasti_bianchi", Color(0.9, 0.95, 1.0), 1.4)
+	var grn := _emit("aereo_tasti_verdi", Color(0.3, 1.0, 0.45), 1.6)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 9:
+		for j in 11:
+			var px := -0.4 + float(j) * 0.08
+			var pz := -0.38 + float(i) * 0.09
+			var r := rng.randf()
+			if r < 0.55:
+				var m: StandardMaterial3D = amber if r < 0.12 else (grn if r < 0.2 else (wht if r < 0.3 else black))
+				Forme.mi(ov, Forme.box(0.04, 0.014, 0.03), m, Vector3(px, -0.03, pz), Vector3.ZERO, Vector3.ONE, false)
+			elif r < 0.8:
+				Forme.mi(ov, Forme.cyl(0.004, 0.004, 0.03, 6), white, Vector3(px, -0.04, pz), Vector3(20, 0, 0), Vector3.ONE, false)
+	# parete di fondo: a sinistra la porta aperta sul corridoio, a destra gli interruttori automatici
+	Forme.mi(root, Forme.box(0.55, 2.2, 0.08), grey, o + Vector3(-0.7, 1.1, -0.75))
+	Forme.mi(root, Forme.box(1.45, 2.2, 0.08), grey, o + Vector3(0.88, 1.1, -0.75))
+	Forme.mi(root, Forme.box(0.6, 0.45, 0.08), grey, o + Vector3(-0.15, 1.98, -0.75))
+	# telaio della porta
+	for dx in [-0.45, 0.15]:
+		Forme.mi(root, Forme.box(0.04, 1.75, 0.12), grey_d, o + Vector3(dx, 0.88, -0.75))
+	Forme.mi(root, Forme.box(0.64, 0.04, 0.12), grey_d, o + Vector3(-0.15, 1.76, -0.75))
+	# pannello degli interruttori automatici (file di tappini bianchi)
+	Forme.mi(root, Forme.box(0.95, 0.7, 0.02), grey_d, o + Vector3(0.95, 1.4, -0.7))
+	for i in 7:
+		for j in 16:
+			Forme.mi(root, Forme.cyl(0.008, 0.008, 0.012, 8), white, o + Vector3(0.53 + float(j) * 0.056, 1.13 + float(i) * 0.08, -0.687), Vector3(90, 0, 0), Vector3.ONE, false)
+	# estintore rosso e torcia sulla parete
+	Forme.mi(root, Forme.capsule(0.05, 0.38), Forme.mat("aereo_estintore", "", {"albedo_color": Color(0.75, 0.06, 0.04), "roughness": 0.3, "clearcoat_enabled": true}), o + Vector3(1.38, 0.45, -0.62))
+	Forme.mi(root, Forme.cyl(0.025, 0.025, 0.2, 10), Forme.mat("aereo_torcia", "", {"albedo_color": Color(0.85, 0.65, 0.1), "roughness": 0.4}), o + Vector3(0.6, 0.95, -0.68))
 	var aisle := Forme.mat("aereo_corridoio", "moquette", {"albedo_color": Color(0.3, 0.12, 0.12), "uv1_triplanar": true})
-	Forme.mi(root, Forme.box(0.6, 0.05, 3.0), aisle, o + Vector3(0.3, 0.0, -2.3))
-	Forme.mi(root, Forme.box(2.4, 2.1, 0.1), grey, o + Vector3(0.3, 1.0, -3.8))
+	Forme.mi(root, Forme.box(0.6, 0.05, 3.0), aisle, o + Vector3(-0.15, 0.0, -2.3))
+	Forme.mi(root, Forme.box(2.4, 2.1, 0.1), grey, o + Vector3(-0.15, 1.0, -3.8))
+	Forme.mi(root, Forme.box(0.1, 2.1, 3.0), grey, o + Vector3(-0.5, 1.0, -2.3))
+	Forme.mi(root, Forme.box(0.1, 2.1, 3.0), grey, o + Vector3(0.2, 1.0, -2.3))
 	# maschere dell'ossigeno cadute dal soffitto del corridoio
 	var mask_m := Forme.mat("aereo_maschera", "", {"albedo_color": Color(0.95, 0.75, 0.1), "roughness": 0.4})
 	var tube_m := Forme.mat("aereo_tubicino", "", {"albedo_color": Color(0.85, 0.85, 0.8), "roughness": 0.4})
 	var masks: Array = []
 	for k in 4:
 		var piv := Node3D.new()
-		piv.position = o + Vector3(0.05 + float(k % 2) * 0.5, 1.95, -1.3 - float(k / 2) * 0.9)
+		piv.position = o + Vector3(-0.3 + float(k % 2) * 0.3, 1.95, -1.3 - float(k / 2) * 0.9)
 		root.add_child(piv)
 		var L := 0.45 + 0.1 * float(k % 3)
 		Forme.mi(piv, Forme.cyl(0.004, 0.004, L, 6), tube_m, Vector3(0, -L * 0.5, 0), Vector3.ZERO, Vector3.ONE, false)
 		Forme.mi(piv, Forme.cyl(0.045, 0.03, 0.06, 14), mask_m, Vector3(0, -L - 0.03, 0), Vector3.ZERO, Vector3.ONE, false)
 		masks.append(piv)
 	info["masks"] = masks
-	_omni(root, o + Vector3(0.3, 1.8, -2.0), Color(1.0, 0.75, 0.5), 0.8, 3.0, 0.5)
-	# sedili dei piloti
-	var seat_m := Forme.mat("aereo_sedile", "tessuto_sedile", {"albedo_color": Color(0.35, 0.33, 0.32), "uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
+	_omni(root, o + Vector3(-0.15, 1.8, -2.0), Color(1.0, 0.75, 0.5), 0.8, 3.0, 0.5)
+	# plafoniera calda della cabina: si leggono pareti, sedili e personaggi
+	Forme.mi(root, Forme.rbox(0.3, 0.02, 0.12, 0.01), _emit("aereo_plafoniera", Color(1.0, 0.88, 0.7), 2.0), o + Vector3(0.3, 2.14, -0.55), Vector3.ZERO, Vector3.ONE, false)
+	_omni(root, o + Vector3(0.3, 2.0, -0.45), Color(1.0, 0.84, 0.66), 1.1, 2.8, 0.0, true)
+	# fusoliera bianca attorno al parabrezza (si capisce che e' il muso di un aereo)
+	Forme.mi(root, Forme.box(1.4, 3.2, 0.06), skin_m, o + Vector3(-1.5, 1.4, 1.1), Vector3(0, 0, -16))
+	Forme.mi(root, Forme.box(1.4, 3.2, 0.06), skin_m, o + Vector3(2.1, 1.4, 1.1), Vector3(0, 0, 16))
+	Forme.mi(root, Forme.box(4.4, 1.2, 0.06), skin_m, o + Vector3(0.3, 2.62, 1.08))
+	Forme.mi(root, Forme.box(4.4, 0.9, 0.06), skin_m, o + Vector3(0.3, 0.38, 1.12))
+	# sedili da pilota: schienale sagomato, poggiatesta, braccioli, cinture a bretella
+	var seat_m := Forme.mat("aereo_sedile", "tessuto_sedile", {"albedo_color": Color(0.5, 0.47, 0.43), "uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
+	var belt := Forme.mat("aereo_cintura", "", {"albedo_color": Color(0.55, 0.5, 0.38), "roughness": 0.8})
 	for x in [0.0, 0.6]:
 		var sx: float = x
-		Forme.mi(root, Forme.rbox(0.5, 0.75, 0.13, 0.05), seat_m, o + Vector3(sx, 0.95, -0.27), Vector3(-8, 0, 0))
-		Forme.mi(root, Forme.rbox(0.3, 0.18, 0.12, 0.05), seat_m, o + Vector3(sx, 1.42, -0.3), Vector3(-8, 0, 0))
-		Forme.mi(root, Forme.rbox(0.5, 0.1, 0.5, 0.04), seat_m, o + Vector3(sx, 0.5, -0.02))
+		Forme.mi(root, Forme.rbox(0.52, 0.78, 0.14, 0.06), seat_m, o + Vector3(sx, 0.95, -0.29), Vector3(-8, 0, 0))
+		for sd in [-1.0, 1.0]:
+			Forme.mi(root, Forme.rbox(0.07, 0.55, 0.16, 0.03), seat_m, o + Vector3(sx + sd * 0.25, 0.92, -0.24), Vector3(-8, sd * 12.0, 0))
+			Forme.mi(root, Forme.rbox(0.06, 0.06, 0.38, 0.02), grey_d, o + Vector3(sx + sd * 0.29, 0.72, 0.0))
+			Forme.mi(root, Forme.box(0.05, 0.6, 0.01), belt, o + Vector3(sx + sd * 0.12, 1.08, -0.21), Vector3(-8, 0, sd * -4.0), Vector3.ONE, false)
+		Forme.mi(root, Forme.rbox(0.32, 0.2, 0.13, 0.05), seat_m, o + Vector3(sx, 1.46, -0.33), Vector3(-8, 0, 0))
+		Forme.mi(root, Forme.rbox(0.52, 0.1, 0.52, 0.04), seat_m, o + Vector3(sx, 0.5, -0.02))
+		Forme.mi(root, Forme.cyl(0.05, 0.07, 0.45, 12), grey_d, o + Vector3(sx, 0.23, -0.05))
 	# cruscotto: il davanti (quello che vediamo noi) e' la scocca scura del muso; sopra, la palpebra antiriflesso
 	Forme.mi(root, Forme.box(1.9, 0.55, 0.35), black, o + Vector3(0.3, 0.55, 0.78))
 	Forme.mi(root, Forme.rbox(1.9, 0.05, 0.42, 0.02), black, o + Vector3(0.3, 0.83, 0.74))
@@ -242,13 +306,13 @@ static func build_aereo(root: Node3D, o: Vector3) -> Dictionary:
 	Forme.mi(root, Forme.box(2.4, 0.12, 0.12), black, o + Vector3(0.3, 1.98, 1.0))
 	Forme.mi(root, Forme.box(2.4, 0.08, 0.1), black, o + Vector3(0.3, 0.86, 1.0))
 	var rain := Forme.mat("aereo_pioggia", "", {"albedo_texture": Forme.tex("pioggia_vetro_a.png"), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
-		"albedo_color": Color(0.92, 0.95, 1.0, 0.32), "roughness": 0.05, "metallic_specular": 1.0, "uv1_scale": Vector3(5.0, 2.8, 1.0), "cull_mode": BaseMaterial3D.CULL_DISABLED})
+		"albedo_color": Color(0.92, 0.95, 1.0, 0.2), "roughness": 0.05, "metallic_specular": 1.0, "uv1_scale": Vector3(10.0, 5.6, 1.0), "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	Forme.mi(root, Forme.quad(2.1, 1.1), rain, o + Vector3(0.3, 1.42, 1.0), Vector3(0, 180, 0), Vector3.ONE, false)
 	info["rain_m"] = rain
 	# finestrini laterali: fuori e' notte di tempesta, coi lampi
 	var storm := Forme.mat("aereo_tempesta", "notte", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(0.25, 0.3, 0.42)})
-	Forme.mi(root, Forme.quad(0.9, 0.5), storm, o + Vector3(-0.89, 1.35, 0.35), Vector3(0, 90, 0))
-	Forme.mi(root, Forme.quad(0.9, 0.5), storm, o + Vector3(1.49, 1.35, 0.35), Vector3(0, -90, 0))
+	Forme.mi(root, Forme.quad(0.9, 0.5), storm, o + Vector3(-0.9, 1.34, 0.32), Vector3(0, 90, 0))
+	Forme.mi(root, Forme.quad(0.9, 0.5), storm, o + Vector3(1.5, 1.34, 0.32), Vector3(0, -90, 0))
 	info["storm_m"] = storm
 	info["bolt"] = _omni(root, o + Vector3(0.6, 2.6, 2.4), Color(0.75, 0.85, 1.0), 0.0, 6.0, 0.0, true)
 	_omni(root, o + Vector3(-0.3, 1.3, 1.5), Color(0.75, 0.8, 1.0), 0.8, 2.5)
@@ -265,7 +329,7 @@ static func build_aereo(root: Node3D, o: Vector3) -> Dictionary:
 	info["cam_target"] = o + Vector3(0.12, 1.02, 0.36)
 	info["fov"] = 46.0
 	info["fog_col"] = Color(0.03, 0.035, 0.05)
-	info["ambient"] = 0.1
+	info["ambient"] = 0.16
 	info["dof_far"] = 2.4
 	return info
 
@@ -276,11 +340,27 @@ static func animate(info: Dictionary, t: float, delta: float) -> void:
 	var son = info["son"]
 	var mom = info["mom"]
 	mom.look_target = (son.head as Node3D).global_transform * Vector3(0.085, 0.0, -0.01)
+	_mano_sulla_spalla(son, mom, 0.042 if info["kind"] == "quiz" else 0.05)
 	if info["kind"] == "quiz":
 		_anim_quiz(info, t)
 	else:
 		_anim_aereo(info, t, delta)
 	_shout(info, t)
+
+
+# la mano della mamma APPOGGIATA sopra la spalla del figlio (non dentro): il polso sta appena fuori dalla spalla,
+# dalla parte della mamma, il palmo poggia sul deltoide e le dita vanno verso il collo. Ricalcolata a ogni
+# fotogramma, cosi' segue la spalla quando lui si muove.
+static func _mano_sulla_spalla(son, mom, up: float) -> void:
+	if mom.grab_local == Vector3.ZERO or son.torso == null:
+		return
+	var top: Vector3 = son.shoulder_top_global(1, up)
+	var bx: Vector3 = (son.global_transform.basis.x as Vector3).normalized()
+	var bz: Vector3 = (son.global_transform.basis.z as Vector3).normalized()
+	var wrist := top + bx * 0.08 + Vector3(0.0, -0.006, 0.0) - bz * 0.01
+	var dir := (-bx + Vector3(0.0, 0.02, 0.0) + bz * 0.12).normalized()
+	mom.grab_local = mom.to_local(wrist)
+	mom.grab_dir = mom.global_transform.basis.inverse() * dir
 
 
 static func _anim_quiz(info: Dictionary, t: float) -> void:
