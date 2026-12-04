@@ -169,19 +169,15 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
-	var env := make_env({"ambient_light_energy": 0.24, "tonemap_exposure": 0.62, "adjustment_contrast": 1.14, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
-		"fog_enabled": true, "fog_light_color": Color(1.0, 0.93, 0.82), "fog_density": 0.006, "fog_sky_affect": 0.4}, {
+	make_env({"ambient_light_energy": 0.24, "tonemap_exposure": 0.62, "adjustment_contrast": 1.14, "glow_intensity": 0.45, "glow_bloom": 0.02, "glow_hdr_threshold": 1.6,
+		"fog_enabled": true, "fog_light_color": Color(0.95, 0.86, 0.74), "fog_density": 0.0025, "fog_sky_affect": 0.3}, {
 		"sky_top_color": Color(0.85, 0.88, 1.0), "sky_horizon_color": Color(1.0, 0.92, 0.78),
 		"ground_bottom_color": Color(1.0, 0.95, 0.88), "ground_horizon_color": Color(1.0, 0.92, 0.8), "sky_energy_multiplier": 0.85})
 	var sun := DirectionalLight3D.new()
 	sun.transform.basis = Basis.looking_at(Vector3(0.2, -0.6, 0.7).normalized(), Vector3.UP)
 	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.7), "light_energy": 1.45, "shadow_enabled": true, "shadow_blur": 1.5, "light_angular_distance": 0.8,
-		"light_volumetric_fog_energy": 0.8})
+		"light_volumetric_fog_energy": 0.0})
 	add_child(sun)
-	if QUALITY >= 1:
-		# foschia dorata tra le nuvole: i raggi del sole si vedono, il fondo sfuma come in un tramonto vero
-		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.0035, "volumetric_fog_albedo": Color(1.0, 0.94, 0.85),
-			"volumetric_fog_anisotropy": 0.7, "volumetric_fog_length": 40.0, "volumetric_fog_ambient_inject": 0.0})
 	_build_clouds()
 	_build_counter()
 	_build_gates()
@@ -454,7 +450,7 @@ func _ghost(i: int) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
 	var body := Forme.mat("anima", "", {"albedo_color": Color(0.92, 0.94, 1.0, 0.75), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
-		"emission_enabled": true, "emission": Color(0.75, 0.82, 1.0), "emission_energy_multiplier": 0.5, "rim_enabled": true, "rim": 1.0, "roughness": 0.4})
+		"emission_enabled": true, "emission": Color(0.75, 0.82, 1.0), "emission_energy_multiplier": 0.22, "rim_enabled": true, "rim": 0.8, "roughness": 0.45})
 	var gold := Forme.mat("aureola", "", {"albedo_color": Color(1, 0.85, 0.3), "emission_enabled": true, "emission": Color(1, 0.8, 0.3), "emission_energy_multiplier": 2.0})
 	var eye := Forme.mat("occhi_anima", "", {"albedo_color": Color(0.05, 0.05, 0.1)})
 	var prof := Forme.pts([[0.0, 1.62], [0.13, 1.6], [0.19, 1.5], [0.2, 1.38], [0.16, 1.28], [0.24, 1.2], [0.3, 0.9], [0.34, 0.4], [0.4, 0.05], [0.0, 0.05]])
