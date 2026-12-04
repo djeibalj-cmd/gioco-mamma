@@ -121,8 +121,8 @@ func _init() -> void:
 
 func _build_level() -> void:
 	env = make_env({"ambient_light_energy": 0.5, "tonemap_exposure": 1.0, "glow_intensity": 1.1, "glow_bloom": 0.15, "glow_hdr_threshold": 0.9,
-		"fog_enabled": true, "fog_light_color": Color(0.35, 0.05, 0.0), "fog_density": 0.016, "fog_sky_affect": 1.0,
-		"adjustment_saturation": 1.2, "background_mode": Environment.BG_COLOR, "background_color": Color(0.12, 0.01, 0.0)}, {
+		"fog_enabled": true, "fog_light_color": Color(0.25, 0.045, 0.0), "fog_density": 0.016, "fog_sky_affect": 1.0,
+		"adjustment_saturation": 1.05, "adjustment_contrast": 1.12, "background_mode": Environment.BG_COLOR, "background_color": Color(0.12, 0.01, 0.0)}, {
 		"sky_top_color": Color(0.3, 0.03, 0.0), "sky_horizon_color": Color(0.5, 0.1, 0.0), "ground_bottom_color": Color(0.2, 0.02, 0.0),
 		"ground_horizon_color": Color(0.5, 0.1, 0.0)})
 	hole_shader = Shader.new()
@@ -145,8 +145,10 @@ void fragment() {
 	ROUGHNESS = 0.9;
 }
 """
-	var rock := Forme.mat("roccia_inferno", "roccia", {"albedo_color": Color(0.8, 0.45, 0.35), "uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3),
-		"cull_mode": BaseMaterial3D.CULL_FRONT, "emission_enabled": true, "emission": Color(0.25, 0.04, 0.0), "emission_energy_multiplier": 0.6})
+	# roccia vulcanica scura e ruvida: la luce rossa viene dalle braci e dalla lava, non dalla roccia stessa
+	var rock := Forme.mat("roccia_inferno", "roccia", {"albedo_color": Color(0.5, 0.36, 0.31), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35),
+		"cull_mode": BaseMaterial3D.CULL_FRONT, "emission_enabled": true, "emission": Color(0.25, 0.04, 0.0), "emission_energy_multiplier": 0.22,
+		"normal_scale": 1.6, "roughness": 0.85})
 	var lava := Forme.mat("lava_anello", "", {"albedo_color": Color(1.0, 0.4, 0.05), "emission_enabled": true, "emission": Color(1.0, 0.35, 0.03),
 		"emission_energy_multiplier": 4.0, "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	var ledge := Forme.mat("cornice_inferno", "roccia", {"albedo_color": Color(0.35, 0.2, 0.17), "uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4)})

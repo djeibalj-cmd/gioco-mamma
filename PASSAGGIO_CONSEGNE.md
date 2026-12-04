@@ -191,3 +191,9 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
   - il fumetto dell'urlo segue la scena attiva.
 - Per un nuovo livello speciale basato su una di queste scene, si può partire da `spoiler3d.gd`
   (stanza, luci, pose e battute sono già lì).
+
+## Passata di realismo (livelli 2-15, stile del livello 1)
+- `Forme.mat` aggiunge da solo un micro-dettaglio (`_dettaglio`) a ogni materiale "a tinta unita": albedo con macchie/usura, normal map fine, ruvidità variabile (texture `assets/tex/dettaglio_*`, triplanare, scala `dettaglio_scala`, default 1.7). Saltato per materiali con texture, unshaded, trasparenti, emissivi, specchi, e con qualità livelli bassa. Per escluderlo su un materiale: `"liscio": true`.
+- `tools/texture_realismo.py` genera `dettaglio_*` e `prato_*` (erba vera, usata dal prato di Eredità, livello 10).
+- `livello_base.make_env` in qualità alta aggiunge SSR e SSIL più forte. Ogni livello ha l'ambiente ritoccato: ambient più basso (le ombre si vedono), contrasto ~1.1, sole con ombre morbide (angular), nebbia leggera. Regola: ambient alto + cielo chiaro = immagine piatta; nebbia volumetrica solo a densità bassissime (sennò latte).
+- Inferno: roccia vulcanica scura, la luce rossa viene dalla lava, saturazione 1.05.
