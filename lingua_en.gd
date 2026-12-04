@@ -1660,7 +1660,6 @@ const EN := {
 	"Prima finisco la telefonata": "Let me finish the call first",
 	"Ti richiamo io": "I'll call you back",
 	"Dall'Eden si sale. Attraverso i nove cieli, fino all'Empireo.\nLassù, sulla Candida Rosa, ti aspetta la mamma. Come Beatrice.\n\nW A S D    voli: passa DENTRO gli anelli di luce (ti tengono su)\nGli errori del Purgatorio ti pesano: nuvole nere da schivare.\nI / O / P    rispondi alla mamma\n\nIn cima, l'ultimo interrogatorio. Di persona. A raffica.": "From Eden you rise. Through the nine heavens, up to the Empyrean.\nUp there, on the White Rose, Mom is waiting. Like Beatrice.\n\nW A S D    fly: go THROUGH the rings of light (they keep you up)\nYour mistakes in Purgatory weigh on you: dark clouds to dodge.\nI / O / P    answer Mom\n\nAt the top, the final interrogation. In person. Rapid fire.",
-	"La mamma ti abbraccia.\nDopo tutto: il cameriere, l'appuntamento, la fuga, il colloquio,\nla ciabatta, il filo, il funerale, la call, la patente,\nl'eredità, l'aldilà, il dentista, l'Inferno, il Purgatorio...\n\n\"Era così difficile? Bastava rispondere.\"": "Mom hugs you.\nAfter everything: the waiter, the date, the getaway, the interview,\nthe slipper, the wire, the funeral, the call, the license,\nthe inheritance, the afterlife, the dentist, Hell, Purgatory...\n\n\"Was it that hard? All you had to do was answer.\"",
 	"Anche in Paradiso, la mamma si è arrabbiata.\nGli angeli hanno fatto finta di niente.\nSan Pietro ti ha restituito il telefono: \"Richiamala.\"": "Even in Paradise, Mom got angry.\nThe angels pretended not to notice.\nSaint Peter handed back your phone: \"Call her back.\"",
 	"Sei per strada? Sento delle campane.": "Are you on your way? I hear bells.",
 	"Sto arrivando, mamma. Davvero.": "I'm on my way, Mom. Really.",
@@ -1690,8 +1689,6 @@ const EN := {
 	"L'EMPIREO": "THE EMPYREAN",
 	"Eccoti. Finalmente. Siediti. No, stai in piedi. Rispondimi.": "There you are. Finally. Sit down. No, stand up. Answer me.",
 	"Vieni qua.": "Come here.",
-	"Bruciature all'Inferno: %d%%": "Burns in Hell: %d%%",
-	"Risposte sbagliate alla mamma (13-15): %d": "Wrong answers to Mom (13-15): %d",
 	"Grazie per aver giocato!\nSe il gioco vi piace, arriveranno nuovi livelli. Gratis.": "Thanks for playing!\nIf you like the game, new levels will come. For free.",
 	"La Divina Chiamata, I. Cadi nei gironi. Lei chiama.": "The Divine Calling, I. Fall through the circles. She calls.",
 	"La Divina Chiamata, II. Indovinelli sulla montagna.": "The Divine Calling, II. Riddles on the mountain.",
@@ -1724,4 +1721,6 @@ const EN := {
 	"Cancella le 7 P del PURGATORIO.": "Erase the 7 P's of PURGATORY.",
 	"La Divina Chiamata": "The Divine Calling",
 	"Arriva dalla mamma in PARADISO. Hai finito il gioco.": "Reach Mom in HEAVEN. You finished the game.",
+	"La mamma ti abbraccia. Dopo tutto quello che hai passato.\n\"Era così difficile? Bastava rispondere.\"": "Mom hugs you. After everything you went through.\n\"Was it that hard? All you had to do was answer.\"",
+	"Bruciature %d%%  ·  errori sulla montagna %d  ·  risposte sbagliate %d": "Burns %d%%  ·  mountain mistakes %d  ·  wrong answers %d",
 }

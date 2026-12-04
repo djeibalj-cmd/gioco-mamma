@@ -104,7 +104,7 @@ func _init() -> void:
 	gap_min = 2.0
 	gap_max = 3.2
 	intro_text = "Dall'Eden si sale. Attraverso i nove cieli, fino all'Empireo.\nLassù, sulla Candida Rosa, ti aspetta la mamma. Come Beatrice.\n\nW A S D    voli: passa DENTRO gli anelli di luce (ti tengono su)\nGli errori del Purgatorio ti pesano: nuvole nere da schivare.\nI / O / P    rispondi alla mamma\n\nIn cima, l'ultimo interrogatorio. Di persona. A raffica."
-	win_text = "La mamma ti abbraccia.\nDopo tutto: il cameriere, l'appuntamento, la fuga, il colloquio,\nla ciabatta, il filo, il funerale, la call, la patente,\nl'eredità, l'aldilà, il dentista, l'Inferno, il Purgatorio...\n\n\"Era così difficile? Bastava rispondere.\""
+	win_text = "La mamma ti abbraccia. Dopo tutto quello che hai passato.\n\"Era così difficile? Bastava rispondere.\""
 	ansia_lose_text = "Anche in Paradiso, la mamma si è arrabbiata.\nGli angeli hanno fatto finta di niente.\nSan Pietro ti ha restituito il telefono: \"Richiamala.\""
 	mom_questions = [
 		{"q": "Sei per strada? Sento delle campane.", "a": ["Sto arrivando, mamma. Davvero.", "Sono in cielo", "È la chiesa sotto casa"], "good": 0},
@@ -220,7 +220,7 @@ func _update_level(delta: float, diff: float) -> void:
 		Forme.sfx(self, "campana_cielo.wav", -6.0)
 		planet_mat.albedo_color = CIELI[c][2]
 		planet_mat.emission = CIELI[c][2]
-		planet.position = Vector3(rng.randf_range(-8, 8), 75.0, rng.randf_range(-8, 8))
+		planet.position = Vector3(rng.randf_range(14, 20) * (1.0 if rng.randf() < 0.5 else -1.0), 75.0, rng.randf_range(-12, 12))
 	env.background_color = env.background_color.lerp(CIELI[c][1], minf(1.0, delta * 1.5))
 	rise = lerpf(15.0, 24.0, diff)
 	# volo: piu' errori nel Purgatorio = piu' inerzia
@@ -346,9 +346,10 @@ func _start_empireo() -> void:
 	ui.white = 1.4
 	Forme.sfx(self, "campana_cielo.wav", -2.0)
 	rose.visible = true
-	env.background_color = Color(0.95, 0.88, 0.65)
-	env.fog_light_color = Color(1.0, 0.95, 0.85)
-	var p := rose.position + Vector3(0, 1.75, 3.2)
+	env.background_color = Color(0.85, 0.68, 0.32)
+	env.fog_enabled = false
+	cam.fov = 50.0
+	var p := rose.position + Vector3(0, 1.65, 2.6)
 	cam.transform = Transform3D(Basis.looking_at(rose.position + Vector3(0, 1.45, 0) - p, Vector3.UP), p)
 	ui.cielo = "L'EMPIREO"
 	ui.cielo_t = 3.0
@@ -410,7 +411,7 @@ func _animate(delta: float) -> void:
 		cam.rotation_degrees = Vector3(90 - vel.y * 2.0, 0, -vel.x * 2.5)
 	else:
 		# la mamma respira, la camera si avvicina piano
-		var p := rose.position + Vector3(sin(t * 0.3) * 0.2, 1.75, 3.2 - minf(emp_t, 30.0) * 0.03)
+		var p := rose.position + Vector3(sin(t * 0.3) * 0.15, 1.65, 2.6 - minf(emp_t, 30.0) * 0.025)
 		if end_t >= 0.0:
 			end_t += delta
 			p = rose.position + Vector3(0, 1.6, maxf(0.45, 2.3 - end_t * 0.6))
@@ -422,6 +423,6 @@ func _animate(delta: float) -> void:
 
 func _the_end() -> void:
 	var d := Commedia.carica()
-	var stats := tr("Bruciature all'Inferno: %d%%") % int(d["bruciature"]) + "\n" + tr("Errori sulla montagna: %d") % int(d["p_rimaste"]) + "\n" + tr("Risposte sbagliate alla mamma (13-15): %d") % (int(d["sbagli"]) + sbagli)
+	var stats := tr("Bruciature %d%%  ·  errori sulla montagna %d  ·  risposte sbagliate %d") % [int(d["bruciature"]), int(d["p_rimaste"]), int(d["sbagli"]) + sbagli]
 	var nota := tr("Grazie per aver giocato!\nSe il gioco vi piace, arriveranno nuovi livelli. Gratis.")
-	_finish(true, tr(win_text) + "\n\n" + stats + "\n\n" + nota)
+	_finish(true, tr(win_text) + "\n\n" + stats + "\n" + nota)
