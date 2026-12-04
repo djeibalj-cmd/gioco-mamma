@@ -1324,6 +1324,7 @@ func _regia(sc) -> void:
 				sc._finish(false, "La mamma e' entrata nel ristorante\ncol cappotto sopra la vestaglia.\nSi e' seduta al vostro tavolo e ha ordinato per tutti.")
 			elif lv == "cameriere3d.gd":
 				sc._finish(false, "La mamma e' gia' sotto casa tua\ncon la parmigiana e il giubbotto.")
+			return
 		elif END == "win":
 			var lt := {"cameriere3d.gd": 60.0, "appuntamento3d.gd": 60.0, "colloquio3d.gd": 60.0, "fuga3d.gd": 50.0}
 			if sc.get("level_time") != null:
