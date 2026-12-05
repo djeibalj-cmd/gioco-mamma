@@ -2,7 +2,7 @@ extends Node3D
 # LUCIFERO, il boss in fondo all'Inferno (livello 13, arena in lucifero3d.gd).
 # Tutto costruito col codice: torso muscoloso con la pelle da demone, gambe da caprone (ginocchio in
 # avanti, garretto, zoccoli), corna di montone, ali da pipistrello, coda con la punta a picca.
-# Dettagli ironici: il tridente e' un FORCHETTONE con infilzata una polpetta enorme, sul petto ha il
+# Il FORCONE da diavolo (tre rebbi con le punte a freccia) e la coda biforcuta. Dettagli ironici: sul petto ha il
 # tatuaggio "MAMMA" col cuore, e all'orecchio un auricolare bluetooth (e' sempre in attesa col servizio clienti).
 #
 # Coordinate del corpo (prima della scala BODY_SCALE): piedi a y = 0, guarda verso +Z.
@@ -404,28 +404,65 @@ func _build_legs() -> void:
 
 
 func _build_fork() -> void:
-	# il forchettone: manico di ferro con gli anelli d'oro, quattro rebbi, e la polpetta della nonna infilzata
+	# il FORCONE del diavolo: asta di ferro nero con l'impugnatura fasciata, tre rebbi (quello centrale dritto,
+	# i due laterali che si aprono e risalgono) con le punte a freccia, e uno spuntone in fondo all'asta
 	fork = Node3D.new()
 	torso.add_child(fork)
-	_mi(fork, Forme.cyl(0.018, 0.022, FORK_LEN, 14), mats["ferro"], Vector3(0, FORK_LEN * 0.5, 0))
-	for y in [0.05, FORK_GRIP - 0.12, FORK_GRIP + 0.12, FORK_LEN - 0.05]:
-		_mi(fork, Forme.cyl(0.03, 0.03, 0.035, 14), mats["oro"], Vector3(0, y, 0))
-	_mi(fork, Forme.sphere(0.035, 14), mats["oro"], Vector3(0, -0.01, 0))
-	var head_y := FORK_LEN
-	_mi(fork, Forme.rbox(0.26, 0.05, 0.035, 0.015), mats["ferro"], Vector3(0, head_y + 0.02, 0))
-	fork_glow = Forme.mat("rebbi_forchettone", "", {"albedo_color": Color(0.22, 0.2, 0.2), "metallic": 0.9, "roughness": 0.4,
+	var nero := Forme.mat("ferro_forcone", "", {"albedo_color": Color(0.09, 0.08, 0.08), "metallic": 0.85, "roughness": 0.38})
+	var cuoio := Forme.mat("cuoio_forcone", "pelle", {"albedo_color": Color(0.32, 0.05, 0.03), "roughness": 0.7, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
+	_mi(fork, Forme.cyl(0.02, 0.024, FORK_LEN, 14), nero, Vector3(0, FORK_LEN * 0.5, 0))
+	# fascia di cuoio dove la impugna, con gli anelli d'oro ai bordi
+	_mi(fork, Forme.cyl(0.03, 0.03, 0.3, 14), cuoio, Vector3(0, FORK_GRIP, 0))
+	for y in [FORK_GRIP - 0.16, FORK_GRIP + 0.16, FORK_LEN - 0.04]:
+		_mi(fork, Forme.cyl(0.034, 0.034, 0.03, 14), mats["oro"], Vector3(0, y, 0))
+	# spuntone in fondo
+	_mi(fork, Forme.cyl(0.0, 0.026, 0.12, 10), nero, Vector3(0, -0.06, 0), Vector3(180, 0, 0))
+	var h := FORK_LEN
+	fork_glow = Forme.mat("rebbi_forcone", "", {"albedo_color": Color(0.14, 0.12, 0.12), "metallic": 0.9, "roughness": 0.3,
 		"emission_enabled": true, "emission": Color(1.0, 0.3, 0.05), "emission_energy_multiplier": 0.0})
-	for i in 4:
-		var x := lerpf(-0.11, 0.11, float(i) / 3.0)
-		_mi(fork, Forme.cyl(0.004, 0.014, 0.3, 10), fork_glow, Vector3(x, head_y + 0.19, 0))
-	tines_tip = Vector3(0, head_y + 0.34, 0)
-	# polpetta enorme infilzata a meta' dei rebbi, con il sugo che cola
-	var meat := Forme.mat("polpetta_lucifero", "carne", {"albedo_color": Color(0.5, 0.26, 0.15), "roughness": 0.75, "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4)})
-	var sauce := Forme.mat("sugo_lucifero", "", {"albedo_color": Color(0.6, 0.05, 0.02), "roughness": 0.15, "liscio": true})
-	_mi(fork, Forme.sphere(0.16, 20), meat, Vector3(0.03, head_y + 0.18, 0.0), Vector3(20, 40, 0), Vector3(1.0, 0.92, 1.0))
-	_mi(fork, Forme.sphere(0.135, 16), sauce, Vector3(0.03, head_y + 0.265, 0.0), Vector3.ZERO, Vector3(1.0, 0.45, 1.0))
-	_mi(fork, Forme.capsule(0.012, 0.09), sauce, Vector3(0.1, head_y + 0.15, 0.03), Vector3(0, 0, 8))
-	_mi(fork, Forme.sphere(0.013, 8), Forme.mat("basilico", "", {"albedo_color": Color(0.1, 0.4, 0.08), "roughness": 0.6}), Vector3(0.05, head_y + 0.27, 0.03), Vector3(0, 0, 30), Vector3(1.4, 0.4, 1.0))
+	# collare che regge i rebbi
+	_mi(fork, Forme.sphere(0.045, 14), nero, Vector3(0, h + 0.01, 0), Vector3.ZERO, Vector3(1.0, 0.8, 0.7))
+	# rebbio centrale dritto
+	_mi(fork, Forme.cyl(0.013, 0.018, 0.36, 10), fork_glow, Vector3(0, h + 0.18, 0))
+	# rebbi laterali: si aprono a "U" e risalgono paralleli
+	for sd in [-1.0, 1.0]:
+		var path := [Vector3(0, h + 0.0, 0), Vector3(sd * 0.05, h + 0.012, 0), Vector3(sd * 0.11, h + 0.045, 0), Vector3(sd * 0.15, h + 0.11, 0),
+			Vector3(sd * 0.165, h + 0.2, 0), Vector3(sd * 0.165, h + 0.3, 0)]
+		_mi(fork, _sweep("rebbio_forcone_%d" % int(sd), path, [0.02, 0.019, 0.017, 0.015, 0.014, 0.012], 10), fork_glow)
+	# punte a freccia (rombo piatto con le alette): sono quelle "da diavolo"
+	for x in [-0.165, 0.0, 0.165]:
+		var top := 0.3 if x != 0.0 else 0.36
+		_mi(fork, _arrow_mesh(0.11, 0.05, 0.016), fork_glow, Vector3(x, h + top - 0.01, 0))
+	tines_tip = Vector3(0, h + 0.47, 0)
+
+
+static func _arrow_mesh(length: float, half_w: float, thick: float) -> ArrayMesh:
+	# punta a freccia: rombo piatto (base con le alette rivolte indietro), spessore al centro
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tip := Vector3(0, length, 0)
+	var l := Vector3(-half_w, length * 0.12, 0)
+	var r := Vector3(half_w, length * 0.12, 0)
+	var notch := Vector3(0, length * 0.3, 0)
+	var bl := Vector3(-half_w * 0.75, -length * 0.08, 0)
+	var br := Vector3(half_w * 0.75, -length * 0.08, 0)
+	var base := Vector3(0, 0, 0)
+	var f := Vector3(0, 0, thick)
+	var bk := Vector3(0, 0, -thick)
+	var ctr := Vector3(0, length * 0.35, 0)
+	# contorno: tip -> r -> br -> base -> bl -> l -> tip ; il centro e' rialzato (davanti) e incavato (dietro)
+	var rim := [tip, r, br, base, bl, l]
+	for i in rim.size():
+		var a0: Vector3 = rim[i]
+		var a1: Vector3 = rim[(i + 1) % rim.size()]
+		st.add_vertex(ctr + f)
+		st.add_vertex(a0)
+		st.add_vertex(a1)
+		st.add_vertex(ctr + bk)
+		st.add_vertex(a1)
+		st.add_vertex(a0)
+	st.generate_normals()
+	return st.commit()
 
 
 func _build_wings() -> void:
@@ -944,28 +981,50 @@ func _place_tail() -> void:
 		var u := float(i) / 13.0
 		radii.append(lerpf(0.035, 0.008, u))
 		var sway := sin(t * 1.7 - u * 3.0) * 0.22 + sin(t * 0.7) * 0.1
-		d = (d + Vector3(sway * 0.35, -0.08 + u * 0.12, 0.0)).normalized()
+		# la coda scende verso terra e poi la punta si rialza (si vedono bene le due picche)
+		d = (d + Vector3(sway * 0.35, -0.05 + u * u * 0.7, 0.0)).normalized()
 		p += d * 0.085
 	var m := _sweep("", pts, radii, 9)
-	# punta a picca
+	# coda BIFORCUTA: in fondo si divide in due punte, ognuna con la sua piccola picca
 	var tip: Vector3 = pts[pts.size() - 1]
 	var td: Vector3 = (pts[pts.size() - 1] - pts[pts.size() - 2]).normalized()
+	var side := td.cross(Vector3.UP).normalized()
+	if side.length() < 0.1:
+		side = Vector3.RIGHT
+	var nrm := side.cross(td).normalized()
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var side := td.cross(Vector3.UP).normalized()
-	var nrm := side.cross(td).normalized()
-	var a := tip + td * 0.13
-	var l := tip + td * 0.02 + side * 0.06
-	var r := tip + td * 0.02 - side * 0.06
-	var b := tip - td * 0.01
-	var th := nrm * 0.012
-	for tri in [[a, l, b], [a, b, r]]:
-		st.add_vertex(tri[0] + th)
-		st.add_vertex(tri[1])
-		st.add_vertex(tri[2])
-		st.add_vertex(tri[0] - th)
-		st.add_vertex(tri[2])
-		st.add_vertex(tri[1])
-	st.generate_normals()
-	tail_tip.mesh = st.commit()
+	var sp := SurfaceTool.new()
+	sp.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sdv in [-1.0, 1.0]:
+		var sd := float(sdv)
+		var pd := (td + side * sd * 0.75).normalized()
+		var p0 := tip - td * 0.01
+		var p1 := p0 + pd * 0.07 + td * 0.015
+		var p2 := p1 + (pd * 0.6 + td * 0.4).normalized() * 0.07
+		var prong := _sweep("", [p0, p1, p2], [0.011, 0.01, 0.008], 7)
+		st.append_from(prong, 0, Transform3D.IDENTITY)
+		# piccola picca in punta, piatta nel piano della biforcazione
+		var dir := (p2 - p1).normalized()
+		# la picca sta nel piano della forcella (si vede di fronte e da dietro)
+		var sx := (pd - dir * pd.dot(dir)).normalized() * sd
+		if sx.length() < 0.1:
+			sx = side
+		var pn := dir.cross(sx).normalized()
+		var a := p2 + dir * 0.12
+		var l := p2 + dir * 0.01 + sx * 0.055
+		var r := p2 + dir * 0.01 - sx * 0.055
+		var b := p2 - dir * 0.006
+		var th := pn * 0.014
+		for tri in [[a, l, b], [a, b, r]]:
+			sp.add_vertex(tri[0] + th)
+			sp.add_vertex(tri[1])
+			sp.add_vertex(tri[2])
+			sp.add_vertex(tri[0] - th)
+			sp.add_vertex(tri[2])
+			sp.add_vertex(tri[1])
+	sp.generate_normals()
+	var tm := st.commit()
+	sp.commit(tm)
+	tail_tip.mesh = tm
 	tail_mi.mesh = m

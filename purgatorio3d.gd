@@ -49,7 +49,7 @@ const DOMANDE := [
 	{"q": "Livello 10: con cosa ti picchiava la zia Carmela?", "a": ["La borsetta", "Il bastone", "Una ciabatta"]},
 	{"q": "Livello 11: che lavoro facevi nell'aldila'?", "a": ["Smistavo le anime", "Il portinaio", "L'angelo custode"]},
 	{"q": "Livello 12: quanto costava l'otturazione dal dentista?", "a": ["380 euro", "80 euro", "Gratis"]},
-	{"q": "Livello 13: cosa aveva infilzato Lucifero sul forchettone?", "a": ["Una polpetta", "Una salsiccia", "Un'anima"]},
+	{"q": "Livello 13: cosa ha tatuato Lucifero sul petto?", "a": ["MAMMA col cuore", "Un teschio", "Il suo nome"]},
 	{"q": "Livello 13: cosa raccoglievi cadendo nel pozzo?", "a": ["I lumini", "Le monete", "Le anime"]},
 	{"q": "Livello 13: cosa ti mandava la mamma per battere Lucifero?", "a": ["Le ciabatte", "Le lasagne", "Le preghiere"]},
 ]

@@ -231,3 +231,9 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - Mani: `MANO_PIATTA`, `HANG_DROP` 1.50, pitch -0.32 quando ti aggrappi; polsino = corto tubo di felpa (niente toro nero).
 - `_anima` usa `A.passante` (tunica di lino, mani giunte; cornice 1 col masso sulle spalle). `_build_vegetation`: giunchi (MultiMesh) e cipressi. `_far(nodo, distanza, ombra)` = visibility range per i dettagli.
 - 13 bis: `home3d.BIS = 15`, carta con `etichetta` "13b"; `Commedia.bis` = 1 dal menu.
+
+## Lucifero zip 17
+- `lucifero3d.gd`: `_on_mom_good` fa scendere una ciabatta 3-6.5 m davanti al giocatore dentro `_divine_beam` (cilindri additivi bianchi + polvere dorata + luce); il fascio resta fino alla raccolta. Tiro: CLIC / F (pad RT). SHIFT (pad RB) = scatto (`SPRINT_MOVE`, `STAMINA_*`, barra FIATO in BossUI). Spazzata `SWEEP_R` = 4.6.
+- Lava: shader con placche di Voronoi, crepe piu' larghe vicino alla riva, pozze, colore a corpo nero. Piattaforma: materiale `basalto_vulcanico` triplanare con emissione nelle crepe.
+- `lucifero.gd`: `_build_fork` = forcone di ferro nero a 3 rebbi con punte a freccia (`_arrow_mesh`); `_place_tail` = coda che sale e si biforca, punte a freccia su una superficie separata (nella stessa SurfaceTool non si vedevano).
+- Prove: `tools/prove/prova_luc.gd` (arena, fascio, forcone, coda, scatto), `tools/prove/prova_export.gd` (esporta lucifero.glb).

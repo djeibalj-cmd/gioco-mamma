@@ -16,7 +16,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
    2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
    3. **invialo all'utente**.
    L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
-   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 16 → il prossimo è il 17.**
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 17 → il prossimo è il 18.**
    - Comando (dalla cartella del repository; sostituisci N):
      ```
      sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
@@ -112,7 +112,7 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 - **Zip 15**:
   - BOSS LUCIFERO alla fine dell'inferno (`lucifero3d.gd`, scena `lucifero3d.tscn`): arena su piattaforma nella lava, prima persona, rotolata, la mamma manda ciabatte dal cielo a ogni risposta giusta, si tirano a Lucifero (in testa fa piu' male). Attacchi: schiacciata, spazzata, palla di fuoco, ruggito (fase 2), salto + meteore + picchiata. 3 tentativi (`Commedia.tentativi`), a 0 si rifà l'inferno.
   - PURGATORIO RIFATTO da zero: parkour in prima persona su una montagna a spirale (vedi PASSAGGIO_CONSEGNE).
-- **Zip 16** (ultimo): purgatorio sistemato dopo le critiche ("fa pena", "sembra fatto da un bambino dell'asilo"):
+- **Zip 16**: purgatorio sistemato dopo le critiche ("fa pena", "sembra fatto da un bambino dell'asilo"):
   - non si vede piu' dentro la montagna (facce girate verso fuori + collisione solida a cilindri che la roccia non supera mai);
   - salita sicura (`_free_at` prova piu' punti d'arrivo, se non c'e' posto non sale) + anti-incastro (dopo 0.25 s dentro qualcosa ti tira fuori); se l'appiglio crolla ti lasci;
   - bivio: riquadro grande con domanda e le 3 risposte SINISTRA/CENTRO/DESTRA (ordinate come le vedi); la risposta conta quando premi SPAZIO per salire (prima puoi cambiare); al bivio la mamma non chiama;
@@ -120,7 +120,14 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - mani appese: palmo SOPRA la pietra (`MANO_PIATTA`), occhi 12 cm sopra il bordo;
   - grafica: montagna rugosa con colori, lastre con corpo di roccia + lastricato + speroni, anime vere in piedi che pregano (superbi col masso), cipressi e giunchi sulla spiaggia; dettagli piccoli spariscono da lontano (`_far`) per non appesantire;
   - livello extra **13 BIS - LUCIFERO** nel menu (pagina 4, si sblocca col 13): Lucifero subito, 3 tentativi, finiti si riprova Lucifero (`Commedia.bis`).
-  - **IL PROSSIMO ZIP E' IL 17.**
+- **Zip 17** (ultimo): Lucifero migliorato:
+  - ciabatta a OGNI risposta giusta alla mamma: fascio di luce bianca divina (`_divine_beam`) davanti al giocatore, la ciabatta scende dal cielo; il fascio resta finche' non la raccogli. Prima SHIFT tirava la ciabatta (sprecata): ora si tira con CLIC o F;
+  - spazzata: sempre 180 gradi ma corta (`SWEEP_R` 4.6, attacco ravvicinato);
+  - SHIFT = scatto con barra FIATO come il livello 5;
+  - forcone vero a 3 punte con punte a freccia (niente piu' polpetta), coda biforcuta con 2 punte a freccia;
+  - lava nuova (croste di basalto e crepe incandescenti, shader in `_build_lava`), pavimento di basalto vulcanico (`basalto_vulcanico_*` da `tools/texture_realismo.py`);
+  - export GLB di Lucifero per Meshy: `tools/prove/prova_export.gd` (l'utente vuole farsi fare un modello migliore da un'altra IA; se manda un .glb, importarlo e attaccarci forcone/attacchi).
+  - **IL PROSSIMO ZIP E' IL 18.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre

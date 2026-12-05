@@ -7,6 +7,7 @@
   roccia_infernale  roccia vulcanica grezza bordeaux/cremisi del pozzo dell'Inferno: creste, crepe, vene di lava
               (mappa _e.png di emissione), impurita' minerali (zolfo, cenere), cavita' scure
   masso_lavico  basalto scuro con chiazze ossidate e crepe di lava (massi che cadono nell'Inferno)
+  basalto_vulcanico  pavimento dell'arena di Lucifero: basalto poroso quasi nero, pieghe a corda, scorie, cenere, cristalli
   prato       erba vera vista dall'alto (fili, trifoglio, zolle, terra che si vede)
 Uso: python3 tools/texture_realismo.py [nome]
 """
@@ -130,6 +131,85 @@ def make_roccia_infernale(nome="roccia_infernale", seed=666,
     save(nome, np.clip(col, 0, 1), hm * 3.2, ao, rough)
     emi = np.stack([np.clip(glow * 1.7, 0, 1), np.clip(glow * 0.55, 0, 1), np.clip(glow * 0.08, 0, 1)], -1)
     Image.fromarray((emi * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", nome + "_e.png"), optimize=True)
+
+
+def make_basalto_vulcanico():
+    """roccia vulcanica VERA per il pavimento dell'arena di Lucifero: basalto quasi nero e poroso
+    (vescicole = bollicine di gas rimaste nella roccia), colata "a corda" (pahoehoe) con le pieghe,
+    lastre spaccate dal raffreddamento, scorie rosso-brune ossidate, cenere grigia nelle conche,
+    cristalli che luccicano (olivina), crepe calde rare (mappa _e.png)."""
+    rng = np.random.default_rng(1313)
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) / S
+    big = fbm(S, S, 3, 3, 5, rng)
+    mid = fbm(S, S, 8, 8, 5, rng)
+    grain = noise(S, S, 380, 380, rng)
+    grit = noise(S, S, 120, 120, rng)
+    # pieghe "a corda": onde curve deformate da rumore (la lava si e' raggrinzita raffreddandosi)
+    w1 = (fbm(S, S, 4, 4, 4, rng) - 0.5) * 3.0
+    rope_t = (xx * 2 + yy * 1) * 2 * np.pi * 9.0 + w1 * 9.0
+    rope = (0.5 + 0.5 * np.sin(rope_t)) ** 2.2
+    rope_zone = np.clip((fbm(S, S, 3, 3, 3, rng) - 0.45) * 4.0, 0, 1)
+    # lastre da raffreddamento: Voronoi storto, giunti stretti
+    wx = (fbm(S, S, 5, 5, 4, rng) - 0.5) * 60.0
+    wy = (fbm(S, S, 5, 5, 4, rng) - 0.5) * 60.0
+    cd = _worley_f2f1(S, 18, rng, (wx, wy))
+    joint = np.clip(1.0 - cd / (2.5 + 3.0 * grit), 0, 1) ** 1.4
+    # vescicole: tante bollicine piccole (buchi scuri con l'orlo un po' rialzato)
+    ves_h = np.zeros((S, S), np.float32)
+    ves_dark = np.zeros((S, S), np.float32)
+    dens = fbm(S, S, 4, 4, 3, rng)
+    for _ in range(9000):
+        x, y = rng.integers(0, S, 2)
+        if rng.random() > dens[y, x] * 1.4:
+            continue
+        r = rng.choice([1, 1, 1, 2, 2, 2, 3, 4])
+        y0, y1, x0, x1 = y - r - 1, y + r + 2, x - r - 1, x + r + 2
+        gy, gx = np.mgrid[y0:y1, x0:x1]
+        el = rng.uniform(0.6, 1.6)
+        d = np.sqrt(((gy - y) * el) ** 2 + ((gx - x) / el) ** 2) / max(r, 1)
+        hole = np.clip(1.0 - d, 0, 1)
+        rim = np.clip(1.0 - np.abs(d - 1.1) * 3.0, 0, 1) * 0.35
+        iy, ix = gy % S, gx % S
+        ves_h[iy, ix] += rim - hole * 1.2
+        ves_dark[iy, ix] = np.maximum(ves_dark[iy, ix], hole)
+    # superficie grezza da colata raffreddata: creste a piu' scale (ridged), non una lastra liscia
+    rg1 = np.clip(1.0 - np.abs(fbm(S, S, 14, 14, 5, rng) * 2.0 - 1.0), 0, 1)
+    rg2 = np.clip(1.0 - np.abs(fbm(S, S, 36, 36, 4, rng) * 2.0 - 1.0), 0, 1)
+    rg3 = np.clip(1.0 - np.abs(fbm(S, S, 90, 90, 3, rng) * 2.0 - 1.0), 0, 1)
+    hm = (1.2 * big + 0.6 * mid + 1.5 * rg1 ** 2.0 + 0.9 * rg2 ** 2.2 + 0.4 * rg3 ** 2.0 + 0.6 * rope * rope_zone
+          + 0.2 * grit - 1.1 * joint + 0.5 * ves_h)
+    hm = blur(hm, 0.6)
+    h01 = (hm - hm.min()) / (hm.max() - hm.min())
+    # colore: basalto quasi nero, un filo bluastro sulle parti lisce, bruno dove e' scoria
+    col = lerp(c(12, 11, 11), c(58, 54, 52), np.clip(h01 * 1.6 - 0.25, 0, 1) ** 1.2)
+    col = col * (0.75 + 0.45 * rg2 ** 2)[..., None]
+    col = lerp(col, c(62, 60, 62), np.clip((h01 - 0.7) * 3.0, 0, 1) * 0.6)
+    scoria = np.clip((fbm(S, S, 7, 7, 5, rng) - 0.58) * 3.0, 0, 1) * np.clip(rg1 * 1.5 - 0.3, 0, 1)
+    col = lerp(col, c(66, 36, 26), scoria * 0.5)
+    ox = np.clip((fbm(S, S, 9, 9, 3, rng) - 0.6) * 4.0, 0, 1) * scoria
+    col = lerp(col, c(100, 50, 30), ox * 0.35)
+    # cenere grigia depositata nelle conche e nei giunti
+    ash = np.clip((0.42 - h01) * 2.6, 0, 1) * np.clip(grit * 1.6 - 0.3, 0, 1)
+    col = lerp(col, c(92, 88, 84), ash * 0.5)
+    col = lerp(col, c(70, 66, 62), joint[..., None][..., 0] * 0.25)
+    # buchi delle vescicole: neri
+    col = col * (1.0 - 0.75 * np.clip(ves_dark, 0, 1))[..., None]
+    # cristalli che luccicano (olivina verdina e plagioclasio chiaro)
+    gl = blur((rng.random((S, S)) > 0.9992).astype(np.float32), 0.45) * 2.0
+    gl2 = blur((rng.random((S, S)) > 0.9996).astype(np.float32), 0.5) * 2.0
+    col = lerp(col, c(70, 82, 50), np.clip(gl, 0, 1) * 0.35)
+    col = lerp(col, c(120, 118, 112), np.clip(gl2, 0, 1) * 0.3)
+    col *= (0.9 + 0.18 * grain)[..., None] * (0.9 + 0.2 * grit)[..., None]
+    # crepe calde: solo in pochi giunti, sottili
+    hot = np.clip((fbm(S, S, 3, 3, 3, rng) - 0.6) * 5.0, 0, 1)
+    lava = np.clip(joint * 1.7 - 0.5, 0, 1) * hot
+    col = lerp(col, c(90, 20, 6), np.clip(lava, 0, 1) * 0.7)
+    ao = np.clip(0.35 + 0.85 * blur(h01, 2.0), 0.25, 1.0) * (1.0 - 0.5 * joint) * (1.0 - 0.6 * np.clip(ves_dark, 0, 1))
+    rough = np.clip(0.93 + 0.06 * (grain - 0.5) - 0.45 * np.clip(gl + gl2, 0, 1) - 0.15 * (1 - rope_zone) * 0.3, 0.4, 1.0)
+    save("basalto_vulcanico", np.clip(col, 0, 1), hm * 4.5, ao, rough)
+    glow = blur(lava, 1.2)
+    emi = np.stack([np.clip(glow * 1.8, 0, 1), np.clip(glow * 0.5, 0, 1), np.clip(glow * 0.06, 0, 1)], -1)
+    Image.fromarray((emi * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", "basalto_vulcanico_e.png"), optimize=True)
 
 
 def make_pelle_demone():

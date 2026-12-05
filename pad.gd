@@ -50,7 +50,7 @@ const MAPPE := {
 	# patente: anche i grilletti frenano
 	"patente3d": {"LT": KEY_SPACE, "RT": KEY_SPACE},
 	# Lucifero: A rotola, RT/RB tira la ciabatta
-	"lucifero3d": {"RT": KEY_F, "RB": KEY_F},
+	"lucifero3d": {"RT": KEY_F, "RB": KEY_SHIFT},
 	# Purgatorio (parkour): RT si aggrappa, RB corre, LB lumino
 	"purgatorio3d": {"RT": KEY_E, "RB": KEY_SHIFT, "LB": KEY_Q},
 }
@@ -72,7 +72,7 @@ const LEGENDE := {
 	"inferno3d": [[["STICK"], "ti sposti mentre cadi"], [["X", "Y", "B"], "rispondi alla mamma"]],
 	"purgatorio3d": [[["STICK"], "cammini (destra: guardi)"], [["A"], "salti"], [["RT"], "ti aggrappi / sali"], [["RB"], "corri"], [["LB"], "lumino"], [["X", "Y", "B"], "la mamma"]],
 	"paradiso3d": [[["STICK"], "voli negli anelli"], [["X", "Y", "B"], "rispondi alla mamma"]],
-	"lucifero3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
+	"lucifero3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
 }
 
 const COLORI := {

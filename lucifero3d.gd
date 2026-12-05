@@ -28,6 +28,11 @@ const BOSS_HP := 100.0
 const DMG_BODY := 7.0
 const DMG_HEAD := 12.0
 const MAX_CARRY := 5
+const SWEEP_R := 4.6             # portata della spazzata: attacco ravvicinato (ampiezza sempre 180 gradi)
+const SPRINT_MOVE := 8.6         # SHIFT: scatto (come nel livello 5, consuma il fiato)
+const STAMINA_DRAIN := 32.0
+const STAMINA_REGEN := 18.0
+const STAMINA_LOCK := 35.0
 const LUC_COL := Color(1.0, 0.45, 0.3)
 
 const BATTUTE_INIZIO := [
@@ -54,6 +59,8 @@ class BossUI extends Control:
 	var fase2 := false
 	var carry := 0
 	var tries := 3
+	var stamina := 100.0
+	var winded := false
 	var flash := 0.0
 	var fade := 0.0
 	var show_bar := false
@@ -117,6 +124,12 @@ class BossUI extends Control:
 		draw_style_box(sb2, Rect2(cx, cy, 210, 50))
 		draw_colored_polygon(_slipper_poly(Vector2(cx + 30, cy + 25), 1.0), Color(0.95, 0.55, 0.7))
 		draw_string(font, Vector2(cx + 56, cy + 33), tr("CIABATTE x %d") % carry, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 0.9, 0.95))
+		# fiato (SHIFT = scatto)
+		var fy := cy + 62.0
+		draw_string(font, Vector2(cx, fy + 12), tr("FIATO") + ("  -  " + tr("SENZA FIATO!") if winded else ""), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 0.85, 0.6) if not winded else Color(1.0, 0.4, 0.3))
+		draw_rect(Rect2(cx - 2, fy + 18, 214, 14), Color(0, 0, 0, 0.75))
+		var fc := Color(0.55, 0.9, 1.0) if not winded else Color(0.9, 0.3, 0.2)
+		draw_rect(Rect2(cx, fy + 20, 210.0 * clampf(stamina / 100.0, 0.0, 1.0), 10), fc)
 		if hint != "":
 			draw_string(font, Vector2(0, H - 24), hint, HORIZONTAL_ALIGNMENT_CENTER, W, 17, Color(1, 0.9, 0.75, 0.85))
 		# mirino
@@ -169,6 +182,9 @@ var carry := 0
 var throw_t := -1.0
 var throw_cd := 0.0
 var throw_pending := false
+var stamina := 100.0
+var winded := false
+var sprinting := false
 var step_t := 0.0
 var shake := 0.0
 var land_t := -1.0
@@ -210,14 +226,14 @@ func _init() -> void:
 	gap_min = 1.6
 	gap_max = 3.0
 	good_drop = 14.0
-	intro_text = "In fondo al pozzo c'e' LUI. E ti stava aspettando.\n\nW A S D  ti muovi      MOUSE  guardi e miri\nSPAZIO  rotoli (mentre rotoli niente ti colpisce)\nCLIC  tiri una ciabatta della mamma\nI / O / P  (o 1 / 2 / 3)  rispondi alla mamma\n\nOgni risposta giusta: la mamma ti manda una CIABATTA dal cielo.\nRaccoglila e tirala a Lucifero. In testa fa piu' male."
+	intro_text = "In fondo al pozzo c'e' LUI. E ti stava aspettando.\n\nW A S D  ti muovi      MOUSE  guardi e miri\nSPAZIO  rotoli (mentre rotoli niente ti colpisce)\nSHIFT  scatto (consuma il fiato)\nCLIC / F  tiri una ciabatta della mamma\nI / O / P  (o 1 / 2 / 3)  rispondi alla mamma\n\nOgni risposta giusta: un fascio di luce dal cielo e la mamma ti manda una CIABATTA.\nRaccoglila e tirala a Lucifero. In testa fa piu' male."
 	win_text = "Lucifero si e' arreso.\nHa chiesto il numero di tua madre. Per scusarsi.\nVirgilio: \"Andiamo, prima che cambi idea.\""
 	ansia_lose_text = "La mamma ha mandato TUTTE le ciabatte insieme.\nAnche quelle invernali.\nHanno colpito te."
 	mom_questions = [
-		{"q": "Chi e' quel signore che urla? Ti tratta male?", "a": ["E' un collega, mamma, e' fatto cosi'", "E' Lucifero", "Si', e ha un forchettone"], "good": 0},
+		{"q": "Chi e' quel signore che urla? Ti tratta male?", "a": ["E' un collega, mamma, e' fatto cosi'", "E' Lucifero", "Si', e ha un forcone"], "good": 0},
 		{"q": "Ti arriva la ciabatta? L'ho tirata forte.", "a": ["Arrivata, grazie mamma!", "Mi hai preso in testa", "Quale ciabatta?"], "good": 0},
 		{"q": "Hai detto grazie al signore con le corna?", "a": ["Certo, mamma", "Mamma, mi vuole uccidere", "Non ancora"], "good": 0},
-		{"q": "C'e' da mangiare li'? Ha una polpetta enorme in mano!", "a": ["Ho gia' mangiato, mamma", "E' la sua arma", "Gliela rubo e te la porto"], "good": 0},
+		{"q": "Ma che ha in mano quello? Un rastrello? Ti fa sistemare il giardino?", "a": ["E' un forcone, mamma, sto bene", "Si', poi vengo a casa", "Mi sta pungendo"], "good": 0},
 		{"q": "Perche' fa cosi' caldo? Hai acceso la stufa?", "a": ["No mamma, c'e' un po' di lava", "Sono all'Inferno", "Si', l'ho alzata io"], "good": 0},
 		{"q": "Non rotolare per terra che ti sporchi!", "a": ["Va bene mamma, sto attento", "Devo schivare il fuoco", "Lo faccio per sport"], "good": 0},
 		{"q": "Gli hai detto che sei mio figlio?", "a": ["Si', ora mi rispetta", "Peggio, ora mi odia", "Lo sa gia'"], "good": 0},
@@ -308,31 +324,98 @@ void fragment() {
 
 
 func _build_lava() -> void:
+	# lava VERA da vulcano: lago di roccia fusa con le croste nere che galleggiano e si spaccano;
+	# nelle crepe la lava e' gialla-bianca al centro, arancio e rosso ai bordi (colore del corpo nero).
+	# Scorre lenta, le croste si muovono e si deformano, vicino alla piattaforma ribolle (piu' fusa).
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D n1 : repeat_enable, filter_linear_mipmap;
 uniform sampler2D n2 : repeat_enable, filter_linear_mipmap;
+uniform float shore = 15.4;
 varying vec3 wp;
+vec2 hash2(vec2 p) {
+	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+	return fract(sin(p) * 43758.5453);
+}
+// distanza dal bordo delle placche (F2 - F1) e id della placca
+vec3 vor(vec2 x, float t) {
+	vec2 n = floor(x);
+	vec2 f = fract(x);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	vec2 id = vec2(0.0);
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 o = hash2(n + g);
+			o = 0.5 + 0.42 * sin(t * 0.25 + 6.2831 * o);
+			vec2 r = g + o - f;
+			float d = dot(r, r);
+			if (d < f1) { f2 = f1; f1 = d; id = n + g; }
+			else if (d < f2) { f2 = d; }
+		}
+	}
+	return vec3(sqrt(f2) - sqrt(f1), hash2(id));
+}
+float heat_at(vec2 p, float t, out float plate) {
+	// scorrimento + deformazione: la superficie si muove come un fluido denso
+	vec2 flow = vec2(0.045, 0.03) * t;
+	vec2 w = vec2(texture(n1, p * 0.011 + flow * 0.1).r, texture(n1, p * 0.011 + vec2(0.37, 0.71) - flow * 0.1).r) - 0.5;
+	vec2 q = p * 0.32 + w * 2.6 + flow;
+	vec3 v = vor(q, t);
+	plate = v.y;
+	float big = texture(n1, p * 0.016 + flow * 0.05).r;
+	float det = texture(n2, p * 0.09 - flow * 0.3).r;
+	// larghezza delle crepe: dove il lago e' piu' caldo le croste si aprono di piu'
+	float r = length(p);
+	float near = 1.0 - smoothstep(shore, shore + 7.0, r);
+	float open = 0.035 + 0.11 * smoothstep(0.45, 0.75, big) + 0.09 * near;
+	float crack = 1.0 - smoothstep(0.0, open, v.x + (det - 0.5) * 0.07);
+	// "pozze" dove la crosta si e' sciolta del tutto
+	float pool = smoothstep(0.7, 0.82, big + near * 0.08 + (det - 0.5) * 0.15);
+	return clamp(max(crack, pool), 0.0, 1.0);
+}
+vec3 blackbody(float t) {
+	// rosso scuro -> rosso -> arancio -> giallo -> bianco caldo
+	vec3 c = mix(vec3(0.35, 0.015, 0.0), vec3(1.0, 0.12, 0.0), smoothstep(0.0, 0.35, t));
+	c = mix(c, vec3(1.0, 0.42, 0.02), smoothstep(0.3, 0.6, t));
+	c = mix(c, vec3(1.0, 0.75, 0.2), smoothstep(0.6, 0.88, t));
+	c = mix(c, vec3(1.0, 0.95, 0.75), smoothstep(0.9, 1.0, t));
+	return c;
+}
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += sin(wp.x * 0.35 + TIME * 0.9) * 0.08 + cos(wp.z * 0.3 + TIME * 0.7) * 0.08;
+	VERTEX.y += sin(wp.x * 0.21 + TIME * 0.5) * 0.06 + cos(wp.z * 0.17 + TIME * 0.4) * 0.06;
 }
 void fragment() {
 	vec2 p = wp.xz;
-	float a = texture(n1, p * 0.018 + vec2(TIME * 0.004, TIME * 0.003)).r;
-	float b = texture(n2, p * 0.06 - vec2(TIME * 0.01, -TIME * 0.007)).r;
-	float n = a * 0.7 + b * 0.3;
-	float crepe = 1.0 - smoothstep(0.015, 0.07, abs(n - 0.5));
-	float pozze = smoothstep(0.58, 0.7, n);
-	float m = clamp(max(crepe, pozze), 0.0, 1.0);
-	float pulse = 0.85 + 0.15 * sin(TIME * 2.0 + p.x * 0.2);
-	vec3 lava = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.62, 0.15), b * m);
-	vec3 crosta = mix(vec3(0.05, 0.02, 0.015), vec3(0.14, 0.05, 0.03), b);
-	ALBEDO = mix(crosta, lava * 0.35, m);
-	EMISSION = lava * m * 3.2 * pulse + vec3(0.35, 0.05, 0.0) * (1.0 - m) * 0.25;
-	ROUGHNESS = mix(0.95, 0.35, m);
+	float t = TIME;
+	float plate;
+	float h = heat_at(p, t, plate);
+	// rilievo: le croste stanno piu' in alto della lava fusa (normale dalle differenze)
+	float e = 0.06;
+	float pdx;
+	float pdz;
+	float hx = heat_at(p + vec2(e, 0.0), t, pdx);
+	float hz = heat_at(p + vec2(0.0, e), t, pdz);
+	vec3 nrm = normalize(vec3((hx - h) / e * 0.18, 1.0, (hz - h) / e * 0.18));
+	NORMAL = normalize((VIEW_MATRIX * vec4(nrm, 0.0)).xyz);
+	float det = texture(n2, p * 0.35).r;
+	float det2 = texture(n2, p * 1.3 + vec2(0.3, 0.1)).r;
+	// crosta: basalto nero-grigio, ruvido, un filo rossastro dove e' sottile (vicino alle crepe)
+	vec3 crust = mix(vec3(0.018, 0.016, 0.015), vec3(0.075, 0.065, 0.06), det * 0.7 + det2 * 0.3);
+	crust *= 0.75 + 0.5 * plate;
+	float thin = smoothstep(0.0, 0.5, h);
+	// temperatura: massima al centro della crepa, pulsa piano
+	float temp = clamp(h * (0.82 + 0.18 * sin(t * 1.3 + plate * 6.28 + p.x * 0.15)) + (det2 - 0.5) * 0.15, 0.0, 1.0);
+	vec3 molten = blackbody(temp);
+	float m = smoothstep(0.35, 0.9, h);
+	ALBEDO = mix(crust, molten * 0.25, m);
+	ROUGHNESS = mix(0.92, 0.45, m);
+	SPECULAR = 0.3;
+	EMISSION = molten * (m * (1.3 + 3.2 * temp * temp)) + vec3(0.5, 0.05, 0.0) * thin * (1.0 - m) * 0.5;
 }
 """
 	lava_mat = ShaderMaterial.new()
@@ -362,14 +445,15 @@ func _r_plat(th: float) -> float:
 
 func _build_platform() -> void:
 	# piattaforma di roccia infernale: bordo irregolare, leggere gobbe, fianco che scende nella lava
-	var rock := Forme.mat("piattaforma_lucifero", "roccia_infernale", {"albedo_color": Color(0.95, 0.88, 0.86), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22),
-		"normal_scale": 1.5, "roughness": 1.0})
+	# basalto vulcanico vero: quasi nero, poroso, con le crepe calde rare (texture basalto_vulcanico)
+	var rock := Forme.mat("piattaforma_basalto", "basalto_vulcanico", {"albedo_color": Color(0.95, 0.93, 0.95), "uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3),
+		"normal_scale": 1.6, "roughness": 1.0})
 	if not rock.emission_enabled:
 		rock.emission_enabled = true
-		rock.emission = Color(1.0, 0.5, 0.15)
-		rock.emission_texture = Forme.tex("roccia_infernale_e.png")
+		rock.emission = Color(1.0, 0.45, 0.1)
+		rock.emission_texture = Forme.tex("basalto_vulcanico_e.png")
 		rock.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		rock.emission_energy_multiplier = 0.7
+		rock.emission_energy_multiplier = 1.6
 	var nz := FastNoiseLite.new()
 	nz.seed = 99
 	nz.frequency = 0.15
@@ -508,18 +592,18 @@ func _vk(p: Vector3) -> Vector3i:
 func _build_lights() -> void:
 	# luce dall'alto, rossastra e debole (da' forma a Lucifero e fa le ombre)
 	var key := DirectionalLight3D.new()
-	Forme.put(key, {"light_color": Color(1.0, 0.64, 0.48), "light_energy": 1.9, "shadow_enabled": true, "light_angular_distance": 2.0})
+	Forme.put(key, {"light_color": Color(1.0, 0.74, 0.6), "light_energy": 1.7, "shadow_enabled": true, "light_angular_distance": 2.0})
 	key.rotation_degrees = Vector3(-58, 35, 0)
 	add_child(key)
 	# bagliore della lava tutt'intorno (dal basso): la luce piu' forte della scena
 	for i in 8:
 		var a := TAU * float(i) / 8.0
 		var l := OmniLight3D.new()
-		Forme.put(l, {"light_color": Color(1.0, 0.42, 0.12), "light_energy": 2.2, "omni_range": 16.0, "omni_attenuation": 1.2, "shadow_enabled": false})
+		Forme.put(l, {"light_color": Color(1.0, 0.4, 0.1), "light_energy": 1.7, "omni_range": 16.0, "omni_attenuation": 1.2, "shadow_enabled": false})
 		l.position = Vector3(cos(a) * 18.5, -0.2, sin(a) * 18.5)
 		add_child(l)
 	var fill := OmniLight3D.new()
-	Forme.put(fill, {"light_color": Color(1.0, 0.55, 0.3), "light_energy": 2.2, "omni_range": 34.0, "omni_attenuation": 0.6, "shadow_enabled": false})
+	Forme.put(fill, {"light_color": Color(1.0, 0.62, 0.42), "light_energy": 1.3, "omni_range": 34.0, "omni_attenuation": 0.6, "shadow_enabled": false})
 	fill.position = Vector3(0, 9.0, 0)
 	add_child(fill)
 
@@ -748,18 +832,18 @@ func _place_between(n: MeshInstance3D, a: Vector3, b: Vector3, base_len: float) 
 
 
 func _build_marks() -> void:
-	# avvisi a terra degli attacchi (rossi): striscia del colpo col forchettone, arco della spazzata, cerchio della picchiata
+	# avvisi a terra degli attacchi (rossi): striscia del colpo col forcone, arco della spazzata, cerchio della picchiata
 	var strip := Forme.mi(self, Forme.plane(2.8, 7.0), _tele(0, Vector4(1.4, 3.5, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	var arc_st := SurfaceTool.new()
 	arc_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 24:
 		var a0 := lerpf(-1.75, 1.65, float(i) / 24.0)
 		var a1 := lerpf(-1.75, 1.65, float(i + 1) / 24.0)
-		for p in [Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a0) * 9.0, 0, cos(a0) * 9.0), Vector3(sin(a1) * 9.0, 0, cos(a1) * 9.0),
-				Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a1) * 9.0, 0, cos(a1) * 9.0), Vector3(sin(a1) * 2.0, 0, cos(a1) * 2.0)]:
+		for p in [Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a0) * SWEEP_R, 0, cos(a0) * SWEEP_R), Vector3(sin(a1) * SWEEP_R, 0, cos(a1) * SWEEP_R),
+				Vector3(sin(a0) * 2.0, 0, cos(a0) * 2.0), Vector3(sin(a1) * SWEEP_R, 0, cos(a1) * SWEEP_R), Vector3(sin(a1) * 2.0, 0, cos(a1) * 2.0)]:
 			arc_st.set_normal(Vector3.UP)
 			arc_st.add_vertex(p)
-	var arc := Forme.mi(self, arc_st.commit(), _tele(1, Vector4(2.0, 9.0, -1.75, 1.65)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	var arc := Forme.mi(self, arc_st.commit(), _tele(1, Vector4(2.0, SWEEP_R, -1.75, 1.65)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	var dive := Forme.mi(self, Forme.plane(9.2, 9.2), _tele(2, Vector4(4.5, 0, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	marks = {"strip": strip, "arc": arc, "dive": dive}
 	for k in marks:
@@ -790,6 +874,7 @@ func _after_hud() -> void:
 	ui.font = load("res://assets/font/Poppins-Bold.ttf")
 	ui.tries = tries
 	lay.add_child(ui)
+	ui.stamina = 100.0
 	luc.look_at_pos = cam.global_position
 
 
@@ -799,7 +884,7 @@ func _on_start() -> void:
 	land_t = 0.0
 	bstate = "attesa"
 	ui.crosshair = true
-	ui.hint = tr("SPAZIO rotola   ·   CLIC tira la ciabatta   ·   I / O / P la mamma")
+	ui.hint = tr("SPAZIO rotola   ·   SHIFT scatto   ·   CLIC tira la ciabatta   ·   I / O / P la mamma")
 	Forme.sfx(self, "caduta.wav", -4.0)
 
 
@@ -824,7 +909,7 @@ func _level_key(k: int) -> void:
 	match k:
 		KEY_SPACE:
 			_roll()
-		KEY_F, KEY_SHIFT:
+		KEY_F:
 			_throw()
 		KEY_1:
 			_answer(0)
@@ -901,6 +986,8 @@ func _update_level(delta: float, _diff: float) -> void:
 	_update_waves(delta)
 	_update_meteors(delta)
 	hud.set_meter(burn)
+	ui.stamina = stamina
+	ui.winded = winded
 	if t_play > 14.0 and ui.hint != "":
 		ui.hint = ""
 	hud.set_stress(maxf(ansia / 100.0, clampf((burn - 50.0) / 50.0, 0.0, 1.0)))
@@ -937,9 +1024,20 @@ func _update_player(delta: float) -> void:
 			roll_cd = 0.15
 	else:
 		var inp := _move_input()
-		mv = _world_dir(inp) * MOVE
+		var want_sprint := Input.is_key_pressed(KEY_SHIFT) and inp.length() > 0.2
+		sprinting = want_sprint and not winded and stamina > 0.0
+		if sprinting:
+			stamina = maxf(0.0, stamina - STAMINA_DRAIN * delta)
+			if stamina <= 0.0:
+				winded = true
+				hud.notice(tr("SENZA FIATO!"))
+		else:
+			stamina = minf(100.0, stamina + STAMINA_REGEN * (1.25 if inp.length() < 0.2 else 1.0) * delta)
+		if winded and stamina >= STAMINA_LOCK:
+			winded = false
+		mv = _world_dir(inp) * (SPRINT_MOVE if sprinting else MOVE)
 		if inp.length() > 0.2:
-			step_t += delta * 2.2
+			step_t += delta * (3.4 if sprinting else 2.2)
 	pvel = pvel.lerp(mv, minf(1.0, delta * 12.0)) if roll_t < 0.0 else mv
 	ppos += (pvel + push) * delta
 	push = push.lerp(Vector3.ZERO, minf(1.0, delta * 4.0))
@@ -1229,7 +1327,7 @@ func _choose_attack(dist: float) -> void:
 	# ogni tanto una battuta
 	if taunt_t <= 0.0 and rng.randf() < 0.25:
 		taunt_t = 10.0
-		hud.say("Lucifero", ["Vieni qui, figlio di mamma!", "Ti infilzo come una polpetta!", "Rispondi a tua madre, maleducato!", "All'Inferno non c'e' campo. Tranne per lei."][rng.randi() % 4], LUC_COL)
+		hud.say("Lucifero", ["Vieni qui, figlio di mamma!", "Ti infilzo come uno spiedino!", "Rispondi a tua madre, maleducato!", "All'Inferno non c'e' campo. Tranne per lei."][rng.randi() % 4], LUC_COL)
 
 
 func _fwd() -> Vector3:
@@ -1255,23 +1353,23 @@ func _slam_impact() -> void:
 	_dust(imp, 3.5)
 	var l := _boss_local(ppos)
 	if l.z > 1.2 and l.z < 8.4 and absf(l.x) < 1.5:
-		_hurt(28.0 if phase == 1 else 34.0, "Infilzato dal forchettone!", imp)
+		_hurt(28.0 if phase == 1 else 34.0, "Infilzato dal forcone!", imp)
 	if phase == 2:
 		_wave(imp, true)
 
 
 func _sweep_check(p0: float, p1: float) -> void:
-	# l'angolo del forchettone segue la stessa curva di lucifero.gd: quando passa sopra di te, ti prende
+	# l'angolo del forcone segue la stessa curva di lucifero.gd: quando passa sopra di te, ti prende
 	var l := _boss_local(ppos)
 	var d := Vector2(l.x, l.z).length()
-	if d > 9.2 or d < 0.5:
+	if d > SWEEP_R or d < 0.5:
 		return
 	var a_p := atan2(l.x, l.z)
 	var a0 := _sweep_angle(p0)
 	var a1 := _sweep_angle(p1)
 	if (a0 <= a_p and a1 >= a_p) or (a0 >= a_p and a1 <= a_p):
 		if absf(a1 - a0) > 0.0001:
-			_hurt(24.0 if phase == 1 else 28.0, "Spazzato via dal forchettone!", bpos)
+			_hurt(24.0 if phase == 1 else 28.0, "Spazzato via dal forcone!", bpos)
 
 
 func _sweep_angle(p: float) -> float:
@@ -1473,34 +1571,66 @@ func _update_meteors(delta: float) -> void:
 func _on_mom_good() -> void:
 	if state != S.PLAY or bstate == "morto":
 		return
-	# la mamma ti manda una ciabatta: cade dal cielo, lontano da Lucifero
+	# OGNI risposta giusta: un fascio di luce bianca dal cielo (luce del Paradiso) davanti a te,
+	# e dentro il fascio scende la ciabatta della mamma. Il punto e' sempre sulla piattaforma, lontano da Lucifero
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
 	var p := Vector3.ZERO
-	for i in 20:
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(3.0, ARENA_R - 1.5)
-		p = Vector3(cos(a) * r, 0, sin(a) * r)
-		if p.distance_to(bpos) > 5.0 and p.distance_to(ppos) < 11.0:
+	var found := false
+	for i in 40:
+		var ang := rng.randf_range(-0.9, 0.9) if i < 30 else rng.randf() * TAU
+		var dist := rng.randf_range(3.0, 6.5)
+		var c := ppos + fwd.rotated(Vector3.UP, ang) * dist
+		c.y = 0.0
+		if Vector2(c.x, c.z).length() < ARENA_R - 1.2 and c.distance_to(bpos) > 4.5:
+			p = c
+			found = true
 			break
+	if not found:
+		var a0 := atan2(ppos.z - bpos.z, ppos.x - bpos.x)
+		p = Vector3(cos(a0), 0, sin(a0)) * (ARENA_R * 0.6)
 	var n := ciabatta()
 	n.scale = Vector3.ONE * 2.0
 	add_child(n)
-	var start := p + Vector3(0, 24, 0)
+	var start := p + Vector3(0, 16, 0)
 	n.global_position = start
-	# fascio di luce rosa: si vede da dove arriva e dove atterra
+	var beam := _divine_beam(p)
+	slippers.append({"n": n, "pos": start, "vel": Vector3(0, -10.0, 0), "state": "cade", "spin": Vector3(0, 4.0, 0.0), "beam": beam})
+	Forme.sfx(self, "arpa_giusto.wav", -6.0, 1.0)
+	hud.notice(tr("La mamma ti manda una CIABATTA!"))
+
+
+func _divine_beam(p: Vector3) -> Node3D:
+	# colonna di luce bianca e calda: nucleo forte, alone morbido, anello a terra, pulviscolo d'oro che scende
 	var beam := Node3D.new()
 	add_child(beam)
 	beam.global_position = p
-	var bm := Forme.mat("fascio_ciabatta", "", {"albedo_color": Color(1.0, 0.6, 0.8, 0.12), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
-		"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "emission_enabled": true, "emission": Color(1.0, 0.5, 0.7), "emission_energy_multiplier": 1.5,
-		"cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD})
-	Forme.mi(beam, Forme.cyl(0.16, 0.16, 26.0, 12), bm, Vector3(0, 13.0, 0), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(beam, Forme.cyl(0.9, 0.9, 0.03, 32), bm, Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	var add := {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "no_depth_test": false}
+	var core := Forme.mat("fascio_divino_nucleo", "", add.merged({"albedo_color": Color(1.0, 1.0, 0.97, 0.45)}))
+	var halo := Forme.mat("fascio_divino_alone", "", add.merged({"albedo_color": Color(1.0, 0.95, 0.82, 0.12)}))
+	var halo2 := Forme.mat("fascio_divino_alone2", "", add.merged({"albedo_color": Color(1.0, 0.93, 0.75, 0.05)}))
+	Forme.mi(beam, Forme.cyl(0.2, 0.2, 40.0, 20), core, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(beam, Forme.cyl(0.5, 0.62, 40.0, 24), halo, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(beam, Forme.cyl(0.9, 1.3, 40.0, 24), halo2, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(beam, Forme.cyl(1.0, 1.0, 0.02, 40), halo, Vector3(0, 0.04, 0), Vector3.ZERO, Vector3.ONE, false)
+	var sp := CPUParticles3D.new()
+	Forme.put(sp, {"amount": 60, "lifetime": 2.2, "emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.8,
+		"direction": Vector3(0, -1, 0), "spread": 8.0, "gravity": Vector3.ZERO, "initial_velocity_min": 2.0, "initial_velocity_max": 4.0,
+		"scale_amount_min": 0.05, "scale_amount_max": 0.12, "color": Color(1.0, 0.92, 0.6)})
+	var pm := QuadMesh.new()
+	pm.size = Vector2(0.6, 0.6)
+	pm.material = Forme.mat("pulviscolo_divino", "", add.merged({"albedo_color": Color(1.0, 0.95, 0.75, 0.9), "billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "vertex_color_use_as_albedo": true}))
+	sp.mesh = pm
+	sp.position = Vector3(0, 4.5, 0)
+	beam.add_child(sp)
 	var gl := OmniLight3D.new()
-	Forme.put(gl, {"light_color": Color(1.0, 0.55, 0.75), "light_energy": 1.6, "omni_range": 4.0, "shadow_enabled": false})
-	gl.position = Vector3(0, 0.8, 0)
+	Forme.put(gl, {"light_color": Color(1.0, 0.97, 0.9), "light_energy": 4.0, "omni_range": 6.0, "shadow_enabled": false})
+	gl.position = Vector3(0, 1.2, 0)
 	beam.add_child(gl)
-	slippers.append({"n": n, "pos": start, "vel": Vector3(0, -14.0, 0), "state": "cade", "spin": Vector3(0, 6.0, 3.0), "beam": beam})
-	hud.notice(tr("La mamma ti manda una CIABATTA!"))
+	# compare con un lampo: si allarga in un attimo
+	beam.scale = Vector3(0.05, 1.0, 0.05)
+	create_tween().tween_property(beam, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return beam
 
 
 func _update_slippers(delta: float) -> void:
@@ -1517,8 +1647,10 @@ func _update_slippers(delta: float) -> void:
 					pos.y = 0.02
 					o["state"] = "terra"
 					n.rotation = Vector3(0, rng.randf() * TAU, 0)
-					(o["beam"] as Node3D).queue_free()
-					o["beam"] = null
+					# il fascio resta (piu' sottile) finche' non la raccogli: si ritrova sempre
+					var bn := o["beam"] as Node3D
+					if bn != null:
+						create_tween().tween_property(bn, "scale", Vector3(0.55, 1.0, 0.55), 0.6)
 					Forme.sfx(self, "splat.wav", -8.0, 1.4)
 					_dust(pos, 1.0)
 				o["pos"] = pos
