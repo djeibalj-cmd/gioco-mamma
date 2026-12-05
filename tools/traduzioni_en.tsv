@@ -1984,3 +1984,94 @@ SHIFT  scatto (consuma il fiato)	SHIFT  sprint (uses up your breath)
 CLIC / F  tiri una ciabatta della mamma	CLICK / F  throw one of mom's slippers
 SPAZIO rotola   ·   SHIFT scatto   ·   CLIC tira la ciabatta   ·   I / O / P la mamma	SPACE roll   ·   SHIFT sprint   ·   CLICK throw the slipper   ·   I / O / P mom
 FIATO	BREATH
+# ---- livello 14 bis: L'ARCHIVISTA DELLE COLPE (boss del Purgatorio)
+DELUSA	DISAPPOINTED
+COLPEVOLE	GUILTY
+VISUALIZZATO	SEEN
+NON HA RICHIAMATO	NEVER CALLED BACK
+Ah, eccoti. Ti stavo aspettando. Anzi: ti stava aspettando TUA MADRE. Da marzo.	Ah, there you are. I was waiting for you. Actually: YOUR MOTHER was waiting for you. Since March.
+Benvenuto. Sono l'Archivista. Ho qui tutto. TUTTO. Anche il messaggio visualizzato del 14 marzo.	Welcome. I am the Archivist. I have everything here. EVERYTHING. Even the message you left on "seen" on March 14th.
+Basta! Apriamo il registro. Pagina uno: chiamate perse.	Enough! Let's open the register. Page one: missed calls.
+Ora leggo tutto ad alta voce. Anche quella volta che hai detto 'ti richiamo io'.	Now I'll read it all out loud. Even that time you said 'I'll call you back'.
+Ahi! Questo e' marmo di Carrara!	Ouch! This is Carrara marble!
+Ciabatta registrata. Verra' messa agli atti.	Slipper registered. It will be put on record.
+Mi hai fatto perdere il segno!	You made me lose my page!
+Anche questo finisce nel registro!	This goes in the register too!
+Prego, risponda pure. Aspetto.	Please, go ahead and answer. I'll wait.
+E' sua madre? Risponda, risponda. Io non ho fretta. Sono eterno.	Is that your mother? Answer, answer. I'm in no hurry. I'm eternal.
+Facciamo una pausa. La mamma prima di tutto.	Let's take a break. Mom comes first.
+Ma le pare il momento?! Stava parlando con sua madre!	Is this really the time?! You were talking to your mother!
+Va bene... chiudo il registro. Ah, c'e' un'ultima pagina. E' per te.	Fine... I'm closing the register. Oh, there's one last page. It's for you.
+14 marzo, ore 21:04. Chiamata persa.	March 14th, 9:04 PM. Missed call.
+2 aprile, ore 13:00. Chiamata persa. Era pronto in tavola.	April 2nd, 1:00 PM. Missed call. Lunch was on the table.
+Messaggio vocale di 7 minuti. Ascoltato a velocita' doppia.	7-minute voice message. Listened to at double speed.
+Natale. 'Ti richiamo io.' Mai richiamata.	Christmas. 'I'll call you back.' Never called back.
+Visualizzato alle 18:32. Nessuna risposta.	Seen at 6:32 PM. No reply.
+'Hai mangiato?' Risposta: pollice in su. Solo il pollice.	'Did you eat?' Reply: thumbs up. Just the thumb.
+Chiamata persa. Chiamata persa. Chiamata persa. Chiamata persa.	Missed call. Missed call. Missed call. Missed call.
+L'ARCHIVISTA	THE ARCHIVIST
+Sopra le nuvole ti aspetta l'ARCHIVISTA DELLE COLPE. Ha un registro. Ci sei tu dentro.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli\nSHIFT  scatto      CLIC / F  tiri la ciabatta      I / O / P  la mamma\n\nRisposta giusta = raggio di luce + CIABATTA. Testa e registro: piu' danno.\nI faldoni che cadono ti riparano dalle pagine.	Above the clouds, the ARCHIVIST OF GUILT is waiting for you. It has a register. You're in it.\n\nW A S D  move      MOUSE  look and aim      SPACE  roll\nSHIFT  sprint      CLICK / F  throw the slipper      I / O / P  mom\n\nRight answer = ray of light + SLIPPER. Head and register: more damage.\nFalling binders shield you from the pages.
+L'Archivista ha chiuso il registro.\nL'ultima pagina diceva solo:\n\"Comunque ti vuole bene.\"\nVirgilio: \"Su, sali. Il Paradiso e' di la'. E lei pure.\"	The Archivist closed the register.\nThe last page only said:\n\"She loves you anyway.\"\nVirgil: \"Come on, up you go. Heaven is that way. And so is she.\"
+La mamma ha chiamato l'Archivista.\nHanno aperto un registro nuovo.\nSolo per te.	Mom called the Archivist.\nThey opened a brand new register.\nJust for you.
+Chi e' quella signora di marmo? Ti fa i complimenti?	Who's that marble lady? Is she complimenting you?
+Si', mamma, e' molto gentile	Yes, mom, she's very nice
+Mi sta lanciando dei faldoni	She's throwing binders at me
+E' un angelo con la benda	It's an angel with a blindfold
+Hai firmato tutto? Non firmare niente senza leggere!	Did you sign everything? Don't sign anything without reading it!
+Ho letto tutto, mamma	I read everything, mom
+Mi hanno timbrato	They stamped me
+Ho firmato col sangue	I signed in blood
+Che cos'e' questo registro? C'e' scritto qualcosa di me?	What's this register? Does it say anything about me?
+Solo cose belle, mamma	Only nice things, mom
+C'e' scritto tutto	It says everything
+Ci sei tu in ogni pagina	You're on every page
+Lo sai che io ti ho sempre chiamato. Sempre.	You know I always called you. Always.
+Lo so, mamma, grazie	I know, mom, thank you
+Lo dice anche il registro	The register says so too
+Ottantamila volte	Eighty thousand times
+Mettiti la sciarpa, che lassu' tira vento.	Put your scarf on, it's windy up there.
+Ce l'ho, mamma	I've got it, mom
+Sono sopra le nuvole	I'm above the clouds
+Me l'ha strappata una pagina	A page ripped it off me
+Hai ringraziato l'angelo? Educazione prima di tutto.	Did you thank the angel? Manners first.
+Gli tiro le ciabatte	I'm throwing slippers at it
+Non mi vede, ha la benda	It can't see me, it's blindfolded
+Perche' non mi hai richiamato il 14 marzo?	Why didn't you call me back on March 14th?
+Scusa mamma, ero senza batteria	Sorry mom, my battery was dead
+Chi te l'ha detto?	Who told you?
+Me lo sta leggendo adesso	It's reading it to me right now
+Lo sai che il figlio della Pina chiama tutti i giorni?	Did you know Pina's son calls every day?
+Da domani anche io, mamma	Starting tomorrow, me too, mom
+Il figlio della Pina e' nel registro	Pina's son is in the register
+La Pina esagera	Pina exaggerates
+SENSO DI COLPA	GUILT
+L'ARCHIVISTA DELLE COLPE	THE ARCHIVIST OF GUILT
+IL REGISTRO E' APERTO	THE REGISTER IS OPEN
+Il senso di colpa ti ha schiacciato.\nL'Archivista ti ha messo agli atti.\nFaldone 4.313.	The guilt crushed you.\nThe Archivist put you on record.\nBinder no. 4,313.
+La luce ti respinge!	The light pushes you back!
+L'Archivista	The Archivist
+LE CHIAMATE PERSE!	THE MISSED CALLS!
+PIOVONO FALDONI!	IT'S RAINING BINDERS!
+Fermo li', che ti archivio!	Hold still, I'm filing you!
+Hai una pratica aperta dal 2019!	You've had an open file since 2019!
+Firma qui. E qui. E anche qui.	Sign here. And here. And here too.
+Tagliato da una pagina!	Paper cut!
+TIMBRATO! Pratica respinta.	STAMPED! Application rejected.
+Ti e' caduto addosso un faldone!	A binder fell on you!
+CHIAMATA PERSA	MISSED CALL
+Colpito da una chiamata persa!	Hit by a missed call!
+Travolto dall'onda di luce!	Swept away by the wave of light!
+CIABATTATA SUL REGISTRO!	SLIPPER TO THE REGISTER!
+IL REGISTRO SI E' APERTO!	THE REGISTER HAS OPENED!
+Comunque ti vuole bene.	She loves you anyway.
+Il sole e' tramontato.\nL'ufficio dell'Archivista chiude alle 18.\nRipassi domani. Con la marca da bollo.	The sun has set.\nThe Archivist's office closes at 6 PM.\nCome back tomorrow. With the revenue stamp.
+Ti resta 1 tentativo contro l'Archivista.	You have 1 attempt left against the Archivist.
+Ti restano %d tentativi contro l'Archivista.	You have %d attempts left against the Archivist.
+Livello extra: si riprova subito l'Archivista, con 3 tentativi.	Extra level: you retry the Archivist right away, with 3 attempts.
+Tentativi finiti: si riparte da meta' della salita del Purgatorio.	Out of attempts: you start again from halfway up Purgatory.
+14 BIS - L'ARCHIVISTA	14 BIS - THE ARCHIVIST
+Livello extra: il boss del Purgatorio, subito, senza rifare la salita.	Extra level: the boss of Purgatory, right away, without redoing the climb.
+Livello extra: si sblocca arrivando al Purgatorio (livello 14).	Extra level: unlocks when you reach Purgatory (level 14).
+Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nQ  lumino      I / O / P  rispondi alla mamma	Starting again from HALFWAY UP.\nThe Archivist is still waiting at the top. With the register open.\n\nW A S D  walk      SHIFT  run      SPACE  jump\nE  grab   then SPACE  climb\nQ  candle      I / O / P  answer Mom
+Almeno meta' strada l'hai gia' fatta. Su, che lassu' ti aspetta ancora.	At least you've already done half the way. Come on, it's still waiting for you up there.
+Ce l'hai fatta. Ma guarda la', sulla terrazza: qualcuno ti aspetta. Con un registro.	You made it. But look over there, on the terrace: someone is waiting for you. With a register.

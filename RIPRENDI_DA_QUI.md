@@ -157,8 +157,13 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - `tools/esporta/esporta_glb.tscn`: esporta in .glb i modelli (giulia, mamma, figlio, zia_carmela, selezionatrice, angelo, ciabatta_mamma, auto) con 4 foto ciascuno, per farli rifare all'utente con Hyper3D come Lucifero. Dentista, prete, esaminatore ecc. sono gli stessi corpi con altri colori.
   - **Zip 23**: raggio divino piu' stretto (`BEAM_K` 0.55), ciabatta che cade in ~0.4 s (da 10 m a 24 m/s), il raggio si spegne appena tocca terra (resta il bagliore piccolo), si prende anche quando e' quasi a terra.
   - **Zip 24**: raggio di nuovo 'nebuloso' come piaceva all'utente (`BEAM_K` 0.85) ma impatto a terra piccolo (pozza 3.4 m, nebbiolina con anello 0.75 m), si spegne in 0.7 s dopo l'atterraggio.
-  - **IL PROSSIMO ZIP E' IL 25.**
-  **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
+  - **Zip 25**: BOSS DEL PURGATORIO "L'ARCHIVISTA DELLE COLPE" (epico fuori, meme dentro; scelto con l'utente):
+    - `archivista.gd` = modello SEGNAPOSTO (statua di marmo fluttuante, benda d'oro, ali di pagine, registro volante, timbro). L'utente lo rifara' con Meshy/Hyper3D (rig in T-pose: braccia, testa, ali) e va agganciato come Lucifero (zip 20). API: `play`, `head_pos`, `libro_pos`, `mano_l`, `hurt`.
+    - `archivista3d.gd` (estende lucifero3d.gd): terrazza di marmo sopra un mare di nuvole al tramonto, montagne innevate, colonne spezzate, ombre lunghe (PSSM 4), nebbia volumetrica leggera. Mosse: raffiche di pagine, TIMBRO celeste (lascia "DELUSA"), faldoni che cadono (fanno da riparo), fase 2 al 50%: muro di luce, onde di luce, CHIAMATE PERSE a spirale. Meme: si ferma educato quando la mamma chiama, frasi da archivio. Morte: si dissolve, l'ultima pagina dice "Comunque ti vuole bene".
+    - flusso: in cima al purgatorio -> archivista3d (3 tentativi). Finiti: si riparte da META' SALITA (`Commedia` "meta"=1, `purgatorio3d._punto_meta`). Il paradiso si sblocca battendo il boss.
+    - menu: scheda "14 BIS - L'ARCHIVISTA" (`BIS2` 16). Testi EN aggiunti. Texture da `tools/archivista_tex.py`.
+    - l'utente vuole: REALISMO dell'arena (texture, ombre, luci, profondita') e mosse; il modello conta poco (lo fa lui).
+  - **IL PROSSIMO ZIP E' IL 26.**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

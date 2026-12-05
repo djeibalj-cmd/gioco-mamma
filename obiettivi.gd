@@ -145,6 +145,8 @@ func risposta(giusta: bool) -> void:
 func fine_livello(scena: String, vinto: bool, errori: int, ansia: float) -> void:
 	if scena == "lucifero3d":
 		scena = "inferno3d"          # il boss e' la fine del livello 13
+	elif scena == "archivista3d":
+		scena = "purgatorio3d"       # l'Archivista e' la fine del livello 14
 	var i := LIVELLI.find(scena)
 	if i < 0:
 		return

@@ -71,6 +71,12 @@ class BossUI extends Control:
 	var pop_txt := ""
 	var pop_t := 0.0
 	var hint := ""
+	# testi e colori della barra del boss (l'Archivista del Purgatorio usa la stessa interfaccia)
+	var titolo := "LUCIFERO, IMPERATORE DEL DOLOROSO REGNO"
+	var furia := "FURIA"
+	var col_bar := Color(0.75, 0.05, 0.02)
+	var col_bar2 := Color(1.0, 0.35, 0.02)
+	var col_bar3 := Color(1.0, 0.1, 0.0)
 
 	func _process(delta: float) -> void:
 		t += delta
@@ -92,7 +98,7 @@ class BossUI extends Control:
 			var bw := 450.0
 			var x0 := 392.0
 			var y0 := 40.0
-			draw_string(font, Vector2(x0, y0 - 8), tr("LUCIFERO, IMPERATORE DEL DOLOROSO REGNO"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.85, 0.6))
+			draw_string(font, Vector2(x0, y0 - 8), tr(titolo), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.85, 0.6))
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.05, 0.0, 0.0, 0.85)
 			sb.border_color = Color(0.0, 0.0, 0.0)
@@ -100,13 +106,13 @@ class BossUI extends Control:
 			sb.set_corner_radius_all(4)
 			draw_style_box(sb, Rect2(x0 - 3, y0 - 3, bw + 6, 22))
 			draw_rect(Rect2(x0, y0, bw * hp_lag, 16), Color(1.0, 0.85, 0.5, 0.8))
-			var c1 := Color(0.75, 0.05, 0.02) if not fase2 else Color(1.0, 0.35, 0.02).lerp(Color(1.0, 0.1, 0.0), 0.5 + 0.5 * sin(t * 8.0))
+			var c1 := col_bar if not fase2 else col_bar2.lerp(col_bar3, 0.5 + 0.5 * sin(t * 8.0))
 			draw_rect(Rect2(x0, y0, bw * hp, 16), c1)
 			draw_rect(Rect2(x0, y0, bw * hp, 5), Color(1, 1, 1, 0.18))
 			# tacca a meta': da li' si arrabbia
 			draw_rect(Rect2(x0 + bw * 0.5 - 1, y0 - 4, 3, 24), Color(1.0, 0.8, 0.3))
 			if fase2:
-				draw_string(font, Vector2(x0 + bw - 120, y0 + 40), tr("FURIA"), HORIZONTAL_ALIGNMENT_RIGHT, 120, 17, Color(1.0, 0.5, 0.1))
+				draw_string(font, Vector2(x0 + bw - 120, y0 + 40), tr(furia), HORIZONTAL_ALIGNMENT_RIGHT, 120, 17, Color(1.0, 0.5, 0.1))
 		# tentativi
 		var tx := 30.0
 		var ty := 290.0
@@ -1189,6 +1195,11 @@ func _update_player(delta: float) -> void:
 		bd = bd.normalized() * 2.2
 		ppos.x = bpos.x + bd.x
 		ppos.z = bpos.z + bd.y
+	_bordo(delta)
+	ppos.y = 0.0
+
+
+func _bordo(delta: float) -> void:
 	# bordo della piattaforma: oltre c'e' la lava (scotta)
 	var flat := Vector2(ppos.x, ppos.z)
 	if flat.length() > ARENA_R:
@@ -1197,7 +1208,6 @@ func _update_player(delta: float) -> void:
 		ppos.z = flat.y
 		burn += 9.0 * delta
 		ui.flash = maxf(ui.flash, 0.35)
-	ppos.y = 0.0
 
 
 func _hurt(amount: float, msg: String, from: Vector3 = Vector3.INF) -> void:
@@ -2284,4 +2294,9 @@ func _finish(win: bool, msg: String) -> void:
 	else:
 		var c := Commedia.carica()
 		Commedia.salva({"sbagli": int(c.get("sbagli", 0)) + sbagli})
+	super._finish(win, msg)
+
+
+# il _finish del livello base (l'Archivista del Purgatorio lo usa saltando quello di Lucifero)
+func _finish_base(win: bool, msg: String) -> void:
 	super._finish(win, msg)

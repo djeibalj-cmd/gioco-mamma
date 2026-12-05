@@ -205,6 +205,8 @@ var lumini := 0
 var hint := ""
 var bivio_ui: Dictionary = {}
 var win_t := -1.0
+var da_meta := false              # si riparte da meta' salita (finiti i tentativi contro l'Archivista)
+var al_boss := false
 
 # mondo
 var crolli: Array = []           # {"body", "mesh", "t", "home"}
@@ -221,7 +223,7 @@ func _init() -> void:
 	level_num = 14
 	level_name = "PURGATORIO"
 	level_time = 330.0
-	next_scene = "res://paradiso3d.tscn"
+	next_scene = "res://archivista3d.tscn"
 	music_file = "musica_purgatorio.ogg"
 	music_db = -13.0
 	q_slow = 8.0
@@ -319,6 +321,7 @@ func _build_level() -> void:
 	fill.rotation_degrees = Vector3(-30, 20, 0)
 	add_child(fill)
 	_build_path()
+	_punto_meta(c)
 	_build_mountain()
 	_build_shore()
 	_build_top()
@@ -369,6 +372,24 @@ func _build_path() -> void:
 	start_pos = _pt(t0 - 3.0 / rr, rr + 2.0, 0.05)
 	var look := _pt(t0 + 0.12, _rc(0.0), 0.0) - start_pos
 	start_yaw = atan2(-look.x, -look.z)
+
+
+# Finiti i 3 tentativi contro l'Archivista non si rifà tutta la salita: si riparte dal primo ripiano
+# oltre meta' altezza (anche le cadute nel mare riportano li').
+func _punto_meta(c: Dictionary) -> void:
+	if int(c.get("meta", 0)) != 1:
+		return
+	for tp in tappe:
+		if str(tp[0]) == "ripiano" and float(tp[2]) >= top_y * 0.45:
+			var th0: float = tp[1]
+			var y0: float = tp[2]
+			var rr := _rc(y0)
+			start_pos = _pt(th0 + 1.2 / rr, rr, y0 + 0.1)
+			var look := _pt(th0 + 4.0 / rr, rr, y0) - start_pos
+			start_yaw = atan2(-look.x, -look.z)
+			da_meta = true
+			intro_text = "Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nQ  lumino      I / O / P  rispondi alla mamma"
+			return
 
 
 func _advance(th: float, y: float, L: float) -> float:
@@ -953,7 +974,10 @@ func _on_start() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	wind = Forme.player(self, "vento.ogg", -30.0, true)
 	wind.play()
-	hud.say("Nonno Virgilio", "Su, figliolo. Si sale. E se cadi... ricominci da dove atterri. Qui non si torna indietro col menu.", Commedia.VIRGILIO_COL)
+	if da_meta:
+		hud.say("Nonno Virgilio", "Almeno meta' strada l'hai gia' fatta. Su, che lassu' ti aspetta ancora.", Commedia.VIRGILIO_COL)
+	else:
+		hud.say("Nonno Virgilio", "Su, figliolo. Si sale. E se cadi... ricominci da dove atterri. Qui non si torna indietro col menu.", Commedia.VIRGILIO_COL)
 
 
 # ------------------------------------------------------------ comandi
@@ -1580,7 +1604,7 @@ func _reach_top() -> void:
 	best_y = top_y
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Forme.sfx(self, "campana_cielo.wav", -2.0)
-	hud.say("Nonno Virgilio", "Ce l'hai fatta. Guarda giu'. Ora guarda su: lassu' c'e' lei.", Commedia.VIRGILIO_COL)
+	hud.say("Nonno Virgilio", "Ce l'hai fatta. Ma guarda la', sulla terrazza: qualcuno ti aspetta. Con un registro.", Commedia.VIRGILIO_COL)
 
 
 func _animate(delta: float) -> void:
@@ -1590,16 +1614,22 @@ func _animate(delta: float) -> void:
 	if win_t >= 0.0:
 		win_t += delta
 		pitch = lerpf(pitch, 0.35, delta * 1.5)
-		if win_t > 3.5 and state == S.ENDING:
+		# in cima: si fa buio e si passa alla terrazza dell'Archivista (il boss del Purgatorio)
+		if win_t > 3.5:
+			fade = clampf((win_t - 3.5) / 0.8, 0.0, 1.0)
+		if win_t > 4.4 and state == S.ENDING and not al_boss:
+			al_boss = true
 			var d := Commedia.carica()
 			d["lumini"] = lumini
 			d["p_rimaste"] = mini(errori, 5)
 			d["sbagli"] = int(d.get("sbagli", 0)) + sbagli
+			d["tentativi"] = 3
+			d["meta"] = 0
 			Commedia.salva(d)
-			var extra := tr("Sporgenze sbagliate: %d") % errori
-			if errori > 0:
-				extra += "\n" + tr("Ogni errore lascia un'ombra: in Paradiso peserà (ti muoverai più lento).")
-			_finish(true, tr(win_text) + "\n\n" + extra)
+			state = S.OVER
+			if music != null:
+				music.stop()
+			get_tree().change_scene_to_file("res://archivista3d.tscn")
 
 
 func _update_cam(_delta: float) -> void:
