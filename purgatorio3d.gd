@@ -289,7 +289,7 @@ func _mats() -> void:
 	mats["crollo_corpo"] = Forme.mat("cemento_crollo_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.6, 0.52, 0.45)}))
 	mats["ghiaia"] = Forme.mat("ghiaia_frana_purg", "lastre", {"albedo_color": Color(0.8, 0.72, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "normal_scale": 1.4})
 	mats["masso"] = Forme.mat("masso_purg2", "rupe", {"albedo_color": Color(0.95, 0.92, 0.88), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "normal_scale": 1.6, "vertex_color_use_as_albedo": true})
-	mats["prato"] = Forme.mat("erba_purg", "erba", {"albedo_color": Color(0.92, 0.95, 0.85), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "normal_scale": 0.8})
+	mats["prato"] = _prato_mat()
 	mats["legno"] = Forme.mat("legno_pugno", "legno", {"albedo_color": Color(0.6, 0.42, 0.28), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
 	mats["ferro"] = Forme.mat("molla_ferro", "", {"albedo_color": Color(0.55, 0.56, 0.58), "metallic": 1.0, "roughness": 0.35})
 	mats["guantone"] = Forme.mat("guantone_rosso2", "", {"albedo_color": Color(0.8, 0.06, 0.05), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.6})
@@ -297,6 +297,36 @@ func _mats() -> void:
 	# righe dipinte sulla parete dei bivi (dividono le tre risposte)
 	mats["riga"] = Forme.mat("riga_bivio_purg", "", {"albedo_color": Color(0.95, 0.92, 0.84), "roughness": 0.9, "emission_enabled": true,
 		"emission": Color(1.0, 0.95, 0.85), "emission_energy_multiplier": 0.25})
+
+
+func _prato_mat() -> ShaderMaterial:
+	# prato senza quadrettoni: due scale della stessa texture (una ruotata) + macchie grandi di colore
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform sampler2D ta : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tn : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = wp.xz;
+	mat2 rot = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+	vec3 a1 = texture(ta, p * 0.31).rgb;
+	vec3 a2 = texture(ta, rot * p * 0.13 + 0.37).rgb;
+	float m = textureLod(ta, p * 0.011, 8.0).g;
+	vec3 c = mix(a1, a2, 0.45);
+	c *= mix(vec3(0.82, 0.86, 0.78), vec3(1.08, 1.04, 0.92), smoothstep(0.25, 0.45, m));
+	ALBEDO = c * 0.92;
+	ROUGHNESS = 0.92;
+	NORMAL_MAP = texture(tn, p * 0.31).rgb;
+	NORMAL_MAP_DEPTH = 0.8;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("ta", Forme.tex("erba_a.jpg"))
+	m.set_shader_parameter("tn", Forme.tex("erba_n.png"))
+	return m
 
 
 func _roccia_mat() -> ShaderMaterial:
@@ -337,7 +367,7 @@ void fragment() {
 	vec3 w = pesi(n);
 	vec3 p1 = wp * sc1;
 	vec3 p2 = wp * sc2 + vec3(0.37, 0.11, 0.73);
-	vec3 a1 = tri(ta, p1, w).rgb;
+	vec3 a1 = mix(tri(ta, p1, w).rgb, tri(ta, p1 * 1.73 + vec3(0.5, 0.21, 0.9), w).rgb, 0.4);
 	// scala grande: solo variazione di colore (sfocata, niente reticolo di crepe enormi)
 	vec3 a2 = (textureLod(ta, p2.zy, 6.0) * w.x + textureLod(ta, p2.xz, 6.0) * w.y + textureLod(ta, p2.xy, 6.0) * w.z).rgb;
 	vec3 alb = a1 * mix(vec3(1.0), a2 * 1.65, 0.55);

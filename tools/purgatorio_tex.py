@@ -71,7 +71,7 @@ def rupe():
     f1, f2, idx = voronoi(N, 18, 3)
     edge = f2 - f1
     crack = np.clip(1.0 - edge / 0.0045, 0, 1)
-    crack *= np.clip((noise(N, 4, 6, 4) - 0.53) * 7.0, 0.0, 1.0)
+    crack *= np.clip((noise(N, 4, 6, 4) - 0.6) * 8.0, 0.0, 1.0)
     rnd = np.random.default_rng(9)
     tilt = rnd.random((18, 3)).astype(np.float32)
     tx, ty, tb = tilt[idx, 0] - 0.5, tilt[idx, 1] - 0.5, tilt[idx, 2]
@@ -82,7 +82,7 @@ def rupe():
     strata = strata ** 3
     grit = noise(N, 6, 7, 16, 0.7)          # grana ruvida a tutte le scale
     pits = np.clip((noise(N, 3, 8, 96, 0.5) - 0.62) * 5.0, 0, 1)   # buchetti
-    h = face + strata * 0.1 + grit * 0.45 - pits * 0.12 - crack * 0.6
+    h = face * 0.6 + strata * 0.1 + grit * 0.5 - pits * 0.12 - crack * 0.35
     # cavita': quanto un punto e' piu' basso dei vicini (sporco e ombra nelle conche)
     hb = np.asarray(Image.fromarray((np.clip(h / max(h.max(), 1e-3), 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(6)), np.float32) / 255.0 * max(h.max(), 1e-3)
     cav = np.clip((hb - h) * 4.0, 0, 1)
@@ -99,7 +99,7 @@ def rupe():
     base = base * (1 - lich[..., None] * 0.55) + np.array([0.6, 0.6, 0.36]) * lich[..., None] * 0.55
     lich2 = np.clip((noise(N, 5, 14, 24) - 0.68) * 7.0, 0, 1)
     base = base * (1 - lich2[..., None] * 0.35) + np.array([0.82, 0.8, 0.74]) * lich2[..., None] * 0.35
-    base *= (1.0 - crack[..., None] * 0.7)
+    base *= (1.0 - crack[..., None] * 0.45)
     save(base, "rupe_a.jpg")
     save(normal_map(h, 6.0), "rupe_n.png")
     ao = np.clip(1.0 - cav * 0.7 - crack * 0.5, 0.2, 1.0)
@@ -157,7 +157,7 @@ def erba():
     big = noise(N, 5, 31, 4)
     im = Image.new("RGB", (N, N), (58, 74, 30))
     a = np.asarray(im, np.float32) / 255.0
-    terra = np.clip((noise(N, 5, 32, 8) - 0.6) * 4.0, 0, 1)
+    terra = np.clip((noise(N, 5, 32, 8) - 0.66) * 3.0, 0, 1) * 0.6
     a = a * (1 - terra[..., None]) + np.array([0.3, 0.24, 0.16]) * terra[..., None]
     im = Image.fromarray((a * 255).astype(np.uint8))
     dr = ImageDraw.Draw(im)
@@ -178,7 +178,7 @@ def erba():
                 dr.line([(x + ox, y + oy), (x2 + ox, y2 + oy)], fill=col, width=2)
                 dh.line([(x + ox, y + oy), (x2 + ox, y2 + oy)], fill=int(120 + 135 * t), width=2)
     a = np.asarray(im.filter(ImageFilter.GaussianBlur(0.5)), np.float32) / 255.0
-    a *= (0.85 + big[..., None] * 0.3)
+    a *= (0.95 + (big[..., None] - 0.5) * 0.08)
     save(a, "erba_a.jpg")
     h = np.asarray(hm.filter(ImageFilter.GaussianBlur(0.8)), np.float32) / 255.0
     save(normal_map(h, 2.5), "erba_n.png")
