@@ -58,6 +58,7 @@ const CHIAMATE := [
 ]
 const TESTI_TIMBRO := ["DELUSA", "COLPEVOLE", "VISUALIZZATO", "NON HA RICHIAMATO"]
 
+var muro_forza := 0.0
 var arch: Node3D
 var arena_r := ARENA_R
 var muro: MeshInstance3D
@@ -612,7 +613,8 @@ func _update_boss(delta: float) -> void:
 		arena_r = move_toward(arena_r, R_FASE2, delta * 1.5)
 		muro.visible = true
 		muro.scale = Vector3(arena_r, 4.0, arena_r)
-		muro_mat.set_shader_parameter("forza", move_toward(float(muro_mat.get_shader_parameter("forza")), 0.9 if bstate != "morto" else 0.0, delta * 0.8))
+		muro_forza = move_toward(muro_forza, 0.9 if bstate != "morto" else 0.0, delta * 0.8)
+		muro_mat.set_shader_parameter("forza", muro_forza)
 	match bstate:
 		"attesa":
 			_face_player(delta, 2.0)
