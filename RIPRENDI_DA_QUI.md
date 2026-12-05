@@ -163,6 +163,20 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
     - flusso: in cima al purgatorio -> archivista3d (3 tentativi). Finiti: si riparte da META' SALITA (`Commedia` "meta"=1, `purgatorio3d._punto_meta`). Il paradiso si sblocca battendo il boss.
     - menu: scheda "14 BIS - L'ARCHIVISTA" (`BIS2` 16). Testi EN aggiunti. Texture da `tools/archivista_tex.py`.
     - l'utente vuole: REALISMO dell'arena (texture, ombre, luci, profondita') e mosse; il modello conta poco (lo fa lui).
+    - SALITA DEL PURGATORIO rifatta (richiesta utente: realismo massimo, niente "palle di natale"):
+      parete di roccia vera (mesh 340x~180 con contrafforti, strati a gradoni, blocchi, fratture; shader triplanare
+      `_roccia_mat` con texture `rupe_*`), via i massi tondi sul fianco (i massi rimasti hanno le facce girate giuste);
+      lastre di CEMENTO (`cemento_*`), mensole di roccia sotto (`_mensola`), via il contorno nero; ai piedi PRATO
+      (`_prato_mat` + 9000 ciuffi d'erba `ciuffo_erba.png`), niente mare/barca; NEBBIA GRIGIA a distanza
+      (fog depth 18-85 m), confine invisibile `PRATO_R`. Texture da `tools/purgatorio_tex.py`.
+      BIVI: niente cartelli; parete divisa in 3 corsie da righe dipinte (parete + bordo + pavimento), risposte
+      scritte sulla parete (Label3D figli della lastra).
+  - MODELLI GLB DELL'UTENTE (`tools/modelli_glb/tool_statico.gd`, file in `assets/modelli/`):
+    - `auto_*` (Hyper3D, ~150k triangoli + LOD): usata in patente3d per auto parcheggiate e ferme
+      (`Auto3D.build_vera`, vernice ricolorata via shader). L'auto del giocatore e quelle dell'eredita' restano procedurali.
+    - `figlio_*` e `zia_*`: statici SENZA scheletro, NON usati. L'utente sta rimandando giulia, zia e figlio
+      CON scheletro (52 ossa tipo Mixamo, T-pose) e texture PBR: vanno agganciati come Lucifero (zip 20).
+      Il figlio con scheletro+texture e' arrivato (zip "217af9b8...(1).zip", base_basic_pbr.glb): chiedilo di nuovo se serve.
   - **IL PROSSIMO ZIP E' IL 26.**
 
 ## 7. Punti aperti / da proporre
