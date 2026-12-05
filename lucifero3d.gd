@@ -500,7 +500,7 @@ func _build_platform() -> void:
 	for i in 11:
 		var th := TAU * float(i) / 11.0 + pr.randf() * 0.3
 		var r := _r_plat(th) + pr.randf_range(1.5, 4.5)
-		var sc := Vector3(pr.randf_range(1.2, 2.0), pr.randf_range(2.5, 5.0), pr.randf_range(1.2, 2.0))
+		var sc := Vector3(pr.randf_range(1.5, 2.3), pr.randf_range(2.2, 3.6), pr.randf_range(1.5, 2.3))
 		var s := Forme.mi(self, _rock_mesh(i % 6), _rock_mat(), Vector3(cos(th) * r, -1.0, sin(th) * r), Vector3(pr.randf() * 20.0, pr.randf() * 360.0, pr.randf() * 15.0), sc, false)
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for i in 9:
@@ -520,41 +520,79 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D hgt : filter_linear_mipmap, repeat_enable;
 uniform sampler2D macro : filter_linear_mipmap, repeat_enable;
+uniform float depth = 0.07;
 varying vec3 wp;
 varying vec3 wn;
+const mat2 ROT = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
+vec2 U1(vec2 xz) { return mat2(vec2(0.96, -0.28), vec2(0.28, 0.96)) * xz / 2.4; }
+vec2 U2(vec2 xz) { return ROT * xz / 0.62 + vec2(0.37, 0.11); }
+float H(vec2 xz, float fw) {
+	return mix(texture(hgt, U1(xz)).r, 0.5 * texture(hgt, U1(xz)).r + 0.5 * texture(hgt, U2(xz)).r, fw);
+}
 vec2 unpack(vec4 t) { return t.xy * 2.0 - 1.0; }
 void fragment() {
-	vec2 u1 = wp.xz / 2.4;
-	vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 0.62 + vec2(0.37, 0.11);
-	vec2 u0 = wp.xz / 9.0 + vec2(0.5, 0.2);
 	float dist = length(wp - CAMERA_POSITION_WORLD);
 	float fine_w = 1.0 - smoothstep(9.0, 26.0, dist);
+	float pom_w = 1.0 - smoothstep(10.0, 22.0, dist);
+	// parallasse: i grumi hanno spessore vero (la superficie scende fino a depth metri nelle fessure)
+	vec2 xz = wp.xz;
+	float hit = 1.0;
+	if (pom_w > 0.01) {
+		vec3 V = normalize(CAMERA_POSITION_WORLD - wp);
+		vec2 shift = -V.xz / max(V.y, 0.25) * depth * pom_w;
+		float n = mix(28.0, 10.0, V.y);
+		float stp = 1.0 / n;
+		float lay = 0.0;
+		vec2 cur = xz;
+		float h = H(cur, fine_w);
+		vec2 prev = cur;
+		float prev_h = h;
+		float prev_lay = 0.0;
+		for (int i = 0; i < 28; i++) {
+			if (float(i) >= n || lay >= 1.0 - h) break;
+			prev = cur; prev_h = h; prev_lay = lay;
+			cur += shift * stp;
+			lay += stp;
+			h = H(cur, fine_w);
+		}
+		float a = (1.0 - h) - lay;
+		float b = (1.0 - prev_h) - prev_lay;
+		float t = clamp(b / max(b - a, 0.0001), 0.0, 1.0);
+		xz = mix(prev, cur, t);
+		hit = H(xz, fine_w);
+	} else {
+		hit = H(xz, fine_w);
+	}
+	vec2 u1 = U1(xz);
+	vec2 u2 = U2(xz);
+	vec2 u0 = xz / 9.0 + vec2(0.5, 0.2);
 	vec3 a0 = texture(alb, u0).rgb;
 	vec3 a1 = texture(alb, u1).rgb;
 	vec3 a2 = texture(alb, u2).rgb;
 	vec3 m = texture(macro, wp.xz / 40.0).rgb;
-	vec3 c = a1 * mix(vec3(1.0), a2 / 0.17, 0.45 * fine_w);
-	c = mix(c, c * (a0 / 0.17), 0.35);
-	// chiazze: piu' nera / piu' rossiccia / cenere grigia
-	c *= mix(0.72, 1.18, m.r);
-	c = mix(c, c * vec3(1.15, 0.85, 0.72), smoothstep(0.55, 0.8, m.g) * 0.6);
-	float ash = smoothstep(0.62, 0.85, m.b);
-	c = mix(c, vec3(0.16, 0.15, 0.145) * (0.6 + 0.8 * length(a2)), ash * 0.15);
-	ALBEDO = clamp(c * 2.1, 0.0, 1.0);
-	vec2 d = unpack(texture(nrm, u1)) * 1.3 + unpack(texture(nrm, u2)) * fine_w + unpack(texture(nrm, u0)) * 0.6;
-	vec3 wN = normalize(wn + vec3(d.x, 0.0, -d.y) * 1.35);
+	vec3 a3 = texture(alb, xz / 3.7 + vec2(0.13, 0.71)).rgb;
+	vec3 c = mix(a1, a3, smoothstep(0.35, 0.65, m.b)) * mix(vec3(1.0), a2 / 0.15, 0.5 * fine_w);
+	c = mix(c, c * (a0 / 0.15), 0.25);
+	c *= mix(0.82, 1.12, m.r);
+	c = mix(c, c * vec3(1.12, 0.9, 0.8), smoothstep(0.55, 0.8, m.g) * 0.5);
+	// cime dei grumi piu' chiare, fessure quasi nere
+	c *= mix(0.55, 1.25, smoothstep(0.15, 0.85, hit));
+	ALBEDO = clamp(c * 2.7, 0.0, 1.0);
+	vec2 d = unpack(texture(nrm, u1)) * 1.4 + unpack(texture(nrm, u2)) * 1.1 * fine_w + unpack(texture(nrm, u0)) * 0.5;
+	vec3 wN = normalize(wn + vec3(d.x, 0.0, -d.y) * 1.4);
 	NORMAL = normalize((VIEW_MATRIX * vec4(wN, 0.0)).xyz);
 	vec3 o1 = texture(orm, u1).rgb;
 	vec3 o2 = texture(orm, u2).rgb;
-	AO = mix(o1.r, o1.r * o2.r, fine_w);
-	AO_LIGHT_AFFECT = 0.6;
-	ROUGHNESS = clamp(min(o1.g, o2.g) + ash * 0.05, 0.4, 1.0);
-	SPECULAR = 0.35;
+	AO = mix(o1.r, o1.r * o2.r, fine_w) * mix(0.45, 1.0, smoothstep(0.1, 0.7, hit));
+	AO_LIGHT_AFFECT = 0.85;
+	ROUGHNESS = clamp(min(o1.g, o2.g), 0.45, 1.0);
+	SPECULAR = 0.4;
 }
 """
 	var m := ShaderMaterial.new()
@@ -562,6 +600,7 @@ void fragment() {
 	m.set_shader_parameter("alb", Forme.tex("scoria_vulcanica_a.jpg"))
 	m.set_shader_parameter("nrm", Forme.tex("scoria_vulcanica_n.png"))
 	m.set_shader_parameter("orm", Forme.tex("scoria_vulcanica_o.png"))
+	m.set_shader_parameter("hgt", Forme.tex("scoria_vulcanica_h.png"))
 	# chiazze larghe: tre rumori ripetibili (uno per canale) impacchettati in un'immagine piccola
 	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
 	var ns: Array = []
@@ -588,14 +627,14 @@ void fragment() {
 
 
 func _rock_mat() -> StandardMaterial3D:
-	var m := Forme.mat("masso_arena", "masso_lavico", {"albedo_color": Color(1.4, 1.36, 1.33), "uv1_triplanar": true, "uv1_scale": Vector3(1.1, 1.1, 1.1),
+	var m := Forme.mat("masso_arena2", "masso_lavico", {"albedo_color": Color(1.05, 1.0, 1.0), "uv1_triplanar": true, "uv1_scale": Vector3(1.1, 1.1, 1.1),
 		"normal_scale": 2.0, "roughness": 1.0, "vertex_color_use_as_albedo": true})
 	if not m.emission_enabled:
 		m.emission_enabled = true
 		m.emission = Color(1.0, 0.5, 0.15)
 		m.emission_texture = Forme.tex("masso_lavico_e.png")
 		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		m.emission_energy_multiplier = 2.4
+		m.emission_energy_multiplier = 0.9
 	return m
 
 
@@ -630,7 +669,7 @@ func _rock_mesh(variant: int) -> ArrayMesh:
 			for cd in cuts:
 				var dd: float = p.dot(cd[0])
 				if dd > float(cd[1]):
-					p -= (cd[0] as Vector3) * (dd - float(cd[1])) * 0.92
+					p -= (cd[0] as Vector3) * (dd - float(cd[1])) * 0.62
 			row.append(p)
 			acc[_vk(p)] = Vector3.ZERO
 		grid.append(row)
@@ -644,18 +683,29 @@ func _rock_mesh(variant: int) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in RN:
 		for j in SG:
-			for q in [grid[i][j], grid[i][j + 1], grid[i + 1][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]:
-				var nn: Vector3 = acc[_vk(q)]
-				if nn.dot(q) < 0.0:
-					nn = -nn
-				var cav := clampf((q.length() - 0.62) / 0.35, 0.0, 1.0)
-				var k := lerpf(0.5, 1.0, cav)
-				st.set_color(Color(k, k * 0.96, k * 0.95))
-				st.set_normal(nn.normalized())
-				st.add_vertex(q)
+			for tri in [[grid[i][j], grid[i][j + 1], grid[i + 1][j]], [grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]]:
+				# verso giusto delle facce (Godot: davanti = senso orario visto da fuori), cosi' non si vede mai dentro
+				var t0: Vector3 = tri[0]
+				var t1: Vector3 = tri[1]
+				var t2: Vector3 = tri[2]
+				if (t1 - t0).cross(t2 - t0).dot(t0 + t1 + t2) > 0.0:
+					tri = [t0, t2, t1]
+				for q in tri:
+					_rock_vert(st, acc, q)
 	var m := st.commit()
 	_rock_cache[variant] = m
 	return m
+
+
+func _rock_vert(st: SurfaceTool, acc: Dictionary, q: Vector3) -> void:
+	var nn: Vector3 = acc[_vk(q)]
+	if nn.dot(q) < 0.0:
+		nn = -nn
+	var cav := clampf((q.length() - 0.62) / 0.35, 0.0, 1.0)
+	var k := lerpf(0.5, 1.0, cav)
+	st.set_color(Color(k, k * 0.96, k * 0.95))
+	st.set_normal(nn.normalized())
+	st.add_vertex(q)
 
 
 func _vk(p: Vector3) -> Vector3i:
@@ -665,7 +715,7 @@ func _vk(p: Vector3) -> Vector3i:
 func _build_lights() -> void:
 	# luce dall'alto, rossastra e debole (da' forma a Lucifero e fa le ombre)
 	var key := DirectionalLight3D.new()
-	Forme.put(key, {"light_color": Color(1.0, 0.74, 0.6), "light_energy": 1.7, "shadow_enabled": true, "light_angular_distance": 2.0})
+	Forme.put(key, {"light_color": Color(1.0, 0.84, 0.74), "light_energy": 1.8, "shadow_enabled": true, "light_angular_distance": 2.0})
 	key.rotation_degrees = Vector3(-58, 35, 0)
 	add_child(key)
 	# bagliore della lava tutt'intorno (dal basso): la luce piu' forte della scena
@@ -676,7 +726,7 @@ func _build_lights() -> void:
 		l.position = Vector3(cos(a) * 18.5, -0.2, sin(a) * 18.5)
 		add_child(l)
 	var fill := OmniLight3D.new()
-	Forme.put(fill, {"light_color": Color(1.0, 0.62, 0.42), "light_energy": 1.3, "omni_range": 34.0, "omni_attenuation": 0.6, "shadow_enabled": false})
+	Forme.put(fill, {"light_color": Color(1.0, 0.72, 0.55), "light_energy": 1.1, "omni_range": 34.0, "omni_attenuation": 0.6, "shadow_enabled": false})
 	fill.position = Vector3(0, 9.0, 0)
 	add_child(fill)
 

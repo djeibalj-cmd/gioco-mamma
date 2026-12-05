@@ -16,7 +16,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
    2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
    3. **invialo all'utente**.
    L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
-   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 18 → il prossimo è il 19.**
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 19 → il prossimo è il 20.**
    - Comando (dalla cartella del repository; sostituisci N):
      ```
      sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
@@ -127,13 +127,17 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - forcone vero a 3 punte con punte a freccia (niente piu' polpetta), coda biforcuta con 2 punte a freccia;
   - lava nuova (croste di basalto e crepe incandescenti, shader in `_build_lava`), pavimento di basalto vulcanico (`basalto_vulcanico_*` da `tools/texture_realismo.py`);
   - export GLB di Lucifero per Meshy: `tools/prove/prova_export.gd` (l'utente vuole farsi fare un modello migliore da un'altra IA; se manda un .glb, importarlo e attaccarci forcone/attacchi).
-- **Zip 18** (ultimo): Lucifero rifatto dalla FOTO dell'utente (diavolo realistico: culturista rosso, corna da caprone scure, ali da pipistrello con artigli, perizoma di cuoio strappato, gambe da capra brune, zoccoli neri):
+- **Zip 18**: Lucifero rifatto dalla FOTO dell'utente (diavolo realistico: culturista rosso, corna da caprone scure, ali da pipistrello con artigli, perizoma di cuoio strappato, gambe da capra brune, zoccoli neri):
   - busto in un pezzo solo con i muscoli scolpiti (`torso_point`, pettorali, addominali, trapezi, dorsali); deltoidi allungati lungo il braccio; braccia piu' grosse;
   - testa piu' cattiva (arcata a V, zigomi, mascella), corna nuove all'indietro; perizoma (`_build_loincloth`, i pannelli seguono le ginocchia);
   - ali: membrana smerlata e un po' gonfia, artiglio sul polso e in punta alle dita;
   - pavimento dell'arena: scoria vulcanica dalla foto dell'utente (`scoria_vulcanica_*`, shader `_floor_mat` a due scale + chiazze), niente crepe accese; la lava l'utente la vuole COSI'.
   - L'utente forse prova a farsi un .glb da Meshy con la stessa foto: se lo manda, importarlo.
-  - **IL PROSSIMO ZIP E' IL 19.**
+- **Zip 19** (ultimo): l'utente: "non ci siamo ancora" sul pavimento. Ora:
+  - pavimento con PARALLASSE vera (`_floor_mat`: ray-march sulla mappa `scoria_vulcanica_h.png`, grumi profondi 7 cm, entro 22 m), piu' chiaro, tre scale + chiazze, luce principale meno arancione;
+  - massi attorno: facce sempre girate verso fuori (prima uno si vedeva vuoto dentro), tagli meno piatti, speroni meno schiacciati/allungati, crepe meno accese.
+  - Prova: `tools/prove/prova_arena.gd` (arena senza HUD, 8 viste).
+  - **IL PROSSIMO ZIP E' IL 20.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre

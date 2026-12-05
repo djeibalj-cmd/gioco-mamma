@@ -369,8 +369,8 @@ def make_scoria_vulcanica():
     col = lerp(c(44, 35, 31), c(72, 45, 34), np.clip((z1 - 0.5) * 3.0 + 0.5, 0, 1) * 0.8)
     col = lerp(col, c(26, 24, 24), np.clip((z2 - 0.55) * 3.5, 0, 1))
     col = col * gran[..., None]
-    col = col * (0.5 + 0.8 * h01 ** 1.2)[..., None]
-    col = col * (1.0 - 0.6 * crev)[..., None] * (1.0 - 0.15 * np.clip(edges, 0, 1))[..., None]
+    col = col * (0.4 + 1.0 * h01 ** 1.4)[..., None]
+    col = col * (1.0 - 0.75 * crev)[..., None] * (1.0 - 0.15 * np.clip(edges, 0, 1))[..., None]
     col = col * (1.0 - 0.85 * pores)[..., None]
     sp = blur((rng.random((S, S)) > 0.9988).astype(np.float32), 0.45) * 2.5
     col = lerp(col, c(150, 142, 128), np.clip(sp, 0, 1) * 0.5 * (h01 > 0.45))
@@ -378,6 +378,9 @@ def make_scoria_vulcanica():
     ao = np.clip(0.3 + 0.9 * blur(h01, 1.5), 0.2, 1.0) * (1.0 - 0.6 * pores) * (1.0 - 0.4 * crev)
     rough = np.clip(0.94 - 0.25 * np.clip(sp, 0, 1) + 0.04 * (fine - 0.5), 0.5, 1.0)
     save("scoria_vulcanica", np.clip(col, 0, 1), hm * 6.0, ao, rough)
+    hh = blur(hm, 0.8)
+    hh = (hh - hh.min()) / (hh.max() - hh.min())
+    Image.fromarray((hh * 255).astype(np.uint8)).save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "tex", "scoria_vulcanica_h.png"), optimize=True)
 
 
 if __name__ == "__main__":
