@@ -108,7 +108,7 @@ func _ready() -> void:
 
 
 func _materials() -> void:
-	var skin := Forme.mat("pelle_lucifero2", "pelle_demone", {"albedo_color": Color(0.78, 0.66, 0.64), "uv1_triplanar": true, "uv1_scale": Vector3(5.5, 5.5, 5.5), "normal_scale": 1.7,
+	var skin := Forme.mat("pelle_lucifero2", "pelle_demone", {"albedo_color": Color(0.7, 0.52, 0.5), "uv1_triplanar": true, "uv1_scale": Vector3(5.5, 5.5, 5.5), "normal_scale": 1.7,
 		"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.15, "subsurf_scatter_skin_mode": true,
 		"rim_enabled": true, "rim": 0.2, "rim_tint": 0.7})
 	skin.emission_enabled = true
@@ -117,11 +117,11 @@ func _materials() -> void:
 	skin.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	skin.emission_energy_multiplier = 0.0
 	mats["pelle"] = skin
-	mats["pelo"] = Forme.mat("pelo_lucifero", "pelo_capra", {"albedo_color": Color(0.95, 0.82, 0.75), "uv1_scale": Vector3(4, 2, 1), "normal_scale": 2.0, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.3})
-	mats["pelo_tri"] = Forme.mat("pelo_lucifero_tri", "pelo_capra", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 1.4})
-	mats["corno"] = Forme.mat("corno_lucifero2", "corno", {"uv1_scale": Vector3(2, 1, 1), "normal_scale": 1.2, "clearcoat_enabled": true, "clearcoat": 0.3})
+	mats["pelo"] = Forme.mat("pelo_lucifero4", "pelo_capra", {"albedo_color": Color(0.72, 0.52, 0.4), "uv1_scale": Vector3(4, 2, 1), "normal_scale": 2.0, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.3})
+	mats["pelo_tri"] = Forme.mat("pelo_lucifero_tri4", "pelo_capra", {"albedo_color": Color(0.66, 0.48, 0.37), "uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "normal_scale": 1.4})
+	mats["corno"] = Forme.mat("corno_lucifero3", "corno", {"albedo_color": Color(0.36, 0.31, 0.28), "uv1_scale": Vector3(1, 3, 1), "normal_scale": 1.8, "roughness": 0.72})
 	mats["artiglio"] = Forme.mat("artiglio_lucifero", "", {"albedo_color": Color(0.05, 0.04, 0.04), "roughness": 0.25, "metallic_specular": 0.8, "liscio": true})
-	mats["zoccolo"] = Forme.mat("zoccolo_lucifero", "corno", {"albedo_color": Color(0.22, 0.18, 0.16), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.4})
+	mats["zoccolo"] = Forme.mat("zoccolo_lucifero2", "corno", {"albedo_color": Color(0.07, 0.06, 0.06), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "roughness": 0.32, "clearcoat_enabled": true, "clearcoat": 0.4})
 	mats["occhio"] = Forme.mat("occhio_lucifero2", "", {"albedo_color": Color(1.0, 0.85, 0.3), "emission_enabled": true, "emission": Color(1.0, 0.75, 0.15),
 		"emission_energy_multiplier": 6.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
 	mats["nero"] = Forme.mat("pupilla_lucifero", "", {"albedo_color": Color(0.0, 0.0, 0.0), "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED})
@@ -132,6 +132,8 @@ func _materials() -> void:
 		"cull_mode": BaseMaterial3D.CULL_DISABLED, "backlight_enabled": true, "backlight": Color(0.45, 0.08, 0.02), "roughness": 0.7})
 	mats["membrana"] = mem
 	mats["ferro"] = Forme.mat("ferro_forchettone", "acciaio", {"albedo_color": Color(0.22, 0.2, 0.2), "metallic": 0.9, "roughness": 0.45, "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6)})
+	mats["cuoio"] = Forme.mat("perizoma_lucifero2", "pelle_demone", {"albedo_color": Color(0.42, 0.3, 0.24), "roughness": 0.8, "uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3),
+		"normal_scale": 1.2, "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	mats["oro"] = Forme.mat("oro_forchettone", "", {"albedo_color": Color(0.85, 0.62, 0.25), "metallic": 1.0, "roughness": 0.28})
 
 
@@ -201,16 +203,8 @@ func _build_torso() -> void:
 	var tb := Node3D.new()
 	tb.scale = TORSO_SCALE
 	torso.add_child(tb)
-	_mi(tb, A.busto("uomo", -0.12, 0.66), skin)
-	# muscoli sopra il busto: pettorali, addominali, deltoidi, trapezi, dorsali
-	for sx in [-1.0, 1.0]:
-		_mi(tb, Forme.sphere(1.0, 20), skin, Vector3(sx * 0.068, 0.37, 0.05), Vector3(0, 0, sx * -12.0), Vector3(0.078, 0.058, 0.042))
-		_mi(tb, Forme.sphere(1.0, 18), skin, Vector3(sx * 0.142, 0.44, 0.0), Vector3(0, 0, sx * 30.0), Vector3(0.055, 0.062, 0.06))
-		_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.07, 0.53, -0.04), Vector3(0, 0, sx * 35.0), Vector3(0.07, 0.035, 0.05))
-		_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.11, 0.3, -0.045), Vector3(0, 0, sx * -10.0), Vector3(0.045, 0.11, 0.05))
-		_mi(tb, Forme.sphere(1.0, 14), skin, Vector3(sx * 0.105, 0.2, 0.045), Vector3(0, 0, sx * 20.0), Vector3(0.03, 0.07, 0.03))
-		for r in 3:
-			_mi(tb, Forme.sphere(1.0, 16), skin, Vector3(sx * 0.031, 0.275 - float(r) * 0.062, 0.062 - float(r) * 0.002), Vector3.ZERO, Vector3(0.032, 0.033, 0.016))
+	# busto da culturista in un pezzo solo: i muscoli sono rilievi della stessa pelle (niente palline appiccicate)
+	_mi(tb, _torso_mesh(), skin)
 	# tatuaggio "MAMMA" sul pettorale sinistro (il suo sinistro: +X)
 	var tat := StandardMaterial3D.new()
 	tat.albedo_texture = Forme.tex("tatuaggio_mamma.png")
@@ -218,17 +212,87 @@ func _build_torso() -> void:
 	tat.roughness = 0.6
 	tat.render_priority = 1
 	_mi(tb, _tattoo_mesh(), tat)
-	# collo taurino
-	_mi(tb, _limb("collo_lucifero", 0.16, [[0.0, 0.075, 0.07], [0.5, 0.068, 0.064], [1.0, 0.06, 0.058]]), skin, Vector3(0, 0.66, -0.005))
-	# gonnellino di pelo da caprone attorno ai fianchi (copre l'attacco delle gambe)
-	var fur_prof := Forme.pts([[0.19, 0.1], [0.215, 0.0], [0.245, -0.08], [0.25, -0.14], [0.2, -0.19], [0.0, -0.2]])
-	_mi(pelvis, Forme.lathe("pelo_fianchi_luc", fur_prof, 48, 1.0, 0.14, 19), mats["pelo"], Vector3(0, 0.0, -0.01), Vector3.ZERO, Vector3(1.0, 1.0, 0.85))
+	# gonnellino di pelo da caprone attorno ai fianchi (copre l'attacco delle gambe), sotto il perizoma
+	var fur_prof := Forme.pts([[0.17, 0.08], [0.2, 0.0], [0.225, -0.08], [0.225, -0.13], [0.18, -0.17], [0.0, -0.18]])
+	_mi(pelvis, Forme.lathe("pelo_fianchi_luc2", fur_prof, 48, 1.0, 0.14, 19), mats["pelo"], Vector3(0, 0.0, -0.01), Vector3.ZERO, Vector3(1.0, 1.0, 0.85))
+	_build_loincloth()
 
 
-# pellicola del tatuaggio, adagiata sul pettorale sinistro (stessa forma dell'ellissoide, appena sopra)
+# profilo del busto: [y, mezza larghezza, mezza profondita']
+const TORSO_PROF := [[-0.14, 0.15, 0.11], [0.0, 0.152, 0.108], [0.11, 0.132, 0.098], [0.24, 0.148, 0.108], [0.36, 0.178, 0.122],
+	[0.45, 0.185, 0.118], [0.51, 0.16, 0.105], [0.56, 0.118, 0.09], [0.61, 0.082, 0.078], [0.67, 0.07, 0.07], [0.76, 0.064, 0.066]]
+
+
+static func _g2(x: float, y: float, cx: float, cy: float, sx: float, sy: float) -> float:
+	return exp(-(pow((x - cx) / sx, 2.0) + pow((y - cy) / sy, 2.0)))
+
+
+# punto della pelle del busto all'altezza y e angolo an (an = PI/2 davanti, +Z)
+static func torso_point(y: float, an: float) -> Vector3:
+	var rx := 0.0
+	var rz := 0.0
+	for k in TORSO_PROF.size() - 1:
+		var a: Array = TORSO_PROF[k]
+		var b: Array = TORSO_PROF[k + 1]
+		if y >= float(a[0]) and y <= float(b[0]):
+			var f := smoothstep(float(a[0]), float(b[0]), y)
+			rx = lerpf(float(a[1]), float(b[1]), f)
+			rz = lerpf(float(a[2]), float(b[2]), f)
+	var c := cos(an)
+	var sn := sin(an)
+	# sezione un po' squadrata (petto piatto e largo, schiena larga)
+	var sq := 0.82
+	var px := signf(c) * pow(absf(c), sq) * rx
+	var pz := signf(sn) * pow(absf(sn), sq) * rz
+	var x := px
+	var ax := absf(x)
+	var front := clampf(sn * 1.4, 0.0, 1.0)
+	var back := clampf(-sn * 1.4, 0.0, 1.0)
+	var side := 1.0 - absf(sn)
+	var bump := 0.0
+	# pettorali: pieni in alto, bordo inferiore netto
+	var pec_sy := 0.06 if y > 0.39 else 0.032
+	bump += 0.038 * _g2(ax, y, 0.078, 0.39, 0.07, pec_sy) * front
+	bump -= 0.01 * _g2(ax, y, 0.0, 0.39, 0.012, 0.08) * front              # solco tra i pettorali
+	# addominali: 3 file per lato, con la linea alba in mezzo
+	for r in 3:
+		bump += 0.013 * _g2(ax, y, 0.034, 0.275 - float(r) * 0.065, 0.022, 0.024) * front
+	bump += 0.009 * _g2(ax, y, 0.03, 0.08, 0.025, 0.04) * front
+	bump -= 0.006 * _g2(ax, y, 0.0, 0.18, 0.008, 0.16) * front
+	# obliqui e dentato sul fianco
+	bump += 0.01 * _g2(absf(pz), y, 0.03, 0.12, 0.06, 0.06) * side
+	for r in 3:
+		bump += 0.006 * _g2(absf(pz), y, 0.05, 0.25 + float(r) * 0.04, 0.02, 0.014) * side * float(sn > 0.0)
+	# schiena: trapezi gonfi, scapole, dorsali, solco della colonna
+	bump += 0.03 * _g2(ax, y, 0.07, 0.55, 0.07, 0.05) * clampf(1.0 - front, 0.0, 1.0)
+	bump += 0.02 * _g2(ax, y, 0.085, 0.44, 0.05, 0.05) * back
+	bump += 0.022 * _g2(ax, y, 0.13, 0.33, 0.05, 0.09) * back
+	bump -= 0.012 * _g2(ax, y, 0.0, 0.3, 0.012, 0.25) * back
+	# trapezio che sale verso il collo anche davanti (collo taurino)
+	bump += 0.012 * _g2(ax, y, 0.07, 0.6, 0.04, 0.03) * front
+	# clavicole
+	bump += 0.006 * _g2(ax, y - 0.07 * ax, 0.07, 0.49, 0.05, 0.008) * front
+	var nrm := Vector3(px / maxf(rx, 0.001), 0.0, pz / maxf(rz, 0.001)).normalized()
+	return Vector3(px, y, pz) + nrm * bump
+
+
+func _torso_mesh() -> ArrayMesh:
+	var secs: Array = []
+	var y0 := -0.14
+	var y1 := 0.76
+	var rows := 80
+	var n := 56
+	for j in rows + 1:
+		var y := lerpf(y0, y1, float(j) / float(rows))
+		var ring := PackedVector3Array()
+		for i in n:
+			ring.append(torso_point(y, TAU * float(i) / float(n)))
+		secs.append(ring)
+	return Forme.loft("busto_lucifero2", secs, true, true, 0.25, true)
+
+
+# pellicola del tatuaggio adagiata sulla pelle del pettorale sinistro
 func _tattoo_mesh() -> ArrayMesh:
-	var c := Vector3(0.068, 0.37, 0.05)
-	var r := Vector3(0.078, 0.058, 0.042) * 1.012
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 16
@@ -238,13 +302,25 @@ func _tattoo_mesh() -> ArrayMesh:
 		for i in n + 1:
 			var u := float(i) / float(n)
 			var v := float(j) / float(n)
-			var x := (u - 0.5) * 0.13
-			var y := (0.5 - v) * 0.115
-			var lx := x / r.x
-			var ly := y / r.y
-			var lz := sqrt(maxf(0.0, 1.0 - lx * lx - ly * ly))
-			var p := c + Vector3(x, y, lz * r.z)
-			row.append([p, Vector2(u, v), Vector3(lx / r.x, ly / r.y, lz / r.z).normalized()])
+			var x := 0.072 + (u - 0.5) * 0.12
+			var y := 0.4 + (0.5 - v) * 0.1
+			# cerco l'angolo davanti con quella x
+			var lo := 0.0
+			var hi := PI * 0.5
+			for it in 22:
+				var mid := (lo + hi) * 0.5
+				if torso_point(y, mid).x > x:
+					lo = mid
+				else:
+					hi = mid
+			var an := (lo + hi) * 0.5
+			var p := torso_point(y, an)
+			var p2 := torso_point(y, an + 0.01)
+			var p3 := torso_point(y + 0.005, an)
+			var nr := (p3 - p).cross(p2 - p).normalized()
+			if nr.z < 0.0:
+				nr = -nr
+			row.append([p + nr * 0.0025, Vector2(u, v), nr])
 		grid.append(row)
 	for j in n:
 		for i in n:
@@ -253,6 +329,70 @@ func _tattoo_mesh() -> ArrayMesh:
 				st.set_normal(q[2])
 				st.add_vertex(q[0])
 	return st.commit()
+
+
+# perizoma di cuoio strappato: cintura, due pannelli (davanti e dietro) e qualche striscia sui fianchi
+var cloth_front: Node3D
+var cloth_back: Node3D
+
+
+func _cloth_panel(key: String, w: float, l: float, seed_: int, wrap: float) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var nx := 10
+	var ny := 8
+	# fondo sfrangiato: ogni colonna ha la sua lunghezza
+	var lens: Array = []
+	for i in nx + 1:
+		var u := float(i) / float(nx)
+		var tooth := 0.75 + 0.25 * float(i % 2) + rng.randf_range(-0.12, 0.12)
+		lens.append(l * (1.0 - 0.18 * pow(absf(u - 0.5) * 2.0, 2.0)) * tooth)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g: Array = []
+	for j in ny + 1:
+		var row: Array = []
+		var v := float(j) / float(ny)
+		for i in nx + 1:
+			var u := float(i) / float(nx)
+			var x := (u - 0.5) * w * (1.0 + 0.25 * v)
+			var y := -v * float(lens[i])
+			var z := -wrap * x * x + 0.04 * v * v + 0.006 * sin(u * 17.0 + float(seed_)) * v
+			row.append([Vector3(x, y, z), Vector2(u * w * 4.0, v * l * 4.0)])
+		g.append(row)
+	for j in ny:
+		for i in nx:
+			for q in [g[j][i], g[j][i + 1], g[j + 1][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]]:
+				st.set_uv(q[1])
+				st.add_vertex(q[0])
+	st.generate_normals()
+	return st.commit()
+
+
+func _build_loincloth() -> void:
+	var cu: Material = mats["cuoio"]
+	# cintura di cuoio con la fibbia a teschio di capra (osso)
+	var belt_prof := Forme.pts([[0.2, 0.035], [0.205, 0.0], [0.2, -0.035]])
+	_mi(pelvis, Forme.lathe("cintura_luc", belt_prof, 48, 1.0), cu, Vector3(0, 0.07, -0.01), Vector3.ZERO, Vector3(1.0, 1.0, 0.92))
+	_mi(pelvis, Forme.sphere(1.0, 14), mats["dente"], Vector3(0, 0.07, 0.18), Vector3.ZERO, Vector3(0.035, 0.04, 0.018))
+	for sx in [-1.0, 1.0]:
+		_mi(pelvis, Forme.sphere(1.0, 8), mats["nero"], Vector3(sx * 0.012, 0.078, 0.195), Vector3.ZERO, Vector3(0.008, 0.009, 0.004))
+	cloth_front = Node3D.new()
+	cloth_front.position = Vector3(0, 0.05, 0.2)
+	pelvis.add_child(cloth_front)
+	_mi(cloth_front, _cloth_panel("perizoma_davanti", 0.2, 0.34, 7, 1.2), cu)
+	cloth_back = Node3D.new()
+	cloth_back.position = Vector3(0, 0.05, -0.2)
+	cloth_back.rotation.y = PI
+	pelvis.add_child(cloth_back)
+	_mi(cloth_back, _cloth_panel("perizoma_dietro", 0.24, 0.36, 3, 1.0), cu)
+	# strisce sui fianchi
+	for sx in [-1.0, 1.0]:
+		var sd := Node3D.new()
+		sd.position = Vector3(sx * 0.215, 0.05, 0.03)
+		sd.rotation = Vector3(0, sx * 1.25, sx * 0.08)
+		pelvis.add_child(sd)
+		_mi(sd, _cloth_panel("perizoma_lato_%d" % int(sx), 0.1, 0.22, 11 + int(sx), 0.0), cu)
 
 
 func _head_mesh() -> ArrayMesh:
@@ -270,21 +410,28 @@ func _head_mesh() -> ArrayMesh:
 			var fr := clampf(d.z, 0.0, 1.0)
 			var fr2 := fr * fr
 			var bump := 0.0
-			bump += 0.022 * exp(-pow((d.y - 0.2) / 0.08, 2.0)) * fr2 * (1.0 - 0.3 * absf(d.x))       # arcata sopraccigliare
+			# arcata sopraccigliare pesante, a V (sguardo cattivo): piu' bassa verso il naso
+			bump += 0.036 * exp(-pow((d.y - 0.2 + 0.09 * (0.5 - absf(d.x))) / 0.07, 2.0)) * fr2 * (1.0 - 0.4 * absf(d.x))
 			bump -= 0.02 * exp(-(pow((absf(d.x) - 0.36) / 0.13, 2.0) + pow((d.y - 0.08) / 0.09, 2.0))) * fr   # orbite
-			bump += 0.03 * exp(-(pow(d.x / 0.11, 2.0) + pow((d.y + 0.03) / 0.13, 2.0))) * fr2        # naso
-			bump += 0.012 * exp(-(pow((absf(d.x) - 0.55) / 0.15, 2.0) + pow((d.y + 0.05) / 0.12, 2.0))) # zigomi
+			bump += 0.042 * exp(-(pow(d.x / 0.1, 2.0) + pow((d.y + 0.04) / 0.13, 2.0))) * fr2        # naso
+			bump += 0.026 * exp(-(pow((absf(d.x) - 0.55) / 0.14, 2.0) + pow((d.y + 0.02) / 0.09, 2.0))) # zigomi alti
+			bump -= 0.014 * exp(-(pow((absf(d.x) - 0.5) / 0.14, 2.0) + pow((d.y + 0.25) / 0.1, 2.0))) * fr  # guance scavate
+			bump += 0.02 * exp(-(pow((absf(d.x) - 0.62) / 0.12, 2.0) + pow((d.y + 0.55) / 0.12, 2.0)))   # angolo della mascella
 			bump -= 0.008 * exp(-(pow(d.x / 0.35, 2.0) + pow((d.y + 0.33) / 0.035, 2.0))) * fr        # bocca
-			var p := Vector3(d.x * 0.1, d.y * 0.128, d.z * 0.112)
+			var p := Vector3(d.x * 0.108, d.y * 0.124, d.z * 0.112)
+			# cranio meno a uovo: la calotta e la nuca piu' basse
+			if d.y > 0.0:
+				p.y *= lerpf(1.0, 0.86, d.y)
+			p.z *= lerpf(1.0, 0.9, clampf(-d.z, 0.0, 1.0))
 			# mascella larga e mento lungo e appuntito
 			var low := smoothstep(-0.05, -0.75, d.y)
-			p.x *= lerpf(1.0, 0.82, low) * (1.0 + 0.1 * smoothstep(0.1, -0.35, d.y) * (1.0 - low))
+			p.x *= lerpf(1.0, 0.97, low) * (1.0 + 0.1 * smoothstep(0.1, -0.35, d.y) * (1.0 - low))
 			p.z += 0.03 * low * fr
 			p.y -= 0.03 * smoothstep(-0.6, -1.0, d.y) * fr
 			p += d * bump
 			ring.append(p)
 		secs.append(ring)
-	return Forme.loft("testa_lucifero", secs, true, true, 0.3, true)
+	return Forme.loft("testa_lucifero3", secs, true, true, 0.3, true)
 
 
 func _build_head() -> void:
@@ -294,7 +441,7 @@ func _build_head() -> void:
 	torso.add_child(head)
 	var hh := Node3D.new()
 	hh.position = Vector3(0, 0.15, 0.015)
-	hh.scale = Vector3.ONE * 1.32
+	hh.scale = Vector3.ONE * 1.24
 	head.add_child(hh)
 	_mi(hh, _head_mesh(), skin)
 	for sx in [-1.0, 1.0]:
@@ -302,8 +449,6 @@ func _build_head() -> void:
 		var e := _mi(hh, Forme.sphere(1.0, 14), mats["occhio"], Vector3(sx * 0.036, 0.013, 0.094), Vector3(0, 0, sx * -18.0), Vector3(0.02, 0.0105, 0.008))
 		eyes.append(e)
 		_mi(hh, Forme.box(0.0035, 0.017, 0.004), mats["nero"], Vector3(sx * 0.036, 0.013, 0.1))
-		# sopracciglia aggrottate (cresta ossea)
-		_mi(hh, Forme.capsule(0.009, 0.056), skin, Vector3(sx * 0.037, 0.031, 0.097), Vector3(0, sx * 12.0, 90.0 + sx * 24.0))
 		# orecchie a punta, all'indietro
 		var ear := Node3D.new()
 		ear.position = Vector3(sx * 0.098, 0.005, -0.01)
@@ -312,16 +457,18 @@ func _build_head() -> void:
 		_mi(ear, Forme.cyl(0.0, 0.022, 0.1, 12), skin, Vector3(0, 0.04, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.35))
 		# zanne
 		_mi(hh, Forme.cyl(0.0, 0.006, 0.03, 8), mats["dente"], Vector3(sx * 0.022, -0.048, 0.098), Vector3(180, 0, sx * 6.0))
-		# corna di montone: si alzano, si allargano e piegano in avanti con la punta
+		# corna da caprone: escono dalla fronte, salgono e piegano all'indietro aprendosi, punta che torna un po' su
 		var path: Array = []
 		var radii: Array = []
-		for i in 17:
-			var u := float(i) / 16.0
-			var an := u * 3.6
-			var p := Vector3(0.045 + 0.1 * u + 0.07 * sin(an * 0.8) * u, 0.07 + 0.34 * sin(minf(u * 1.4, 1.0) * PI * 0.5) - 0.12 * u * u, -0.02 - 0.12 * sin(an) * u + 0.15 * u * u)
-			path.append(Vector3(p.x * sx, p.y, p.z))
-			radii.append(lerpf(0.032, 0.004, pow(u, 0.8)))
-		_mi(hh, _sweep("corno_luc_%d" % int(sx), path, radii, 14, 0.18), mats["corno"])
+		var hp := Vector3(0.042, 0.085, 0.035)
+		var steps := 34
+		for i in steps + 1:
+			var u := float(i) / float(steps)
+			path.append(Vector3((hp.x + 0.1 * u + 0.05 * u * u) * sx, hp.y, hp.z))
+			radii.append(lerpf(0.038, 0.004, pow(u, 1.1)))
+			var th := lerpf(-0.2, 2.15, pow(u, 0.9)) - 0.5 * smoothstep(0.75, 1.0, u)
+			hp += Vector3(0, cos(th), -sin(th)) * (0.5 / float(steps))
+		_mi(hh, _sweep("corno_luc2_%d" % int(sx), path, radii, 16, 0.12), mats["corno"])
 	# auricolare bluetooth all'orecchio sinistro (+X), con la lucina blu
 	var ear_piece := Node3D.new()
 	ear_piece.position = Vector3(0.1, -0.005, 0.01)
@@ -330,25 +477,24 @@ func _build_head() -> void:
 	led = _mi(ear_piece, Forme.sphere(0.0035, 8), Forme.mat("led_auricolare", "", {"albedo_color": Color(0.2, 0.5, 1.0), "emission_enabled": true,
 		"emission": Color(0.2, 0.5, 1.0), "emission_energy_multiplier": 8.0, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED}), Vector3(0.014, -0.008, 0.03))
 	# bocca (si accende di fuoco quando ruggisce), pizzetto nero
-	mouth_glow = _mi(hh, Forme.sphere(1.0, 18), mats["bocca"], Vector3(0, -0.044, 0.09), Vector3.ZERO, Vector3(0.04, 0.007, 0.02))
+	mouth_glow = _mi(hh, Forme.sphere(1.0, 18), mats["bocca"], Vector3(0, -0.046, 0.1), Vector3.ZERO, Vector3(0.04, 0.007, 0.02))
 	# ghigno: fila di denti aguzzi lungo la bocca, pieghe delle guance, solco tra le sopracciglia
 	for i in 9:
 		var u := float(i) / 8.0 * 2.0 - 1.0
-		var tp := Vector3(u * 0.03, -0.039 + u * u * 0.006, 0.104 - u * u * 0.012)
+		var tp := Vector3(u * 0.03, -0.041 + u * u * 0.006, 0.113 - u * u * 0.012)
 		_mi(hh, Forme.cyl(0.0, 0.0045, 0.012, 6), mats["dente"], tp, Vector3(180, 0, 0))
 	for sx in [-1.0, 1.0]:
 		_mi(hh, Forme.capsule(0.0055, 0.055), skin, Vector3(sx * 0.03, -0.022, 0.1), Vector3(-15, 0, sx * -32.0))
-	_mi(hh, Forme.capsule(0.005, 0.03), skin, Vector3(0, 0.03, 0.105), Vector3(0, 0, 0))
 	_mi(hh, Forme.cyl(0.0, 0.022, 0.1, 12), mats["pelo_tri"], Vector3(0, -0.13, 0.085), Vector3(160, 0, 0), Vector3(1.0, 1.0, 0.7))
 
 
 func _build_arms() -> void:
 	var skin: Material = mats["pelle"]
 	for s in ["r", "l"]:
-		var up := _mi(torso, _limb("braccio_luc", UPPER, [[0.0, 0.05, 0.047], [0.35, 0.062, 0.06], [0.6, 0.068, 0.066], [1.0, 0.07, 0.068]]), skin)
-		var fo := _mi(torso, _limb("avambraccio_luc", FORE, [[0.0, 0.032, 0.026], [0.55, 0.05, 0.042], [0.8, 0.056, 0.046], [1.0, 0.05, 0.045]]), skin)
-		var sh := _mi(torso, Forme.sphere(1.0, 18), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.07, 0.072, 0.07))
-		var el := _mi(torso, Forme.sphere(1.0, 14), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.05, 0.05, 0.05))
+		var up := _mi(torso, _limb("braccio_luc2", UPPER, [[0.0, 0.055, 0.05], [0.3, 0.068, 0.072], [0.55, 0.074, 0.084], [0.85, 0.078, 0.08], [1.0, 0.075, 0.075]]), skin)
+		var fo := _mi(torso, _limb("avambraccio_luc2", FORE, [[0.0, 0.036, 0.03], [0.5, 0.055, 0.046], [0.78, 0.064, 0.054], [1.0, 0.056, 0.05]]), skin)
+		var sh := _mi(torso, Forme.sphere(1.0, 22), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.07, 0.072, 0.07))
+		var el := _mi(torso, Forme.sphere(1.0, 14), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.056, 0.056, 0.056))
 		arm_mi[s] = [up, fo, sh, el]
 		hands[s] = _build_hand(s)
 
@@ -476,7 +622,16 @@ func _build_wings() -> void:
 		var mem := MeshInstance3D.new()
 		mem.material_override = mats["membrana"]
 		torso.add_child(mem)
-		wings[s] = {"bones": bones, "mem": mem}
+		# artigli: il "pollice" grosso sul polso dell'ala e uno piccolo in punta a ogni dito
+		var claws: Array = []
+		for i in 4:
+			var c := MeshInstance3D.new()
+			c.mesh = Forme.cyl(0.0, 0.03 if i == 0 else 0.016, 0.13 if i == 0 else 0.07, 10)
+			c.material_override = mats["artiglio"]
+			torso.add_child(c)
+			claws.append(c)
+		var knuckle := _mi(torso, Forme.sphere(1.0, 12), mats["pelle"], Vector3.ZERO, Vector3.ZERO, Vector3.ONE * 0.032)
+		wings[s] = {"bones": bones, "mem": mem, "claws": claws, "knuckle": knuckle}
 
 
 func _build_aura() -> void:
@@ -870,7 +1025,13 @@ func _place_arms() -> void:
 		var parts: Array = arm_mi[s]
 		_seg(parts[0], sh, el)
 		_seg(parts[1], el, wr)
-		(parts[2] as MeshInstance3D).position = sh + Vector3(sx * 0.012, 0.01, 0)
+		# deltoide: cappuccio allungato lungo il braccio che parte dalla spalla
+		var ad := (el - sh).normalized()
+		var dx := ad.cross(Vector3.BACK).normalized()
+		if dx.length() < 0.1:
+			dx = Vector3.RIGHT
+		var dz := dx.cross(ad).normalized()
+		(parts[2] as MeshInstance3D).transform = Transform3D(Basis(dx * 0.088, ad * 0.12, dz * 0.088), sh + ad * 0.06 + Vector3(sx * 0.008, 0.012, 0))
 		(parts[3] as MeshInstance3D).position = el
 		# mano: polso dritto (Y = direzione dell'avambraccio)
 		var y := (wr - el).normalized()
@@ -909,6 +1070,8 @@ func _curl(s: String, c: float) -> void:
 
 
 func _place_legs() -> void:
+	var fwd := 0.0
+	var bwd := 0.0
 	for s in ["r", "l"]:
 		var sx := -1.0 if s == "r" else 1.0
 		var ph := walk_ph + (0.0 if s == "r" else PI)
@@ -929,6 +1092,12 @@ func _place_legs() -> void:
 		(p[4] as MeshInstance3D).position = hk
 		(p[5] as Node3D).position = hoof
 		(p[5] as Node3D).rotation.y = sx * -0.15
+		fwd = maxf(fwd, knee.z - hip.z)
+		bwd = maxf(bwd, hip.z - knee.z)
+	# il perizoma segue le ginocchia (non le attraversa)
+	if cloth_front:
+		cloth_front.rotation.x = -clampf((fwd - 0.08) * 2.2, 0.0, 1.1) - 0.05
+		cloth_back.rotation.x = -clampf((bwd + 0.02) * 2.2, 0.0, 1.1) - 0.05
 
 
 func _place_wings() -> void:
@@ -961,14 +1130,47 @@ func _place_wings() -> void:
 		m23 = m23.lerp(wrist, 0.28)
 		var m3b: Vector3 = (tips[2] + base) * 0.5
 		m3b = m3b.lerp(wrist, 0.25)
+		# membrana a ventaglio dal polso; il bordo tra un dito e l'altro e' smerlato (curva verso il polso)
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for tri in [[wrist, tips[0], m12], [wrist, m12, tips[1]], [wrist, tips[1], m23], [wrist, m23, tips[2]],
-				[wrist, tips[2], m3b], [wrist, m3b, base], [wrist, base, elbow], [elbow, base, root]]:
-			for q in tri:
-				st.add_vertex(q)
+		var wn: Vector3 = (tips[0] - wrist).cross(tips[2] - wrist).normalized()
+		var spans := [[tips[0], tips[1], 0.3], [tips[1], tips[2], 0.3], [tips[2], base, 0.26]]
+		for sp in spans:
+			var a: Vector3 = sp[0]
+			var b: Vector3 = sp[1]
+			var k := 8
+			for q in k:
+				var u0 := float(q) / float(k)
+				var u1 := float(q + 1) / float(k)
+				var e0 := a.lerp(b, u0).lerp(wrist, float(sp[2]) * sin(PI * u0))
+				var e1 := a.lerp(b, u1).lerp(wrist, float(sp[2]) * sin(PI * u1))
+				# membrana un po' gonfia dal vento tra le dita
+				var mid0: Vector3 = wrist.lerp(e0, 0.55) - wn * 0.035 * sin(PI * u0)
+				var mid1: Vector3 = wrist.lerp(e1, 0.55) - wn * 0.035 * sin(PI * u1)
+				for tri in [[wrist, mid0, mid1], [mid0, e0, e1], [mid0, e1, mid1]]:
+					for v in tri:
+						st.add_vertex(v)
+		for tri in [[wrist, base, elbow], [elbow, base, root]]:
+			for v in tri:
+				st.add_vertex(v)
 		st.generate_normals()
 		(w["mem"] as MeshInstance3D).mesh = st.commit()
+		# artigli
+		var claws: Array = w["claws"]
+		var thumb_dir := (d_up * -0.3 + Vector3(0, 1, 0) + d_fo * 0.5).normalized()
+		_cone_at(claws[0], wrist + thumb_dir * 0.02, thumb_dir, 0.13)
+		for i in 3:
+			_cone_at(claws[i + 1], tips[i], dirs[i], 0.07)
+		(w["knuckle"] as MeshInstance3D).position = wrist
+
+
+# mette un cono (Forme.cyl, asse Y, centrato) con la base in p e la punta verso dir
+func _cone_at(mi: MeshInstance3D, p: Vector3, dir: Vector3, length: float) -> void:
+	var y := dir.normalized()
+	var ref := Vector3.BACK if absf(y.dot(Vector3.BACK)) < 0.95 else Vector3.RIGHT
+	var x := y.cross(ref).normalized()
+	var z := x.cross(y).normalized()
+	mi.transform = Transform3D(Basis(x, y, z), p + y * length * 0.5)
 
 
 func _place_tail() -> void:

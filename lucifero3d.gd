@@ -445,20 +445,16 @@ func _r_plat(th: float) -> float:
 
 func _build_platform() -> void:
 	# piattaforma di roccia infernale: bordo irregolare, leggere gobbe, fianco che scende nella lava
-	# basalto vulcanico vero: quasi nero, poroso, con le crepe calde rare (texture basalto_vulcanico)
-	var rock := Forme.mat("piattaforma_basalto", "basalto_vulcanico", {"albedo_color": Color(0.95, 0.93, 0.95), "uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3),
-		"normal_scale": 1.6, "roughness": 1.0})
-	if not rock.emission_enabled:
-		rock.emission_enabled = true
-		rock.emission = Color(1.0, 0.45, 0.1)
-		rock.emission_texture = Forme.tex("basalto_vulcanico_e.png")
-		rock.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-		rock.emission_energy_multiplier = 1.6
+	# scoria lavica vera (dalla foto dell'utente): bruno-nera a grumi e granuli, opaca, niente crepe accese
+	var rock := _floor_mat()
 	var nz := FastNoiseLite.new()
 	nz.seed = 99
 	nz.frequency = 0.15
-	var NA := 96
-	var rings := [0.0, 0.15, 0.3, 0.45, 0.6, 0.72, 0.84, 0.93, 1.0]
+	var NA := 192
+	var rings := [0.0, 0.06, 0.12, 0.19, 0.26, 0.33, 0.4, 0.47, 0.54, 0.61, 0.68, 0.74, 0.8, 0.85, 0.9, 0.94, 0.97, 1.0]
+	var nz2 := FastNoiseLite.new()
+	nz2.seed = 7
+	nz2.frequency = 0.7
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows: Array = []
@@ -469,7 +465,7 @@ func _build_platform() -> void:
 			var th := TAU * float(j) / float(NA)
 			var r := _r_plat(th) * f
 			var p := Vector3(cos(th) * r, 0.0, sin(th) * r)
-			p.y = nz.get_noise_2d(p.x, p.z) * 0.12 * f - 0.06 * smoothstep(0.85, 1.0, f)
+			p.y = nz.get_noise_2d(p.x, p.z) * 0.12 * f + nz2.get_noise_2d(p.x, p.z) * 0.035 - 0.06 * smoothstep(0.85, 1.0, f)
 			row.append(p)
 		rows.append(row)
 	# fianco: bordo arrotondato, poi parete ruvida fino sotto la lava
@@ -512,6 +508,83 @@ func _build_platform() -> void:
 		var r := _r_plat(th) - pr.randf_range(0.2, 0.8)
 		var sc := Vector3.ONE * pr.randf_range(0.35, 0.8)
 		Forme.mi(self, _rock_mesh((i + 2) % 6), _rock_mat(), Vector3(cos(th) * r, sc.y * 0.3, sin(th) * r), Vector3(pr.randf() * 360.0, pr.randf() * 360.0, 0), sc, true)
+
+
+# pavimento: la stessa scoria a due scale (grumi grossi + granuli fini), proiettata dall'alto in coordinate
+# del mondo, con chiazze larghe di colore (piu' nera, piu' rossiccia, cenere) cosi' non si vede la ripetizione
+func _floor_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+uniform sampler2D alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D nrm : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D macro : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+vec2 unpack(vec4 t) { return t.xy * 2.0 - 1.0; }
+void fragment() {
+	vec2 u1 = wp.xz / 2.4;
+	vec2 u2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * wp.xz / 0.62 + vec2(0.37, 0.11);
+	vec2 u0 = wp.xz / 9.0 + vec2(0.5, 0.2);
+	float dist = length(wp - CAMERA_POSITION_WORLD);
+	float fine_w = 1.0 - smoothstep(9.0, 26.0, dist);
+	vec3 a0 = texture(alb, u0).rgb;
+	vec3 a1 = texture(alb, u1).rgb;
+	vec3 a2 = texture(alb, u2).rgb;
+	vec3 m = texture(macro, wp.xz / 40.0).rgb;
+	vec3 c = a1 * mix(vec3(1.0), a2 / 0.17, 0.45 * fine_w);
+	c = mix(c, c * (a0 / 0.17), 0.35);
+	// chiazze: piu' nera / piu' rossiccia / cenere grigia
+	c *= mix(0.72, 1.18, m.r);
+	c = mix(c, c * vec3(1.15, 0.85, 0.72), smoothstep(0.55, 0.8, m.g) * 0.6);
+	float ash = smoothstep(0.62, 0.85, m.b);
+	c = mix(c, vec3(0.16, 0.15, 0.145) * (0.6 + 0.8 * length(a2)), ash * 0.15);
+	ALBEDO = clamp(c * 2.1, 0.0, 1.0);
+	vec2 d = unpack(texture(nrm, u1)) * 1.3 + unpack(texture(nrm, u2)) * fine_w + unpack(texture(nrm, u0)) * 0.6;
+	vec3 wN = normalize(wn + vec3(d.x, 0.0, -d.y) * 1.35);
+	NORMAL = normalize((VIEW_MATRIX * vec4(wN, 0.0)).xyz);
+	vec3 o1 = texture(orm, u1).rgb;
+	vec3 o2 = texture(orm, u2).rgb;
+	AO = mix(o1.r, o1.r * o2.r, fine_w);
+	AO_LIGHT_AFFECT = 0.6;
+	ROUGHNESS = clamp(min(o1.g, o2.g) + ash * 0.05, 0.4, 1.0);
+	SPECULAR = 0.35;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("alb", Forme.tex("scoria_vulcanica_a.jpg"))
+	m.set_shader_parameter("nrm", Forme.tex("scoria_vulcanica_n.png"))
+	m.set_shader_parameter("orm", Forme.tex("scoria_vulcanica_o.png"))
+	# chiazze larghe: tre rumori ripetibili (uno per canale) impacchettati in un'immagine piccola
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	var ns: Array = []
+	for k in 3:
+		var f := FastNoiseLite.new()
+		f.seed = 31 + k * 17
+		f.frequency = 0.04
+		f.fractal_octaves = 3
+		ns.append(f)
+	for y in 128:
+		for x in 128:
+			var cc := Color(0, 0, 0)
+			var fx := float(x) / 128.0
+			var fy := float(y) / 128.0
+			for k in 3:
+				var fnk: FastNoiseLite = ns[k]
+				var v := fnk.get_noise_2d(x, y) * (1.0 - fx) * (1.0 - fy) + fnk.get_noise_2d(x - 128, y) * fx * (1.0 - fy) \
+					+ fnk.get_noise_2d(x, y - 128) * (1.0 - fx) * fy + fnk.get_noise_2d(x - 128, y - 128) * fx * fy
+				cc[k] = clampf(v * 0.9 + 0.5, 0.0, 1.0)
+			img.set_pixel(x, y, cc)
+	img.generate_mipmaps()
+	m.set_shader_parameter("macro", ImageTexture.create_from_image(img))
+	return m
 
 
 func _rock_mat() -> StandardMaterial3D:

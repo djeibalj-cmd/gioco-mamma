@@ -237,3 +237,8 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - Lava: shader con placche di Voronoi, crepe piu' larghe vicino alla riva, pozze, colore a corpo nero. Piattaforma: materiale `basalto_vulcanico` triplanare con emissione nelle crepe.
 - `lucifero.gd`: `_build_fork` = forcone di ferro nero a 3 rebbi con punte a freccia (`_arrow_mesh`); `_place_tail` = coda che sale e si biforca, punte a freccia su una superficie separata (nella stessa SurfaceTool non si vedevano).
 - Prove: `tools/prove/prova_luc.gd` (arena, fascio, forcone, coda, scatto), `tools/prove/prova_export.gd` (esporta lucifero.glb).
+
+## Lucifero zip 18 (dalla foto)
+- `lucifero.gd`: `torso_point(y, an)` = busto con muscoli come rilievi (TORSO_PROF + gaussiane); il tatuaggio si appoggia cercando l'angolo con la x giusta. Perizoma: cintura + `_cloth_panel` (frange casuali), `cloth_front/back` ruotano in `_place_legs` secondo le ginocchia. Ali: membrana a 8 spicchi per campata, artigli con `_cone_at`.
+- `lucifero3d.gd`: `_floor_mat()` shader del pavimento (scoria a 2.4 m e 0.62 m, chiazze da un'immagine di rumore 128x128 ripetibile), piattaforma 192x18 con gobbette fini.
+- Prova: `tools/prove/prova_ritratto.gd` (8 viste di Lucifero su sfondo neutro).

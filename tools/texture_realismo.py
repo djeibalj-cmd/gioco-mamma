@@ -8,6 +8,8 @@
               (mappa _e.png di emissione), impurita' minerali (zolfo, cenere), cavita' scure
   masso_lavico  basalto scuro con chiazze ossidate e crepe di lava (massi che cadono nell'Inferno)
   basalto_vulcanico  pavimento dell'arena di Lucifero: basalto poroso quasi nero, pieghe a corda, scorie, cenere, cristalli
+  scoria_vulcanica  pavimento dell'arena di Lucifero (dalla foto dell'utente): scoria lavica bruno-nera fatta di
+              grumi e granuli a piu' scale, pori neri tra i grumi, ossido rossiccio, puntini chiari; niente crepe accese
   prato       erba vera vista dall'alto (fili, trifoglio, zolle, terra che si vede)
 Uso: python3 tools/texture_realismo.py [nome]
 """
@@ -314,6 +316,68 @@ def make_prato():
     ao = np.clip(0.6 + 0.4 * blur(cover, 3.0) * 0 + 0.4 * np.clip(blur(hm, 2.0) / (hm.max() + 1e-6) * 3, 0, 1), 0.55, 1.0)
     rough = np.full((S, S), 0.92, np.float32)
     save("prato", np.clip(col, 0, 1), hm, ao, rough)
+
+def _cells_f12(S, npts, rng):
+    """Voronoi ripetibile: F1, F2 (distanze dai due centri piu' vicini) e indice della cella."""
+    from scipy.spatial import cKDTree
+    pts = rng.random((npts, 2)) * S
+    allp = np.concatenate([pts + np.array([dx, dy]) * S for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+    ids = np.tile(np.arange(npts), 9)
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    wx = (fbm(S, S, 6, 6, 3, rng) - 0.5) * S / np.sqrt(npts) * 0.7
+    wy = (fbm(S, S, 6, 6, 3, rng) - 0.5) * S / np.sqrt(npts) * 0.7
+    d, k = cKDTree(allp).query(np.stack([(xx + wx).ravel() % S, (yy + wy).ravel() % S], -1), k=2)
+    return d[:, 0].reshape(S, S).astype(np.float32), d[:, 1].reshape(S, S).astype(np.float32), ids[k[:, 0]].reshape(S, S)
+
+
+def make_scoria_vulcanica():
+    """scoria lavica vera (foto dell'utente): superficie tutta a grumi e granuli (cavolfiore) a tre scale,
+    pori e fessure quasi neri tra i grumi, bruno scuro con chiazze rossicce di ossido e zone nero carbone,
+    rari puntini chiari (cristalli); opaca. Niente crepe accese: la luce la fa la lava."""
+    rng = np.random.default_rng(2024)
+    hm = np.zeros((S, S), np.float32)
+    gran = np.ones((S, S), np.float32)
+    edges = np.zeros((S, S), np.float32)
+    for npts, amp in ((60, 0.6), (420, 0.6), (2600, 0.5)):
+        f1, f2, ids = _cells_f12(S, npts, rng)
+        cell = S / np.sqrt(npts)
+        e = np.clip((f2 - f1) / (cell * 0.55), 0, 1)
+        hgt = rng.uniform(0.5, 1.0, npts)[ids]
+        hm += e ** 0.6 * hgt * amp
+        gran *= (1.0 + (rng.uniform(-0.12, 0.12, npts)[ids]) * e ** 0.6)
+        edges = np.maximum(edges, (1.0 - np.clip(e * 4.0, 0, 1)) * amp)
+    fine = noise(S, S, 300, 300, rng)
+    hm += 0.1 * fine + 0.5 * fbm(S, S, 4, 4, 4, rng)
+    hm = blur(hm, 0.6)
+    h01 = (hm - hm.min()) / (hm.max() - hm.min())
+    # pori irregolari, piu' fitti nelle conche
+    pores = np.zeros((S, S), np.float32)
+    for _ in range(3500):
+        x, y = rng.integers(0, S, 2)
+        if h01[y, x] > 0.5 and rng.random() > 0.25:
+            continue
+        r = rng.choice([1, 1, 2, 2, 3])
+        el = rng.uniform(0.5, 1.8)
+        gy, gx = np.mgrid[y - r - 2:y + r + 3, x - r - 2:x + r + 3]
+        dd = np.sqrt(((gy - y) * el) ** 2 + ((gx - x) / el) ** 2) / r
+        pores[gy % S, gx % S] = np.maximum(pores[gy % S, gx % S], np.clip(1.0 - dd, 0, 1))
+    hm = hm - 0.5 * pores
+    crev = np.clip((0.33 - h01) * 3.0, 0, 1)
+    # tinta: bruno scuro, zone rossicce (ossido) e zone nero carbone, a chiazze morbide
+    z1 = fbm(S, S, 4, 4, 5, rng)
+    z2 = fbm(S, S, 7, 7, 4, rng)
+    col = lerp(c(44, 35, 31), c(72, 45, 34), np.clip((z1 - 0.5) * 3.0 + 0.5, 0, 1) * 0.8)
+    col = lerp(col, c(26, 24, 24), np.clip((z2 - 0.55) * 3.5, 0, 1))
+    col = col * gran[..., None]
+    col = col * (0.5 + 0.8 * h01 ** 1.2)[..., None]
+    col = col * (1.0 - 0.6 * crev)[..., None] * (1.0 - 0.15 * np.clip(edges, 0, 1))[..., None]
+    col = col * (1.0 - 0.85 * pores)[..., None]
+    sp = blur((rng.random((S, S)) > 0.9988).astype(np.float32), 0.45) * 2.5
+    col = lerp(col, c(150, 142, 128), np.clip(sp, 0, 1) * 0.5 * (h01 > 0.45))
+    col *= (0.92 + 0.14 * fine)[..., None]
+    ao = np.clip(0.3 + 0.9 * blur(h01, 1.5), 0.2, 1.0) * (1.0 - 0.6 * pores) * (1.0 - 0.4 * crev)
+    rough = np.clip(0.94 - 0.25 * np.clip(sp, 0, 1) + 0.04 * (fine - 0.5), 0.5, 1.0)
+    save("scoria_vulcanica", np.clip(col, 0, 1), hm * 6.0, ao, rough)
 
 
 if __name__ == "__main__":
