@@ -1797,10 +1797,10 @@ func _on_mom_good() -> void:
 	var n := ciabatta()
 	n.scale = Vector3.ONE * 2.0
 	add_child(n)
-	var start := p + Vector3(0, 16, 0)
+	var start := p + Vector3(0, 10, 0)
 	n.global_position = start
 	var beam := _divine_beam(p)
-	slippers.append({"n": n, "pos": start, "vel": Vector3(0, -10.0, 0), "state": "cade", "spin": Vector3(0, 4.0, 0.0), "beam": beam})
+	slippers.append({"n": n, "pos": start, "vel": Vector3(0, -24.0, 0), "state": "cade", "spin": Vector3(0, 4.0, 0.0), "beam": beam})
 	Forme.sfx(self, "arpa_giusto.wav", -6.0, 1.0)
 	hud.notice(tr("La mamma ti manda una CIABATTA!"))
 
@@ -1852,6 +1852,8 @@ void fragment() {
 }
 """
 
+
+const BEAM_K := 0.55   # larghezza del raggio (1 = quello grande di prima)
 
 func _divine_beam(p: Vector3) -> Node3D:
 	# raggio del Paradiso: colonna di luce volumetrica con veli di nebbia e pulviscolo che scendono,
@@ -1953,7 +1955,7 @@ func _divine_beam(p: Vector3) -> Node3D:
 	beam.add_child(gl)
 	# compare con un lampo: si allarga in un attimo
 	beam.scale = Vector3(0.05, 1.0, 0.05)
-	create_tween().tween_property(beam, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(beam, "scale", Vector3(BEAM_K, 1.0, BEAM_K), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return beam
 
 
@@ -1973,14 +1975,20 @@ func _update_slippers(delta: float) -> void:
 					pos.y = 0.02
 					o["state"] = "terra"
 					n.rotation = Vector3(0, rng.randf() * TAU, 0)
-					# il fascio resta (piu' sottile) finche' non la raccogli: si ritrova sempre
+					# il raggio si spegne subito; a terra resta il bagliore piccolo per ritrovarla
 					var bn := o["beam"] as Node3D
-					if bn != null:
-						create_tween().tween_property(bn, "scale", Vector3(0.55, 1.0, 0.55), 0.6)
+					if bn != null and is_instance_valid(bn):
+						var tw := create_tween()
+						tw.tween_property(bn, "scale", Vector3(0.0, 1.0, 0.0), 0.25).set_ease(Tween.EASE_IN)
+						tw.tween_callback(bn.queue_free)
+					o["beam"] = null
 					Forme.sfx(self, "splat.wav", -8.0, 1.4)
 					_dust(pos, 1.0)
 				o["pos"] = pos
 				n.global_position = pos
+				# si prende anche al volo, quando e' quasi a terra
+				if pos.y < 1.6 and Vector2(ppos.x - pos.x, ppos.z - pos.z).length() < 1.6 and carry < MAX_CARRY:
+					o["state"] = "terra"
 			"volo":
 				var pos0: Vector3 = o["pos"]
 				var v: Vector3 = o["vel"]

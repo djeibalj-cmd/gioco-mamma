@@ -155,7 +155,8 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - CRASH a meta' scontro risolto: entrando in fase 2 da una ciabatta lanciata, `_brucia_ciabatte_a_terra` liberava ciabatte mentre `_update_slippers` le scorreva. Ora e' `call_deferred` + controlli `is_instance_valid`. Provato con bot: 3 semi x 15000 fotogrammi, 0 errori;
   - RAGGIO DIVINO rifatto (`_divine_beam` in lucifero3d.gd): 4 strati di luce con bordi morbidi e striature, pozza di luce a terra, nebbiolina paradisiaca (`assets/tex/nebbia.png`), veli che scendono, polvere d'oro, faro + luce;
   - `tools/esporta/esporta_glb.tscn`: esporta in .glb i modelli (giulia, mamma, figlio, zia_carmela, selezionatrice, angelo, ciabatta_mamma, auto) con 4 foto ciascuno, per farli rifare all'utente con Hyper3D come Lucifero. Dentista, prete, esaminatore ecc. sono gli stessi corpi con altri colori.
-  - **IL PROSSIMO ZIP E' IL 23.**
+  - **Zip 23**: raggio divino piu' stretto (`BEAM_K` 0.55), ciabatta che cade in ~0.4 s (da 10 m a 24 m/s), il raggio si spegne appena tocca terra (resta il bagliore piccolo), si prende anche quando e' quasi a terra.
+  - **IL PROSSIMO ZIP E' IL 24.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
