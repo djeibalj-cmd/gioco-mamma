@@ -178,7 +178,7 @@ func _module(seed_i: int) -> Node3D:
 		# auto parcheggiata (mezza sul marciapiede, come da tradizione)
 		if r.randf() < 0.5:
 			var cols := [Color(0.85, 0.85, 0.86), Color(0.08, 0.08, 0.09), Color(0.2, 0.25, 0.45), Color(0.55, 0.56, 0.58), Color(0.6, 0.1, 0.1), Color(0.95, 0.85, 0.3)]
-			var pc := Auto3D.build(m, cols[r.randi() % cols.size()], {"targa": "AB %03d CD" % (r.randi() % 999)})
+			var pc := Auto3D.build_vera(m, cols[r.randi() % cols.size()], {"targa": "AB %03d CD" % (r.randi() % 999)})
 			pc.position = Vector3(sx * (ROAD_W + 0.95), 0.1, -r.randf_range(13.0, 15.5))
 			pc.rotation_degrees = Vector3(0, 180.0 if sx < 0.0 else 0.0, sx * 2.0)
 	return m
@@ -555,7 +555,7 @@ func _spawn() -> void:
 
 func _parked_car(n: Node3D, p: Vector3, col: Color, hazard: bool) -> void:
 	var plates := ["AB 123 CD", "FG 404 ZZ", "MA 333 MA", "EH 000 BO", "NA 777 GG"]
-	var c := Auto3D.build(n, col, {"targa": plates[rng.randi() % plates.size()], "frecce": hazard})
+	var c := Auto3D.build_vera(n, col, {"targa": plates[rng.randi() % plates.size()], "frecce": hazard})
 	c.position = p
 	if hazard:
 		c.set_meta("hazard", c.get_meta("blinkers"))

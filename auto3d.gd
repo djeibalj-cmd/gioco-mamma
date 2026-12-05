@@ -114,6 +114,103 @@ static func rim_mesh() -> ArrayMesh:
 	return Forme.lathe("auto_cerchio", prof, 36)
 
 
+# ------------------------------------------------------------ macchina vera (modello GLB dell'utente)
+# assets/modelli/auto_*: fatta con Hyper3D, ridotta a ~150k triangoli (+ LOD). Il davanti del modello e' verso +Z:
+# si gira di 180 gradi per avere il davanti verso -Z come le auto procedurali. La vernice (rossa nel modello)
+# si ricolora con uno shader: solo i pixel "rossi vernice", il resto (vetri, gomme, fari) resta com'e'.
+const MODELLO := "res://assets/modelli/auto_mesh.res"
+const SCALA_VERA := Vector3(1.55, 1.7, 2.0)
+static var _vera_mesh: Mesh = null
+static var _vera_tex := {}
+static var _vera_shader: Shader = null
+
+
+static func vera_ok() -> bool:
+	return ResourceLoader.exists(MODELLO)
+
+
+static func _tex_vera(f: String) -> Texture2D:
+	if _vera_tex.has(f):
+		return _vera_tex[f]
+	var t: Texture2D = null
+	var path := "res://assets/modelli/" + f
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			t = ImageTexture.create_from_image(img)
+	if t == null and ResourceLoader.exists(path):
+		t = load(path)
+	_vera_tex[f] = t
+	return t
+
+
+static func _mat_vera(col: Color) -> ShaderMaterial:
+	if _vera_shader == null:
+		_vera_shader = Shader.new()
+		_vera_shader.code = """
+shader_type spatial;
+uniform sampler2D ta : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D tn : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D tm : filter_linear_mipmap_anisotropic;
+uniform vec3 vernice : source_color = vec3(0.8, 0.05, 0.05);
+uniform float ricolora = 1.0;
+void fragment() {
+	vec3 c = texture(ta, UV).rgb;
+	float mx = max(c.g, c.b);
+	// quanto e' "vernice rossa": rosso netto, poco verde e blu
+	float k = smoothstep(0.12, 0.3, c.r - mx) * ricolora;
+	float lum = c.r * 1.25;
+	vec3 nuovo = vernice * lum * 1.15;
+	ALBEDO = mix(c, nuovo, k);
+	vec4 mr = texture(tm, UV);
+	METALLIC = mix(mr.b, 0.55, k);
+	ROUGHNESS = mix(mr.g, 0.28, k);
+	CLEARCOAT = k;
+	CLEARCOAT_ROUGHNESS = 0.15;
+	NORMAL_MAP = texture(tn, UV).rgb;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = _vera_shader
+	m.set_shader_parameter("ta", _tex_vera("auto_a.jpg"))
+	m.set_shader_parameter("tn", _tex_vera("auto_n.png"))
+	m.set_shader_parameter("tm", _tex_vera("auto_mr.png"))
+	# rosso (come il modello): niente ricolorazione
+	var rosso := col.r > 0.45 and col.g < 0.2 and col.b < 0.2
+	m.set_shader_parameter("vernice", col)
+	m.set_shader_parameter("ricolora", 0.0 if rosso else 1.0)
+	return m
+
+
+static func build_vera(parent: Node, col: Color, opts: Dictionary = {}) -> Node3D:
+	# auto del traffico / parcheggiata: modello vero. Se manca il file torna quella procedurale.
+	if not vera_ok():
+		return build(parent, col, opts)
+	if _vera_mesh == null:
+		_vera_mesh = load(MODELLO)
+	var root := Node3D.new()
+	parent.add_child(root)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _vera_mesh
+	mi.material_override = _mat_vera(col)
+	mi.scale = SCALA_VERA
+	mi.rotation.y = PI
+	root.add_child(mi)
+	root.set_meta("wheels", [])
+	if opts.get("frecce", false):
+		var bl := StandardMaterial3D.new()
+		bl.albedo_color = Color(1.0, 0.55, 0.1)
+		bl.emission_enabled = true
+		bl.emission = Color(1.0, 0.55, 0.1)
+		bl.emission_energy_multiplier = 0.0
+		for sx in [-1.0, 1.0]:
+			Forme.mi(root, Forme.rbox(0.12, 0.08, 0.06, 0.025), bl, Vector3(sx * 0.66, 0.66, -1.86), Vector3.ZERO, Vector3.ONE, false)
+			Forme.mi(root, Forme.rbox(0.12, 0.08, 0.06, 0.025), bl, Vector3(sx * 0.7, 0.72, 1.86), Vector3.ZERO, Vector3.ONE, false)
+		root.set_meta("blinkers", bl)
+	return root
+
+
 static func build(parent: Node, col: Color, opts: Dictionary = {}) -> Node3D:
 	var root := Node3D.new()
 	parent.add_child(root)
