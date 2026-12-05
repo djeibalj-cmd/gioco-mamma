@@ -103,6 +103,8 @@ func _ready() -> void:
 	tail_tip.material_override = mats["pelle"]
 	body.add_child(tail_tip)
 	_build_aura()
+	if ResourceLoader.exists(MODELLO):
+		_build_modello()
 	look_at_pos = global_position + Vector3(0, 2, 10)
 	_update_pose(0.0)
 
@@ -788,19 +790,27 @@ func hurt() -> void:
 
 
 func head_pos() -> Vector3:
+	if skel:
+		return _bone_point(B_HEAD, Vector3(0, 0.09, 0.03), false)
 	return head.global_transform * Vector3(0, 0.15, 0.015)
 
 
 func palm_l() -> Vector3:
+	if skel:
+		return _bone_point(B_LHAND, Vector3(0, 0.085, 0.03), false)
 	var h: Node3D = hands["l"]
 	return h.global_transform * Vector3(0, 0.07, 0.06)
 
 
 func fork_tip() -> Vector3:
+	if skel:
+		return _bone_point(B_RHAND, FORK_TOP_REST, true)
 	return fork.global_transform * tines_tip
 
 
 func fork_base() -> Vector3:
+	if skel:
+		return _bone_point(B_RHAND, FORK_BOT_REST, true)
 	return fork.global_transform * Vector3.ZERO
 
 
@@ -974,10 +984,13 @@ func _update_pose(delta: float) -> void:
 	var hpch := clampf(-asin(clampf(dir_l.y, -1.0, 1.0)), -0.6, 0.6) + _head_pitch
 	head.position = Vector3(0, 0.71 * TORSO_SCALE.y, 0.0)
 	head.rotation = Vector3(hpch, hy, 0)
+	_hrot = Vector3(hpch, hy, 0)
 	_place_arms()
 	_place_legs()
 	_place_wings()
 	_place_tail()
+	if skel:
+		_place_modello()
 	# effetti: occhi, bocca, lucina dell'auricolare, pelle che si accende, colpo subito
 	var skin: StandardMaterial3D = mats["pelle"]
 	skin.emission_energy_multiplier = fase2 * (2.2 + 0.6 * sin(t * 6.0)) + flash_t * 3.0
@@ -1230,3 +1243,201 @@ func _place_tail() -> void:
 	sp.commit(tm)
 	tail_tip.mesh = tm
 	tail_mi.mesh = m
+
+
+# ------------------------------------------------------------ modello 3D vero (Hyper3D, con scheletro)
+# Se c'e' il modello, il corpo procedurale resta invisibile e fa solo da "regista":
+# le sue pose (polsi, busto, testa, ali, passo) muovono le ossa dello scheletro vero.
+
+const MODELLO := "res://assets/lucifero/lucifero_mesh.res"
+const MOD_DIR := "res://assets/lucifero/"
+const MOD_K := 1.5                         # unita' del modello -> unita' del corpo
+const MOD_OFF := Vector3(-0.142, 0.0, -0.17)  # il modello e' centrato in x 0.142, z 0.17
+const B_HEAD := 5
+const B_LHAND := 9
+const B_RHAND := 28
+const FORK_TOP_REST := Vector3(-0.6, 1.84, 0.13)    # punte del tridente (posa di riposo)
+const FORK_BOT_REST := Vector3(-0.1, 0.03, 0.265)   # fondo del manico
+var skel: Skeleton3D
+var mod_mi: MeshInstance3D
+var mod_mat: StandardMaterial3D
+var _hrot := Vector3.ZERO
+var _par: Array[int] = []
+var _rest: Array[Transform3D] = []
+var _bind: Array[Transform3D] = []
+var _rest_g: Array[Transform3D] = []
+var _glob: Array[Transform3D] = []
+var _bn := {}
+var _fork_ax := Vector3.UP
+
+
+static func _tex_mod(file: String) -> Texture2D:
+	var path := MOD_DIR + file
+	if FileAccess.file_exists(path):
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			return ImageTexture.create_from_image(img)
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
+
+
+static func _xf(a: Array) -> Transform3D:
+	return Transform3D(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8]), Vector3(a[9], a[10], a[11]))
+
+
+func _build_modello() -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string(MOD_DIR + "lucifero_ossa.json"))
+	if not (data is Array):
+		return
+	skel = Skeleton3D.new()
+	skel.transform = Transform3D(Basis.from_scale(Vector3.ONE * MOD_K), MOD_OFF * MOD_K)
+	body.add_child(skel)
+	var sk := Skin.new()
+	for i in data.size():
+		var b: Dictionary = data[i]
+		skel.add_bone(b["name"])
+		_bn[b["name"]] = i
+		_par.append(int(b["parent"]))
+		_rest.append(_xf(b["rest"]))
+		_bind.append(_xf(b["bind"]))
+		sk.add_bind(i, _bind[i])
+	for i in data.size():
+		skel.set_bone_parent(i, _par[i])
+		skel.set_bone_rest(i, _rest[i])
+		skel.reset_bone_pose(i)
+		var g: Transform3D = _rest[i] if _par[i] < 0 else _rest_g[_par[i]] * _rest[i]
+		_rest_g.append(g)
+	_glob = _rest_g.duplicate()
+	# asse del tridente visto dalla mano destra (dal fondo verso le punte)
+	_fork_ax = (_rest_g[B_RHAND].basis.inverse() * (FORK_TOP_REST - FORK_BOT_REST)).normalized()
+	mod_mat = StandardMaterial3D.new()
+	mod_mat.albedo_texture = _tex_mod("lucifero_a.png")
+	mod_mat.normal_enabled = true
+	mod_mat.normal_texture = _tex_mod("lucifero_n.png")
+	mod_mat.normal_scale = 1.3
+	var mr := _tex_mod("lucifero_mr.png")
+	mod_mat.roughness_texture = mr
+	mod_mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	mod_mat.metallic_texture = mr
+	mod_mat.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	mod_mat.metallic = 1.0
+	mod_mat.rim_enabled = true
+	mod_mat.rim = 0.25
+	mod_mat.rim_tint = 0.6
+	mod_mat.emission_enabled = true
+	mod_mat.emission = Color(1.0, 0.4, 0.1)
+	mod_mat.emission_texture = mod_mat.albedo_texture
+	mod_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mod_mat.emission_energy_multiplier = 0.0
+	mod_mi = MeshInstance3D.new()
+	mod_mi.mesh = load(MODELLO)
+	mod_mi.material_override = mod_mat
+	skel.add_child(mod_mi)
+	mod_mi.skin = sk
+	mod_mi.skeleton = NodePath("..")
+	# il corpo fatto a mano non si vede piu'
+	_nascondi(body)
+
+
+func _nascondi(n: Node) -> void:
+	for c in n.get_children():
+		if c == skel:
+			continue
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).visible = false
+		_nascondi(c)
+
+
+func _bone_point(b: int, p_rest: Vector3, skinned: bool) -> Vector3:
+	var g: Transform3D = _glob[b]
+	var lp := (g * _bind[b]) * p_rest if skinned else g * p_rest
+	return skel.global_transform * lp
+
+
+static func _aim(bs: Basis, cur: Vector3, want: Vector3) -> Basis:
+	var a := cur.normalized()
+	var b := want.normalized()
+	if a.dot(b) > 0.99999 or b.length() < 0.5:
+		return bs
+	if a.dot(b) < -0.9999:
+		return Basis(a.cross(Vector3.UP).normalized() if absf(a.y) < 0.9 else Vector3.RIGHT, PI) * bs
+	return Basis(Quaternion(a, b)) * bs
+
+
+func _place_modello() -> void:
+	var n := _rest.size()
+	var g: Array[Transform3D] = []
+	g.resize(n)
+	var rt := Basis.from_euler(Vector3(_pitch, _yaw, _roll))
+	var q_sp := Quaternion.IDENTITY.slerp(Quaternion(rt), 1.0 / 3.0)
+	var hq := Quaternion(rt * Basis.from_euler(_hrot) * rt.inverse())
+	var q_hd := Quaternion.IDENTITY.slerp(hq, 0.5)
+	var arm_j := {}
+	var leg_j := {}
+	var open_ := clampf(_wing, 0.0, 1.0)
+	for i in n:
+		var nm := skel.get_bone_name(i)
+		if i == 0:
+			var off := (pelvis.position - Vector3(0, PELVIS_Y, 0)) / MOD_K
+			g[0] = Transform3D(_rest[0].basis, _rest[0].origin + off)
+			continue
+		g[i] = g[_par[i]] * _rest[i]
+		match nm:
+			"Spine", "Spine1", "Spine2":
+				g[i].basis = Basis(q_sp) * g[i].basis
+			"Neck", "Head":
+				g[i].basis = Basis(q_hd) * g[i].basis
+			"LeftArm", "RightArm":
+				var s := "l" if nm == "LeftArm" else "r"
+				var sx := 1.0 if s == "l" else -1.0
+				var sh := g[i].origin
+				var l1 := _rest[i + 1].origin.length()
+				var l2 := _rest[i + 2].origin.length()
+				var off := _to_torso(_wl if s == "l" else _wr) - _shoulder(s)
+				var tgt := sh + rt * off * ((l1 + l2) / (UPPER + FORE))
+				var pole := sh + rt * Vector3(sx * 0.5, -0.5, -0.45)
+				var j: Array = A.ik(sh, tgt, l1, l2, pole)
+				arm_j[s] = j
+				g[i].basis = _aim(g[i].basis, g[i].basis.y, j[0] - sh)
+			"LeftForeArm", "RightForeArm":
+				var j: Array = arm_j["l" if nm == "LeftForeArm" else "r"]
+				g[i].basis = _aim(g[i].basis, g[i].basis.y, j[1] - g[i].origin)
+			"RightHand":
+				g[i].basis = _aim(g[i].basis, g[i].basis * _fork_ax, _fork_dir)
+			"LeftUpLeg", "RightUpLeg":
+				var s := "l" if nm == "LeftUpLeg" else "r"
+				var sx := 1.0 if s == "l" else -1.0
+				var ph := walk_ph + (PI if s == "l" else 0.0)
+				var stride := sin(ph) * 0.2 * walk if anim == "walk" else 0.0
+				var lift := maxf(0.0, cos(ph)) * 0.12 * walk if anim == "walk" else 0.0
+				var hip := g[i].origin
+				var l1 := _rest[i + 1].origin.length()
+				var l2 := _rest[i + 2].origin.length()
+				var foot := _rest_g[i + 2].origin + Vector3(sx * _crouch * 0.12, lift, stride) / MOD_K
+				var j: Array = A.ik(hip, foot, l1, l2, hip + Vector3(sx * 0.05, -0.2, 0.8))
+				leg_j[s] = j
+				g[i].basis = _aim(g[i].basis, g[i].basis.y, j[0] - hip)
+			"LeftLeg", "RightLeg":
+				var j: Array = leg_j["l" if nm == "LeftLeg" else "r"]
+				g[i].basis = _aim(g[i].basis, g[i].basis.y, j[1] - g[i].origin)
+			"LeftFoot", "RightFoot":
+				g[i].basis = _rest_g[i].basis
+			"AlaSinistra", "AlaDestra":
+				var sx := 1.0 if nm == "AlaSinistra" else -1.0
+				var spread := (open_ - 0.15) * 0.9
+				var flap := _flap * 0.9
+				# si aprono di lato e in alto (ruggito, volo), e battono attorno all'asse avanti-dietro
+				var r := Basis.from_euler(Vector3(-spread * 0.15, -sx * spread * 0.5, sx * (flap + spread * 0.35)))
+				g[i].basis = r * g[i].basis
+			"Coda1", "Coda2", "Coda3", "Coda4", "Coda5":
+				var k := float(nm.substr(4).to_int())
+				var sw := sin(t * 1.5 - k * 0.7) * 0.11 + sin(t * 0.6 + k) * 0.04
+				g[i].basis = Basis.from_euler(Vector3(sin(t * 1.1 - k * 0.5) * 0.04, sw, 0)) * g[i].basis
+	for i in n:
+		var loc: Transform3D = g[i] if _par[i] < 0 else g[_par[i]].affine_inverse() * g[i]
+		skel.set_bone_pose_position(i, loc.origin)
+		skel.set_bone_pose_rotation(i, loc.basis.get_rotation_quaternion())
+	_glob = g
+	mod_mat.emission_energy_multiplier = fase2 * (0.5 + 0.15 * sin(t * 6.0)) + flash_t * 1.2

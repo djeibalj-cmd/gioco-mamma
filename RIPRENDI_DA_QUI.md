@@ -133,11 +133,17 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - ali: membrana smerlata e un po' gonfia, artiglio sul polso e in punta alle dita;
   - pavimento dell'arena: scoria vulcanica dalla foto dell'utente (`scoria_vulcanica_*`, shader `_floor_mat` a due scale + chiazze), niente crepe accese; la lava l'utente la vuole COSI'.
   - L'utente forse prova a farsi un .glb da Meshy con la stessa foto: se lo manda, importarlo.
-- **Zip 19** (ultimo): l'utente: "non ci siamo ancora" sul pavimento. Ora:
+- **Zip 19**: l'utente: "non ci siamo ancora" sul pavimento. Ora:
   - pavimento con PARALLASSE vera (`_floor_mat`: ray-march sulla mappa `scoria_vulcanica_h.png`, grumi profondi 7 cm, entro 22 m), piu' chiaro, tre scale + chiazze, luce principale meno arancione;
   - massi attorno: facce sempre girate verso fuori (prima uno si vedeva vuoto dentro), tagli meno piatti, speroni meno schiacciati/allungati, crepe meno accese.
   - Prova: `tools/prove/prova_arena.gd` (arena senza HUD, 8 viste).
-  - **IL PROSSIMO ZIP E' IL 20.**
+- **Zip 20** (ultimo): Lucifero e' il MODELLO 3D VERO dell'utente (fatto con Hyper3D, NON Meshy, con scheletro):
+  - file in `assets/lucifero/` (mesh 190k triangoli con pelle animata, ossa in JSON, texture albedo/normal/metal-rough); rifarli con `tools/lucifero_glb/` (vedi LEGGIMI.md);
+  - ossa aggiunte da me: AlaSinistra/AlaDestra, Coda1..5; il tridente e' tutto sulla mano destra (via i triangoli che lo cucivano al piede);
+  - in `lucifero.gd` (sezione "modello 3D vero") il corpo procedurale e' invisibile e fa da regista: braccia e gambe con IK, busto, testa che guarda il giocatore, ali, coda, tridente che segue `_fork_dir`. Stessi attacchi e stesse funzioni (`head_pos`, `palm_l`, `fork_tip`...);
+  - la mesh NON va compressa (`ARRAY_FLAG_COMPRESS_ATTRIBUTES` + pelle animata = mesh esplosa);
+  - Hyper3D non da' animazioni: le pose sono le mie. Se l'utente manda un glb con animazioni, si possono usare quelle.
+  - **IL PROSSIMO ZIP E' IL 21.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
