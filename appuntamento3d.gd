@@ -130,6 +130,7 @@ func _ready() -> void:
 	sala = Sala.build(self, QUALITY)
 	_build_me()
 	giulia = Ragazza.new()
+	giulia.modello = "giulia"
 	giulia.position = Vector3(0, 0, Sala.GIULIA_Z)
 	add_child(giulia)
 	giulia.look_target = EYE

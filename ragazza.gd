@@ -13,6 +13,7 @@ extends Node3D
 const Forme := preload("res://forme.gd")
 const D := preload("res://giulia_dati.gd")
 const A := preload("res://anatomia.gd")
+const UmanoVero := preload("res://umano_vero.gd")
 
 const PELVIS := Vector3(0.0, 0.56, 0.0)
 const UPPER := 0.27
@@ -51,6 +52,10 @@ var run_amt := 0.0
 var standing := false          # livello 5: personaggio in piedi intero (busto modellato fino alla vita)
 var fast_arms := false         # braccia senza ritardo (la corsa e' piu' veloce dello smussamento)
 var mode := "ascolta"
+var modello := ""              # se impostato (mamma, figlio, zia, giulia): al posto del corpo fatto a mano c'e' il modello vero (umano_vero.gd). Prima di add_child
+var modello_piedi := false     # col modello vero: in piedi ferma (senza Corpo) invece che seduta
+var nascosto := false          # il corpo fatto a mano non si vede (lo muove solo il modello vero)
+var hand_pose: Array[String] = ["PIATTA", "PIATTA"]   # posa attuale delle mani (la legge il modello vero)
 # aspetto dei personaggi maschili (variante "figlio"): "capelli" Color, "maglia" Color, "pelle" Color,
 # "calvo" bool, "baffi" bool, "barba" bool, "occhiali" Color, "sudore" bool. Prima di add_child
 var look := {}
@@ -178,6 +183,11 @@ func _ready() -> void:
 	if variant != "":
 		_apply_variant(skin)
 	_apply(0.0)
+	if modello != "" and UmanoVero.esiste(modello):
+		var u := UmanoVero.new()
+		u.nome = modello
+		u.piedi = modello_piedi
+		add_child(u)
 
 
 # ------------------------------------------------------------ dati delle mesh (giulia_dati.gd)
@@ -841,9 +851,10 @@ func _arm(side: int, target: Array, delta: float) -> void:
 	arm_parts[side].posa(sh, elbow, w, pole)
 	hands[side].transform = Transform3D(Basis(hand_rot[side]), w)
 	var pose: String = target[3]
+	hand_pose[side] = pose
 	var hm: Dictionary = hand_meshes[side]
 	for key in hm:
-		(hm[key] as Node3D).visible = key == pose
+		(hm[key] as Node3D).visible = key == pose and not nascosto
 
 
 # punto sopra la spalla (sulla superficie del deltoide), in coordinate globali. side 0 = destra (-x), 1 = sinistra (+x)

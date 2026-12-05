@@ -46,12 +46,15 @@ static func _omni(root: Node3D, pos: Vector3, col: Color, energy: float, rng: fl
 static func _coppia(root: Node3D, o: Vector3, info: Dictionary, mom_off: Vector3, mom_yaw: float, look: Dictionary = {}) -> void:
 	var son = Ragazza.new()
 	son.variant = "figlio"
+	son.modello = "figlio"
 	son.position = o
 	for k in look:
 		son.look[k] = look[k]
 	root.add_child(son)
 	var mom = Ragazza.new()
 	mom.variant = "mamma"
+	mom.modello = "mamma"
+	mom.modello_piedi = true
 	mom.position = o + mom_off
 	mom.rotation.y = deg_to_rad(mom_yaw)
 	root.add_child(mom)

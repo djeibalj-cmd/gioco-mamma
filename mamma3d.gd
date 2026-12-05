@@ -207,8 +207,10 @@ func _ready() -> void:
 	rects.append({"r": Rect2(-0.4, Casa.Z_NORD, 0.46, Casa.Z_SUD - Casa.Z_NORD), "h": Casa.H})
 	_build_grid()
 	me = Corpo.new("figlio")
+	me.modello = "figlio"
 	add_child(me)
 	mom = Corpo.new("mamma")
+	mom.modello = "mamma"
 	add_child(mom)
 	_place(me, me_p, me_dir)
 	_place(mom, mom_p, mom_dir)

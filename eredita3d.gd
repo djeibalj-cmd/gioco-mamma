@@ -143,8 +143,10 @@ func _build_level() -> void:
 	_build_villa()
 	_build_cars()
 	me = Corpo.new("figlio")
+	me.modello = "figlio"
 	add_child(me)
 	zia = Corpo.new("zia")
+	zia.modello = "zia"
 	add_child(zia)
 	_place(me, me_p, me_dir)
 	_place(zia, zia_p, zia_dir)

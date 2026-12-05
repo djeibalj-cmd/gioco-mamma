@@ -27,6 +27,7 @@ var legs: Array = []        # per lato: [gamba (anatomia.gd, Arto), piede]
 var feet_pos: Array[Vector3] = [Vector3(-0.095, 0, 0), Vector3(0.095, 0, 0)]
 var look := {}              # aspetto passato a ragazza.gd (prima di add_child)
 var pantaloni := Color(0, 0, 0, 0)   # se impostato: pantaloni da camice di questo colore e zoccoli bianchi (dentista)
+var modello := ""           # modello vero (umano_vero.gd): "mamma", "figlio", "zia"
 var hand_slipper: Node3D    # mamma: la ciabatta in mano (visibile quando sta per tirarla)
 
 
@@ -41,6 +42,7 @@ func _ready() -> void:
 	rag = Ragazza.new()
 	rag.variant = kind
 	rag.standing = true
+	rag.modello = modello
 	for k in look:
 		rag.look[k] = look[k]
 	rag.position = Vector3(0, hip_y - Ragazza.PELVIS.y, 0)

@@ -72,12 +72,15 @@ static func build(root: Node3D, o: Vector3) -> Dictionary:
 	# --- il figlio seduto al banco, la mamma in piedi accanto che si sporge verso il suo orecchio
 	var son = Ragazza.new()
 	son.variant = "figlio"
+	son.modello = "figlio"
 	son.position = o
 	son.bomb_local = BOMB + Vector3(0, 0.07, 0)
 	root.add_child(son)
 	son.set_mode("bomba")
 	var mom = Ragazza.new()
 	mom.variant = "mamma"
+	mom.modello = "mamma"
+	mom.modello_piedi = true
 	var mp := o + Vector3(0.5, 0.03, 0.1)
 	mom.position = mp
 	mom.rotation.y = deg_to_rad(-36.0)       # girata verso di lui ma anche verso di noi: si vede la faccia
@@ -86,7 +89,8 @@ static func build(root: Node3D, o: Vector3) -> Dictionary:
 	son.l_override = _left_grip()                                               # pugno sulle tronchesi, ganasce sul filo rosso
 	mom.set_mode("urla")
 	# gonna lunga della mamma (sotto il busto)
-	Forme.mi(root, Forme.lathe("gonna_mamma_lunga", Forme.pts([[0.0, 0.0], [0.27, 0.0], [0.24, 0.35], [0.19, 0.6], [0.16, 0.72], [0.0, 0.73]]), 28, 0.0, 0.04, 9), M["gonna"], mp + Vector3(0, -0.13, 0))
+	if not Ragazza.UmanoVero.esiste("mamma"):
+		Forme.mi(root, Forme.lathe("gonna_mamma_lunga", Forme.pts([[0.0, 0.0], [0.27, 0.0], [0.24, 0.35], [0.19, 0.6], [0.16, 0.72], [0.0, 0.73]]), 28, 0.0, 0.04, 9), M["gonna"], mp + Vector3(0, -0.13, 0))
 	info["son"] = son
 	info["mom"] = mom
 	var shout := Label3D.new()

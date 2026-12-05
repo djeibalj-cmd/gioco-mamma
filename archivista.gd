@@ -62,6 +62,7 @@ func _ready() -> void:
 	_ali()
 	_registro()
 	_base()
+	_build_modello()
 	_update_pose(0.0)
 
 
@@ -598,3 +599,154 @@ func _update_pose(delta: float) -> void:
 	(mats["marmo"] as StandardMaterial3D).emission_energy_multiplier = fase2 * (0.12 + 0.05 * sin(t * 4.0)) + flash_t * 1.4
 	(mats["benda"] as StandardMaterial3D).emission_energy_multiplier = 0.4 + fase2 * 2.0 + charge * 2.0
 	vortice.speed_scale = 1.0 + fase2 * 1.5
+	if skel != null:
+		_place_modello()
+		mod_mat.emission_energy_multiplier = (mats["marmo"] as StandardMaterial3D).emission_energy_multiplier * 1.4
+
+
+# ------------------------------------------------------------ modello 3D vero (con scheletro)
+# Se c'e' il modello, la statua fatta a mano resta invisibile e fa solo da "regista": spalle, gomiti,
+# polsi, busto e testa muovono le ossa del modello. Registro, timbro, aureola e luci restano quelli di qui.
+
+const UmanoVero := preload("res://umano_vero.gd")
+const MOD_NOME := "archivista"
+const MOD_K := 3.75                 # il modello e' alto 1.9: diventa una statua di 7 metri
+var skel: Skeleton3D
+var mod_mat: StandardMaterial3D
+var _par: Array[int] = []
+var _rest: Array[Transform3D] = []
+var _rest_g: Array[Transform3D] = []
+var _bn := {}
+var _fing_l := {}
+var _palm_l := {}
+
+
+func _build_modello() -> void:
+	if not UmanoVero.esiste(MOD_NOME):
+		return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(UmanoVero.DIR + MOD_NOME + "_ossa.json"))
+	if not (data is Array):
+		return
+	skel = Skeleton3D.new()
+	corpo.add_child(skel)
+	var sk := Skin.new()
+	for i in data.size():
+		var b: Dictionary = data[i]
+		skel.add_bone(b["name"])
+		_bn[b["name"]] = i
+		_par.append(int(b["parent"]))
+		_rest.append(UmanoVero._xf(b["rest"]))
+		sk.add_bind(i, UmanoVero._xf(b["bind"]))
+	for i in data.size():
+		skel.set_bone_parent(i, _par[i])
+		skel.set_bone_rest(i, _rest[i])
+		skel.reset_bone_pose(i)
+		_rest_g.append(_rest[i] if _par[i] < 0 else _rest_g[_par[i]] * _rest[i])
+	var hips: Vector3 = _rest_g[0].origin
+	skel.scale = Vector3.ONE * MOD_K
+	skel.position = Vector3(-hips.x, 0.0, -hips.z) * MOD_K
+	for s in ["r", "l"]:
+		var lt := "Right" if s == "r" else "Left"
+		var h: Transform3D = _rest_g[_bn[lt + "Hand"]]
+		var fing := _rest_g[_bn[lt + "HandMiddle1"]].origin - h.origin
+		var side := _rest_g[_bn[lt + "HandIndex1"]].origin - _rest_g[_bn[lt + "HandPinky1"]].origin
+		var palm := fing.cross(side) * (1.0 if s == "l" else -1.0)
+		palm = (palm - fing.normalized() * palm.dot(fing.normalized())).normalized()
+		var inv := h.basis.orthonormalized().inverse()
+		_fing_l[s] = (inv * fing).normalized()
+		_palm_l[s] = (inv * palm).normalized()
+	mod_mat = UmanoVero.materiale(MOD_NOME).duplicate()
+	mod_mat.emission_enabled = true
+	mod_mat.emission = Color(1.0, 0.82, 0.5)
+	mod_mat.emission_texture = mod_mat.albedo_texture
+	mod_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mod_mat.emission_energy_multiplier = 0.0
+	mod_mat.rim_enabled = true
+	mod_mat.rim = 0.2
+	mod_mat.rim_tint = 0.6
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(UmanoVero.DIR + MOD_NOME + "_rig.res")
+	mi.material_override = mod_mat
+	skel.add_child(mi)
+	mi.skin = sk
+	mi.skeleton = NodePath("..")
+	# la statua fatta a mano non si vede piu' (restano timbro, aureola, aura)
+	_nascondi(corpo, [skel, timbro, aureola, aura, testa.get_child(testa.get_child_count() - 1)])
+
+
+func _nascondi(n: Node, tieni: Array) -> void:
+	for c in n.get_children():
+		if c in tieni:
+			continue
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).visible = false
+		_nascondi(c, tieni)
+
+
+func _place_modello() -> void:
+	var n := _rest.size()
+	var g: Array[Transform3D] = []
+	g.resize(n)
+	var hq := Quaternion(Basis.from_euler(testa.rotation))
+	var q_hd := Quaternion.IDENTITY.slerp(hq, 0.5)
+	var arm_j := {}
+	var inv_k := 1.0 / MOD_K
+	for i in n:
+		var nm := skel.get_bone_name(i)
+		if i == 0:
+			g[0] = _rest[0]
+			continue
+		g[i] = g[_par[i]] * _rest[i]
+		match nm:
+			"Neck", "Head":
+				g[i].basis = Basis(q_hd) * g[i].basis
+			"LeftArm", "RightArm":
+				var s := "l" if nm == "LeftArm" else "r"
+				var sx := 1.0 if s == "l" else -1.0
+				var sh := g[i].origin
+				var l1 := _rest[i + 1].origin.length()
+				var l2 := _rest[i + 2].origin.length()
+				# polso della statua fatta a mano, in proporzione al braccio vero
+				var sp := spalla[s] as Node3D
+				var gm := gomito[s] as Node3D
+				var wrist := sp.transform * (gm.transform * Vector3(0, -1.42, 0))
+				var tgt := sh + (wrist - sp.position) * inv_k * ((l1 + l2) / 2.72)
+				var pole := sh + Vector3(sx * 0.5, -0.5, -0.5)
+				var j: Array = A_ik(sh, tgt, l1, l2, pole)
+				arm_j[s] = j
+				g[i].basis = UmanoVero._aim(g[i].basis, g[i].basis * _rest[i + 1].origin, j[0] - sh)
+			"LeftForeArm", "RightForeArm":
+				var j: Array = arm_j["l" if nm == "LeftForeArm" else "r"]
+				g[i].basis = UmanoVero._aim(g[i].basis, g[i].basis * _rest[i + 1].origin, j[1] - g[i].origin)
+			"LeftHand", "RightHand":
+				var s := "l" if nm == "LeftHand" else "r"
+				var sp := spalla[s] as Node3D
+				var gm := gomito[s] as Node3D
+				var mb: Basis = (sp.basis * gm.basis * Basis.from_euler((mano[s] as Node3D).rotation)).orthonormalized()
+				var want_f := -mb.y
+				var want_p := -mb.z
+				var fl: Vector3 = _fing_l[s]
+				var pl: Vector3 = _palm_l[s]
+				var ml := Basis(fl, pl, fl.cross(pl).normalized())
+				var mt := Basis(want_f, want_p, want_f.cross(want_p).normalized())
+				g[i].basis = (mt * ml.inverse()).orthonormalized()
+			_:
+				# la destra stringe il timbro
+				if nm.begins_with("RightHand") and nm.length() > 9:
+					var hb: Basis = g[_bn["RightHand"]].basis
+					var ax: Vector3 = (hb * (_fing_l["r"] as Vector3).cross(_palm_l["r"])).normalized()
+					var c := 1.0 if not nm.contains("Thumb") else 0.45
+					g[i].basis = Basis(ax, c * 0.8) * g[i].basis
+	for i in n:
+		var loc: Transform3D = g[i] if _par[i] < 0 else g[_par[i]].affine_inverse() * g[i]
+		skel.set_bone_pose_position(i, loc.origin)
+		skel.set_bone_pose_rotation(i, loc.basis.get_rotation_quaternion())
+	# le mani fatte a mano (col timbro e da dove partono le pagine) seguono quelle vere
+	for s in ["r", "l"]:
+		var hg: Transform3D = g[_bn["RightHand" if s == "r" else "LeftHand"]]
+		var mn := mano[s] as Node3D
+		mn.global_position = corpo.global_transform * (skel.position + hg.origin * MOD_K)
+
+
+static func A_ik(a: Vector3, target: Vector3, l1: float, l2: float, pole: Vector3) -> Array:
+	return UmanoVero.A.ik(a, target, l1, l2, pole)

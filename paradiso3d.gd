@@ -171,6 +171,7 @@ func _build_rose() -> void:
 		var a := float(k) / 8.0 * TAU
 		Forme.mi(rose, Forme.sphere(0.6, 12), cloud, Vector3(cos(a) * 0.9, -0.1, sin(a) * 0.9))
 	mamma = Corpo.new("mamma")
+	mamma.modello = "mamma"
 	mamma.position = Vector3(0, 0.15, 0)
 	rose.add_child(mamma)
 	var gold := Forme.mat("aureola", "", {"albedo_color": Color(1, 0.85, 0.35), "emission_enabled": true, "emission": Color(1.0, 0.8, 0.3), "emission_energy_multiplier": 3.0})
