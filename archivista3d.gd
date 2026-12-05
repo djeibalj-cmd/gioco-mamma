@@ -442,8 +442,8 @@ func _montagna(h: float, r: float, seme: int) -> ArrayMesh:
 	nz.fractal_type = FastNoiseLite.FRACTAL_RIDGED
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nr := 26
-	var na := 48
+	var nr := 40
+	var na := 80
 	var pts := []
 	for j in nr + 1:
 		var row := []
