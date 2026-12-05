@@ -338,11 +338,11 @@ void fragment() {
 	vec3 p1 = wp * sc1;
 	vec3 p2 = wp * sc2 + vec3(0.37, 0.11, 0.73);
 	vec3 a1 = tri(ta, p1, w).rgb;
-	vec3 a2 = tri(ta, p2, w).rgb;
+	// scala grande: solo variazione di colore (sfocata, niente reticolo di crepe enormi)
+	vec3 a2 = (textureLod(ta, p2.zy, 6.0) * w.x + textureLod(ta, p2.xz, 6.0) * w.y + textureLod(ta, p2.xy, 6.0) * w.z).rgb;
 	vec3 alb = a1 * mix(vec3(1.0), a2 * 1.65, 0.55);
 	vec3 n1 = trin(tn, p1, n, w);
-	vec3 n2 = trin(tn, p2, n, w);
-	vec3 nf = normalize(n1 + n2 - n);
+	vec3 nf = n1;
 	vec4 o = tri(to, p1, w);
 	// cavita' della geometria (colore dei vertici): ombra nelle fessure e nei canaloni
 	float cav = COLOR.r;
@@ -373,12 +373,12 @@ func _build_level() -> void:
 	_mats()
 	# nebbia grigia fitta: oltre qualche decina di metri non si vede niente (solo la montagna che sale nel grigio)
 	env = make_env({"ambient_light_energy": 0.75, "tonemap_exposure": 1.0, "adjustment_contrast": 1.12, "glow_intensity": 0.4, "glow_bloom": 0.02,
-		"fog_enabled": true, "fog_light_color": NEBBIA, "fog_density": 0.03, "fog_sky_affect": 1.0, "fog_sun_scatter": 0.08,
-		"fog_height": 95.0, "fog_height_density": 0.0}, {
+		"fog_enabled": true, "fog_mode": Environment.FOG_MODE_DEPTH, "fog_depth_begin": 18.0, "fog_depth_end": 85.0, "fog_depth_curve": 1.4,
+		"fog_light_color": NEBBIA, "fog_density": 1.0, "fog_sky_affect": 1.0, "fog_sun_scatter": 0.05}, {
 		"sky_top_color": NEBBIA * 0.92, "sky_horizon_color": NEBBIA,
 		"ground_bottom_color": NEBBIA * 0.8, "ground_horizon_color": NEBBIA, "sun_angle_max": 30.0, "sun_curve": 0.1})
 	if QUALITY >= 2:
-		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.012, "volumetric_fog_albedo": Color(0.85, 0.86, 0.88),
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.004, "volumetric_fog_albedo": Color(0.85, 0.86, 0.88),
 			"volumetric_fog_anisotropy": 0.4, "volumetric_fog_length": 40.0, "volumetric_fog_sky_affect": 0.0})
 	sky_mat = env.sky.sky_material
 	sun = DirectionalLight3D.new()
@@ -686,7 +686,7 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	var face_bas := Basis(Vector3.UP, PI)
 	for j in 3:
 		var l := Label3D.new()
-		Forme.put(l, {"text": "", "font_size": 72, "pixel_size": 0.0034, "modulate": Color(1, 0.97, 0.88), "outline_size": 18, "outline_modulate": Color(0.08, 0.05, 0.03),
+		Forme.put(l, {"text": "", "font_size": 92, "pixel_size": 0.0034, "modulate": Color(1, 0.97, 0.88), "outline_size": 18, "outline_modulate": Color(0.08, 0.05, 0.03),
 			"width": (lane_w - 0.3) / 0.0034, "autowrap_mode": TextServer.AUTOWRAP_WORD_SMART, "double_sided": false, "shaded": false})
 		l.font = font
 		up.add_child(l)
