@@ -90,5 +90,18 @@ def scintilla():
     col = blackbody(np.clip(i, 0, 1)) * np.clip(i, 0, 1)[..., None]
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(OUT + 'scintilla.png')
 
-fuoco(); fumo(); scintilla()
+def nebbia():
+    # sbuffo di nebbiolina chiara e morbida (per il fascio divino)
+    S = 256
+    A = field(256, 256, 2, 7, 21); B = field(256, 256, 6, 20, 22)
+    yy, xx = np.mgrid[0:S, 0:S]
+    u = (xx + 0.5) / S * 2 - 1; v = (yy + 0.5) / S * 2 - 1
+    r = np.sqrt(u * u + v * v)
+    n = A * 0.65 + B * 0.35
+    a = np.clip(1 - r, 0, 1) ** 1.6 * np.clip(0.55 + 0.35 * n, 0, 1)
+    a = a / a.max() * 0.9
+    img = np.zeros((S, S, 4)); img[..., 0] = 1.0; img[..., 1] = 0.98; img[..., 2] = 0.94; img[..., 3] = a
+    Image.fromarray((img * 255).astype(np.uint8), 'RGBA').save(OUT + 'nebbia.png')
+
+fuoco(); fumo(); scintilla(); nebbia()
 print('ok')

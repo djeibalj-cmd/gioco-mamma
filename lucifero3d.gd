@@ -1805,43 +1805,163 @@ func _on_mom_good() -> void:
 	hud.notice(tr("La mamma ti manda una CIABATTA!"))
 
 
+const SH_FASCIO := """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float forza = 1.0;
+uniform float velocita = 1.0;
+uniform vec3 tinta : source_color = vec3(1.0, 0.95, 0.82);
+varying vec3 lp;
+float hh(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float nn(vec3 x) {
+	vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void vertex() { lp = VERTEX; }
+void fragment() {
+	// colonna di luce "volumetrica": piena al centro, sfuma morbida ai bordi (non un tubo)
+	float fr = abs(dot(NORMAL, VIEW));
+	float corpo = pow(fr, 2.2);
+	// pulviscolo e veli di nebbia che scendono lungo il fascio (striature verticali)
+	float an = atan(lp.z, lp.x);
+	vec3 q = vec3(cos(an) * 2.0, lp.y * 0.08 + TIME * 0.35 * velocita, sin(an) * 2.0);
+	float n = nn(q * 2.0) * 0.6 + nn(q * 5.0 + vec3(0.0, TIME * 0.5 * velocita, 0.0)) * 0.4;
+	float strie = 0.55 + 0.75 * n;
+	// in alto si perde nel cielo, in basso si appoggia a terra piu' intenso
+	float h = lp.y;      // -0.5 (terra) .. 0.5 (cielo), cilindro alto 1
+	float alto = 1.0 - smoothstep(0.1, 0.5, h);
+	float basso = 1.0 + 0.8 * (1.0 - smoothstep(-0.5, -0.38, h));
+	float tremolio = 0.92 + 0.08 * sin(TIME * 3.1 + lp.y * 9.0);
+	ALBEDO = tinta * corpo * strie * alto * basso * tremolio * forza;
+}
+"""
+const SH_ALONE_TERRA := """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float forza = 1.0;
+void fragment() {
+	// pozza di luce a terra: centro caldo, raggi che girano piano, bordo morbido
+	vec2 c = UV * 2.0 - 1.0;
+	float r = length(c);
+	float a = atan(c.y, c.x);
+	float raggi = 0.75 + 0.25 * sin(a * 11.0 + TIME * 0.6) * sin(a * 7.0 - TIME * 0.4);
+	float v = exp(-r * r * 5.0) * 0.9 + exp(-r * r * 40.0) * 0.8;
+	v *= mix(1.0, raggi, smoothstep(0.1, 0.6, r));
+	ALBEDO = vec3(1.0, 0.93, 0.75) * v * (1.0 - smoothstep(0.8, 1.0, r)) * forza;
+}
+"""
+
+
 func _divine_beam(p: Vector3) -> Node3D:
-	# colonna di luce bianca e calda: nucleo forte, alone morbido, anello a terra, pulviscolo d'oro che scende
+	# raggio del Paradiso: colonna di luce volumetrica con veli di nebbia e pulviscolo che scendono,
+	# nucleo bianco, aloni dorati, pozza di luce a terra, nebbiolina paradisiaca che si apre alla base,
+	# scintille d'oro che scendono piano. Luce calda vera che illumina il terreno.
 	var beam := Node3D.new()
 	add_child(beam)
 	beam.global_position = p
-	var add := {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED,
-		"cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "no_depth_test": false}
-	var core := Forme.mat("fascio_divino_nucleo", "", add.merged({"albedo_color": Color(1.0, 1.0, 0.97, 0.45)}))
-	var halo := Forme.mat("fascio_divino_alone", "", add.merged({"albedo_color": Color(1.0, 0.95, 0.82, 0.12)}))
-	var halo2 := Forme.mat("fascio_divino_alone2", "", add.merged({"albedo_color": Color(1.0, 0.93, 0.75, 0.05)}))
-	Forme.mi(beam, Forme.cyl(0.2, 0.2, 40.0, 20), core, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(beam, Forme.cyl(0.5, 0.62, 40.0, 24), halo, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(beam, Forme.cyl(0.9, 1.3, 40.0, 24), halo2, Vector3(0, 20.0, 0), Vector3.ZERO, Vector3.ONE, false)
-	Forme.mi(beam, Forme.cyl(1.0, 1.0, 0.02, 40), halo, Vector3(0, 0.04, 0), Vector3.ZERO, Vector3.ONE, false)
+	var sh := Shader.new()
+	sh.code = SH_FASCIO
+	var H := 44.0
+	# [raggio in basso, raggio in alto, forza, velocita', tinta]
+	for L in [[0.28, 0.36, 1.7, 1.0, Color(1.0, 1.0, 0.97)], [0.75, 1.0, 0.75, 0.8, Color(1.0, 0.96, 0.84)],
+			[1.4, 2.1, 0.32, 0.6, Color(1.0, 0.92, 0.72)], [2.4, 3.6, 0.13, 0.45, Color(1.0, 0.9, 0.65)]]:
+		var cm := CylinderMesh.new()
+		cm.bottom_radius = L[0]
+		cm.top_radius = L[1]
+		cm.height = 1.0
+		cm.radial_segments = 32
+		cm.rings = 1
+		cm.cap_top = false
+		cm.cap_bottom = false
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("forza", L[2])
+		m.set_shader_parameter("velocita", L[3])
+		m.set_shader_parameter("tinta", L[4])
+		var mi := Forme.mi(beam, cm, m, Vector3(0, H * 0.5, 0), Vector3.ZERO, Vector3(1, H, 1), false)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.extra_cull_margin = 4.0
+	# pozza di luce a terra
+	var gm := ShaderMaterial.new()
+	var gsh := Shader.new()
+	gsh.code = SH_ALONE_TERRA
+	gm.shader = gsh
+	var pool := Forme.mi(beam, Forme.plane(6.0, 6.0), gm, Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# nebbiolina paradisiaca: sbuffi chiari e lenti che si allargano attorno alla base e salgono un poco
+	var nm := StandardMaterial3D.new()
+	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	nm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	nm.billboard_keep_scale = true
+	nm.vertex_color_use_as_albedo = true
+	nm.albedo_texture = Forme.tex("nebbia.png")
+	nm.disable_receive_shadows = true
+	var nq := QuadMesh.new()
+	nq.size = Vector2(3.2, 3.2)
+	nq.material = nm
+	var neb := CPUParticles3D.new()
+	Forme.put(neb, {"amount": 18, "lifetime": 3.6, "emission_shape": CPUParticles3D.EMISSION_SHAPE_RING, "emission_ring_axis": Vector3.UP,
+		"emission_ring_radius": 1.4, "emission_ring_inner_radius": 0.3, "emission_ring_height": 0.4, "direction": Vector3(0, 1, 0), "spread": 80.0,
+		"gravity": Vector3(0, 0.12, 0), "initial_velocity_min": 0.25, "initial_velocity_max": 0.7, "damping_min": 0.1, "damping_max": 0.3,
+		"angle_min": -180.0, "angle_max": 180.0, "angular_velocity_min": -12.0, "angular_velocity_max": 12.0, "scale_amount_min": 0.7, "scale_amount_max": 1.4,
+		"local_coords": true, "preprocess": 2.0})
+	neb.mesh = nq
+	neb.scale_amount_curve = Fuoco._scala(0.5, 1.0, 1.7)
+	var ng := Gradient.new()
+	ng.set_color(0, Color(1.0, 0.97, 0.9, 0.0))
+	ng.add_point(0.25, Color(1.0, 0.96, 0.86, 0.22))
+	ng.add_point(0.7, Color(1.0, 0.93, 0.8, 0.14))
+	ng.set_color(ng.get_point_count() - 1, Color(1.0, 0.92, 0.78, 0.0))
+	neb.color_ramp = ng
+	neb.position = Vector3(0, 0.4, 0)
+	beam.add_child(neb)
+	# veli di nebbia piu' in alto, dentro la luce
+	var veli := neb.duplicate() as CPUParticles3D
+	Forme.put(veli, {"amount": 8, "emission_shape": CPUParticles3D.EMISSION_SHAPE_BOX, "emission_box_extents": Vector3(0.6, 5.0, 0.6),
+		"direction": Vector3(0, -1, 0), "spread": 10.0, "gravity": Vector3.ZERO, "initial_velocity_min": 0.5, "initial_velocity_max": 1.0, "lifetime": 4.0})
+	veli.color_ramp = ng
+	veli.position = Vector3(0, 6.0, 0)
+	beam.add_child(veli)
+	# pulviscolo d'oro che scende e brilla
 	var sp := CPUParticles3D.new()
-	Forme.put(sp, {"amount": 60, "lifetime": 2.2, "emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.8,
-		"direction": Vector3(0, -1, 0), "spread": 8.0, "gravity": Vector3.ZERO, "initial_velocity_min": 2.0, "initial_velocity_max": 4.0,
-		"scale_amount_min": 0.05, "scale_amount_max": 0.12, "color": Color(1.0, 0.92, 0.6)})
-	var pm := QuadMesh.new()
-	pm.size = Vector2(0.6, 0.6)
-	pm.material = Forme.mat("pulviscolo_divino", "", add.merged({"albedo_color": Color(1.0, 0.95, 0.75, 0.9), "billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "vertex_color_use_as_albedo": true}))
-	sp.mesh = pm
-	sp.position = Vector3(0, 4.5, 0)
+	Forme.put(sp, {"amount": 70, "lifetime": 3.0, "emission_shape": CPUParticles3D.EMISSION_SHAPE_BOX, "emission_box_extents": Vector3(0.9, 6.0, 0.9),
+		"direction": Vector3(0, -1, 0), "spread": 15.0, "gravity": Vector3.ZERO, "initial_velocity_min": 0.6, "initial_velocity_max": 1.6,
+		"scale_amount_min": 0.4, "scale_amount_max": 1.2, "local_coords": true, "preprocess": 1.0})
+	var pq := QuadMesh.new()
+	pq.size = Vector2(0.12, 0.12)
+	var pm := Fuoco.mat_brace().duplicate() as StandardMaterial3D
+	pq.material = pm
+	sp.mesh = pq
+	var pg := Gradient.new()
+	pg.set_color(0, Color(1.0, 0.95, 0.7, 0.0))
+	pg.add_point(0.2, Color(1.0, 0.97, 0.85, 1.0))
+	pg.set_color(pg.get_point_count() - 1, Color(1.0, 0.85, 0.5, 0.0))
+	sp.color_ramp = pg
+	sp.position = Vector3(0, 6.0, 0)
 	beam.add_child(sp)
+	# luce vera: dall'alto (illumina il terreno) e vicino a terra
+	var spot := SpotLight3D.new()
+	Forme.put(spot, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 6.0, "spot_range": 16.0, "spot_angle": 12.0, "spot_attenuation": 0.5, "shadow_enabled": false})
+	spot.position = Vector3(0, 12.0, 0)
+	spot.rotation_degrees = Vector3(-90, 0, 0)
+	beam.add_child(spot)
 	var gl := OmniLight3D.new()
-	Forme.put(gl, {"light_color": Color(1.0, 0.97, 0.9), "light_energy": 4.0, "omni_range": 6.0, "shadow_enabled": false})
+	Forme.put(gl, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 2.5, "omni_range": 6.0, "shadow_enabled": false})
 	gl.position = Vector3(0, 1.2, 0)
 	beam.add_child(gl)
 	# compare con un lampo: si allarga in un attimo
 	beam.scale = Vector3(0.05, 1.0, 0.05)
-	create_tween().tween_property(beam, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(beam, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return beam
 
 
 func _update_slippers(delta: float) -> void:
 	var keep: Array = []
 	for o in slippers:
+		if not is_instance_valid(o["n"]):
+			continue        # gia' tolta (bruciata, finita nella lava)
 		var n: Node3D = o["n"]
 		var stt: String = o["state"]
 		var keep_it := true
@@ -1923,6 +2043,8 @@ func _update_slippers(delta: float) -> void:
 func _brucia_ciabatte_a_terra() -> void:
 	var keep: Array = []
 	for o in slippers:
+		if not is_instance_valid(o["n"]):
+			continue
 		var stt: String = o["state"]
 		if stt == "terra" or stt == "cade" or stt == "rimbalzo":
 			var n: Node3D = o["n"]
@@ -1935,7 +2057,7 @@ func _brucia_ciabatte_a_terra() -> void:
 			fl.emitting = true
 			get_tree().create_timer(1.5, false).timeout.connect(fl.queue_free)
 			n.queue_free()
-			if o["beam"] != null:
+			if is_instance_valid(o["beam"]):
 				(o["beam"] as Node3D).queue_free()
 		else:
 			keep.append(o)
@@ -2000,7 +2122,8 @@ func _boss_hit(head: bool, at: Vector3) -> void:
 		luc.play("roar")
 		luc.charge = 0.0
 		hud.notice(tr("LUCIFERO SI E' ARRABBIATO!"))
-		_brucia_ciabatte_a_terra()
+		# a fine fotogramma: puo' succedere mentre si sta scorrendo la lista delle ciabatte (ciabatta in volo che lo colpisce)
+		_brucia_ciabatte_a_terra.call_deferred()
 		hud.say("Lucifero", BATTUTE_FASE2[rng.randi() % BATTUTE_FASE2.size()], LUC_COL)
 		for k in marks:
 			(marks[k] as Node3D).visible = false

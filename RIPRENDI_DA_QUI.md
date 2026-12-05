@@ -143,7 +143,7 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - in `lucifero.gd` (sezione "modello 3D vero") il corpo procedurale e' invisibile e fa da regista: braccia e gambe con IK, busto, testa che guarda il giocatore, ali, coda, tridente che segue `_fork_dir`. Stessi attacchi e stesse funzioni (`head_pos`, `palm_l`, `fork_tip`...);
   - la mesh NON va compressa (`ARRAY_FLAG_COMPRESS_ATTRIBUTES` + pelle animata = mesh esplosa);
   - Hyper3D non da' animazioni: le pose sono le mie. Se l'utente manda un glb con animazioni, si possono usare quelle.
-- **Zip 21** (ultimo): FUOCO VERO (parole chiave dell'utente: REALISMO 3D, QUALITA', TEXTURE):
+- **Zip 21**: FUOCO VERO (parole chiave dell'utente: REALISMO 3D, QUALITA', TEXTURE):
   - `fuoco.gd`: fiamme animate (flipbook 8x8 `fuoco_fb.png`), fumo (`fumo_fb.png`), braci (`scintilla.png`) da `tools/fuoco_flipbook.py`;
     palla di fuoco VOLUMETRICA (shader che ray-marcia rumore 3D dentro una sfera), passata "pelle in fiamme" per Lucifero;
   - palle di fuoco, esplosioni (palla che si gonfia e diventa fumo), meteoriti: tutto con fuoco vero;
@@ -151,7 +151,11 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - aura fase 2: fiamme che escono dalle ossa del modello (`AURA_OSSA`), braci, fumo, lingue di fuoco sulla pelle;
   - spazzata `SWEEP_R` 6.8 (via di mezzo tra 9.2 e 4.6); colpo dritto lungo `SLAM_LEN` 11.5 con fila di fiammate a terra (`_eruzione`);
   - inizio fase 2: tutte le ciabatte per terra prendono fuoco e spariscono (`_brucia_ciabatte_a_terra`).
-  - **IL PROSSIMO ZIP E' IL 22.**
+- **Zip 22** (ultimo):
+  - CRASH a meta' scontro risolto: entrando in fase 2 da una ciabatta lanciata, `_brucia_ciabatte_a_terra` liberava ciabatte mentre `_update_slippers` le scorreva. Ora e' `call_deferred` + controlli `is_instance_valid`. Provato con bot: 3 semi x 15000 fotogrammi, 0 errori;
+  - RAGGIO DIVINO rifatto (`_divine_beam` in lucifero3d.gd): 4 strati di luce con bordi morbidi e striature, pozza di luce a terra, nebbiolina paradisiaca (`assets/tex/nebbia.png`), veli che scendono, polvere d'oro, faro + luce;
+  - `tools/esporta/esporta_glb.tscn`: esporta in .glb i modelli (giulia, mamma, figlio, zia_carmela, selezionatrice, angelo, ciabatta_mamma, auto) con 4 foto ciascuno, per farli rifare all'utente con Hyper3D come Lucifero. Dentista, prete, esaminatore ecc. sono gli stessi corpi con altri colori.
+  - **IL PROSSIMO ZIP E' IL 23.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
