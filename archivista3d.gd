@@ -144,7 +144,7 @@ func _build_level() -> void:
 	tele_shader = Shader.new()
 	tele_shader.code = """
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform int kind = 0;
 uniform vec4 dims = vec4(1.4, 3.5, 0.0, 0.0);
 uniform float fill = 0.0;
@@ -156,13 +156,14 @@ void fragment() {
 	float edge = dims.x - r;
 	if (edge < 0.0) discard;
 	float inside = r / dims.x;
-	float rim = 1.0 - smoothstep(0.0, 0.14, edge);
-	float body = 0.05 + 0.03 * sin(TIME * 12.0);
-	float f = step(inside, fill) * 0.16;
+	// segnale di pericolo ROSSO (si legge sul marmo bianco e sotto il cielo scuro): bordo pieno, interno che si riempie
+	float rim = 1.0 - smoothstep(0.0, 0.18, edge);
+	float body = 0.14 + 0.06 * sin(TIME * 12.0);
+	float f = step(inside, fill) * 0.32;
 	float a = atan(lp.x, lp.z);
-	float raggi = 0.04 * step(0.5, fract(a * 3.8197 + TIME * 0.6));
-	ALBEDO = vec3(1.0, 0.72, 0.25) * 1.7;
-	ALPHA = clamp((rim * 0.85 + body + f + raggi) * forza, 0.0, 1.0);
+	float raggi = 0.08 * step(0.5, fract(a * 3.8197 + TIME * 0.6));
+	ALBEDO = mix(vec3(1.0, 0.12, 0.05), vec3(1.0, 0.55, 0.15), rim) * 1.6;
+	ALPHA = clamp((rim * 1.0 + body + f + raggi) * forza, 0.0, 0.95);
 }
 """
 	var dive := Forme.mi(self, Forme.plane(TIMBRO_R * 2.0 + 0.2, TIMBRO_R * 2.0 + 0.2), _tele(2, Vector4(TIMBRO_R, 0, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
@@ -276,6 +277,8 @@ func _cielo() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """
 shader_type sky;
+uniform float buio = 0.0;     // 0 tramonto, 1 temporale (durante lo scontro)
+uniform float lampo = 0.0;
 float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float nn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + vec2(1, 1)), f.x), f.y); }
@@ -304,6 +307,17 @@ void sky() {
 		float dens = smoothstep(0.52, 0.85, c * 0.75 + c2 * 0.35) * smoothstep(0.0, 0.12, h) * (1.0 - smoothstep(0.5, 0.9, h));
 		vec3 cc = mix(vec3(0.75, 0.4, 0.5), vec3(1.0, 0.75, 0.5), pow(s, 3.0) * 0.8 + 0.2);
 		col = mix(col, cc, dens * 0.85);
+	}
+	// temporale: nuvoloni grigio-viola bassi e fitti, il sole quasi spento; i lampi li accendono da dentro
+	if (buio > 0.0) {
+		vec2 q = d.xz / (max(h, 0.0) + 0.12) * 0.9;
+		float n1 = fbm(q * 0.8 + vec2(TIME * 0.02, TIME * 0.008));
+		float n2 = fbm(q * 2.3 - vec2(TIME * 0.035, 0.0));
+		float nube = smoothstep(0.3, 0.75, n1 * 0.7 + n2 * 0.4);
+		vec3 st = mix(vec3(0.2, 0.19, 0.25), vec3(0.09, 0.085, 0.12), nube);
+		st = mix(st, vec3(0.36, 0.3, 0.34), (1.0 - smoothstep(0.0, 0.25, abs(h))) * 0.5);
+		st += vec3(0.75, 0.78, 1.0) * lampo * (0.4 + nube * 0.8);
+		col = mix(col, st, buio);
 	}
 	COLOR = col;
 }
@@ -513,7 +527,36 @@ func _on_start() -> void:
 
 # ------------------------------------------------------------ gioco
 
+var buio := 0.0
+var lampo := 0.0
+var lampo_cd := 6.0
+
+# durante lo scontro il cielo si chiude in un mezzo temporale (raggi, sfere e onde si vedono meglio);
+# quando l'Archivista cade torna il tramonto
+func _meteo(delta: float) -> void:
+	var want := 0.0
+	if state == S.PLAY and bstate != "morto":
+		want = 1.0
+	buio = move_toward(buio, want, delta * (0.25 if want > 0.0 else 0.15))
+	lampo = maxf(0.0, lampo - delta * 3.5)
+	if buio > 0.6:
+		lampo_cd -= delta
+		if lampo_cd <= 0.0:
+			lampo_cd = rng.randf_range(7.0, 14.0)
+			lampo = 1.0
+			Forme.sfx(self, "tuono.wav", -10.0, rng.randf_range(0.7, 0.9))
+	var sm := env.sky.sky_material as ShaderMaterial
+	sm.set_shader_parameter("buio", buio * 0.92)
+	sm.set_shader_parameter("lampo", lampo)
+	sun.light_energy = lerpf(2.3, 0.75, buio) + lampo * 1.5
+	sun.light_color = Color(1.0, 0.7, 0.48).lerp(Color(0.75, 0.78, 0.95), buio)
+	env.ambient_light_energy = lerpf(0.42, 0.34, buio)
+	env.fog_light_color = Color(1.0, 0.62, 0.48).lerp(Color(0.32, 0.3, 0.38), buio)
+	env.tonemap_exposure = lerpf(0.92, 1.05, buio)
+
+
 func _update_level(delta: float, _diff: float) -> void:
+	_meteo(delta)
 	_update_player(delta)
 	_update_boss(delta)
 	_update_slippers(delta)
@@ -766,8 +809,9 @@ func _lancia_pagine() -> void:
 		add_child(pg)
 		pg.global_position = from
 		var gl := OmniLight3D.new()
-		Forme.put(gl, {"light_color": Color(1.0, 0.85, 0.55), "light_energy": 0.6, "omni_range": 2.0, "shadow_enabled": false})
+		Forme.put(gl, {"light_color": Color(1.0, 0.35, 0.2), "light_energy": 1.2, "omni_range": 2.5, "shadow_enabled": false})
 		pg.add_child(gl)
+		pg.add_child(_bagliore(1.3, Color(1.0, 0.3, 0.12, 0.9)))
 		pagine.append({"n": pg, "pos": from, "vel": d * speed, "life": 2.6, "spin": rng.randf_range(14.0, 20.0)})
 	Forme.sfx(self, "fruscio.wav", -2.0, 0.7)
 
@@ -1024,9 +1068,10 @@ func _spara_chiamate() -> void:
 		var a := spiral_a + TAU * float(k) / 3.0
 		var d := Vector3(sin(a), 0, cos(a))
 		var n := Node3D.new()
-		var m := Forme.mat("archivista_chiamata", "", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.0, 0.25, 0.2),
-			"emission_enabled": true, "emission": Color(1.0, 0.2, 0.15), "emission_energy_multiplier": 3.0, "liscio": true})
-		Forme.mi(n, Forme.sphere(0.24, 12), m, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		# sfera di energia: nucleo bianco caldo, guscio rosso trasparente col bordo acceso, alone che pulsa
+		Forme.mi(n, Forme.sphere(0.12, 12), _orb_core(), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		Forme.mi(n, Forme.sphere(0.3, 20), _orb_mat(), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		n.add_child(_bagliore(1.6, Color(1.0, 0.25, 0.1, 0.85)))
 		var l := Label3D.new()
 		Forme.put(l, {"text": tr("CHIAMATA PERSA"), "font_size": 40, "pixel_size": 0.006, "billboard": BaseMaterial3D.BILLBOARD_ENABLED,
 			"modulate": Color(1.0, 0.85, 0.8), "outline_modulate": Color(0.6, 0.0, 0.0), "outline_size": 10, "no_depth_test": false,
@@ -1038,6 +1083,48 @@ func _spara_chiamate() -> void:
 		n.global_position = c + d * 1.8
 		chiamate.append({"n": n, "pos": c + d * 1.8, "vel": d * 6.0, "life": 4.0})
 	Forme.sfx(self, "tic.wav", -12.0, 1.6)
+
+
+static var _orb_m: ShaderMaterial = null
+static var _core_m: StandardMaterial3D = null
+
+func _orb_mat() -> ShaderMaterial:
+	if _orb_m != null:
+		return _orb_m
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode blend_add, unshaded, cull_back, depth_draw_never, shadows_disabled;
+void fragment() {
+	float fr = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float swirl = 0.5 + 0.5 * sin(UV.x * 40.0 + UV.y * 12.0 - TIME * 9.0);
+	vec3 c = mix(vec3(1.0, 0.18, 0.06), vec3(1.0, 0.7, 0.3), pow(fr, 3.0));
+	ALBEDO = c * (0.35 + pow(fr, 2.0) * 2.2 + swirl * 0.25);
+}
+"""
+	_orb_m = ShaderMaterial.new()
+	_orb_m.shader = sh
+	return _orb_m
+
+
+func _orb_core() -> StandardMaterial3D:
+	if _core_m == null:
+		_core_m = StandardMaterial3D.new()
+		Forme.put(_core_m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.0, 0.92, 0.8)})
+	return _core_m
+
+
+# alone luminoso (sprite che guarda sempre la camera)
+func _bagliore(size: float, col: Color) -> MeshInstance3D:
+	var q := MeshInstance3D.new()
+	q.mesh = Forme.quad(size, size)
+	var m := StandardMaterial3D.new()
+	Forme.put(m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
+		"billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": col, "no_depth_test": false,
+		"cull_mode": BaseMaterial3D.CULL_DISABLED})
+	q.material_override = m
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return q
 
 
 func _update_chiamate(delta: float) -> void:
@@ -1067,11 +1154,15 @@ func _onda_luce(c: Vector3, damaging: bool) -> void:
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float forza = 1.0;
 void fragment() {
-	float v = pow(1.0 - UV.y, 2.0) * (0.75 + 0.25 * sin(UV.x * 300.0 + TIME * 8.0));
-	ALBEDO = vec3(1.0, 0.82, 0.45) * v * forza * 1.6;
+	// muro d'urto: pieno e rosso in basso (dove fa male), sfuma in arancio verso l'alto, fiammelle che corrono
+	float h = 1.0 - UV.y;
+	float strisce = 0.8 + 0.2 * sin(UV.x * 300.0 + TIME * 10.0);
+	float v = (pow(h, 1.4) * 0.9 + smoothstep(0.82, 1.0, h) * 0.6) * strisce;
+	ALBEDO = mix(vec3(1.0, 0.6, 0.15), vec3(1.0, 0.1, 0.03), h) * 1.5;
+	ALPHA = clamp(v * forza, 0.0, 0.92);
 }
 """
 	var m := ShaderMaterial.new()
@@ -1084,7 +1175,7 @@ void fragment() {
 	cm.rings = 1
 	cm.cap_top = false
 	cm.cap_bottom = false
-	var mi := Forme.mi(self, cm, m, Vector3(c.x, 0.6, c.z), Vector3.ZERO, Vector3(0.5, 1.2, 0.5), false)
+	var mi := Forme.mi(self, cm, m, Vector3(c.x, 1.1, c.z), Vector3.ZERO, Vector3(0.5, 2.2, 0.5), false)
 	mi.extra_cull_margin = 30.0
 	onde.append({"n": mi, "c": Vector3(c.x, 0, c.z), "r": 0.5, "hit": not damaging, "m": m})
 
@@ -1096,7 +1187,7 @@ func _update_onde(delta: float) -> void:
 		var r1 := r0 + 9.0 * delta
 		w["r"] = r1
 		var mi: MeshInstance3D = w["n"]
-		mi.scale = Vector3(r1, 1.2, r1)
+		mi.scale = Vector3(r1, 2.2, r1)
 		(w["m"] as ShaderMaterial).set_shader_parameter("forza", clampf(1.0 - (r1 - 9.0) / 6.0, 0.0, 1.0))
 		var d := Vector2(ppos.x - w["c"].x, ppos.z - w["c"].z).length()
 		if not w["hit"] and r0 <= d + 0.4 and r1 >= d - 0.4:
@@ -1120,7 +1211,7 @@ func _slipper_hit(a: Vector3, b: Vector3) -> String:
 		return ""
 	if _seg_dist(a, b, arch.head_pos()) < 0.85:
 		return "head"
-	if _seg_dist(a, b, arch.libro_pos()) < 1.0:
+	if arch.colpisce_libro(a, b):
 		return "head"
 	var base := arch.global_position + Vector3(0, 1.0, 0)
 	var top := arch.global_position + Vector3(0, 6.2, 0)

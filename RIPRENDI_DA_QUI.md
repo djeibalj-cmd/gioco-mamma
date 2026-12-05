@@ -174,10 +174,26 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - MODELLI GLB DELL'UTENTE (`tools/modelli_glb/tool_statico.gd`, file in `assets/modelli/`):
     - `auto_*` (Hyper3D, ~150k triangoli + LOD): usata in patente3d per auto parcheggiate e ferme
       (`Auto3D.build_vera`, vernice ricolorata via shader). L'auto del giocatore e quelle dell'eredita' restano procedurali.
-    - `figlio_*` e `zia_*`: statici SENZA scheletro, NON usati. L'utente sta rimandando giulia, zia e figlio
-      CON scheletro (52 ossa tipo Mixamo, T-pose) e texture PBR: vanno agganciati come Lucifero (zip 20).
-      Il figlio con scheletro+texture e' arrivato (zip "217af9b8...(1).zip", base_basic_pbr.glb): chiedilo di nuovo se serve.
-  - **IL PROSSIMO ZIP E' IL 26.**
+  - zip 26: PERSONAGGI VERI CON SCHELETRO (GLB Hyper3D, 52 ossa tipo Mixamo, texture PBR):
+    - `tools/modelli_glb/tool_rig.gd` (GLB NOME TRIS TEX) -> `assets/modelli/NOME_rig.res` (pelle non compressa),
+      `NOME_ossa.json`, `NOME_a.jpg/_n.png/_mr.png`. Fatti: mamma, figlio, zia (non in T-pose, va bene), giulia, archivista.
+    - `umano_vero.gd`: il personaggio procedurale (ragazza.gd/corpo.gd) diventa invisibile e muove lo scheletro
+      (busto e testa ripartiti sulle ossa, braccia IK verso i polsi, mano orientata dita+palmo, dita chiuse secondo la
+      posa, gambe IK verso i piedi del Corpo; seduta: cosce avanti). Si attiva con `rag.modello = "mamma"` o
+      `corpo.modello = ...` prima di add_child; `rag.modello_piedi = true` = in piedi senza Corpo.
+      Attivo in: appuntamento (giulia), mamma3d (figlio+mamma), eredita (figlio+zia), paradiso (mamma),
+      scantinato e spoiler (figlio seduto + mamma in piedi). NON per angelo, prete, esaminatore, dentista (stessa variante "figlio").
+    - ARCHIVISTA: modello vero in `archivista.gd` (`_build_modello`, `_place_modello`, scala 3.75); registro, timbro,
+      aureola e aura restano procedurali; le mani procedurali seguono quelle vere.
+  - zip 26, richieste dopo i test dell'utente:
+    - purgatorio: pianoro della cima solo sopra la vetta (prima ci si sbatteva la testa), rampe delle frane = una superficie
+      liscia unica (`_ramp_liscia`, collisione trimesh), salto -8% (JUMP_V 6.7), pugni a molla incassati in un blocco di
+      roccia con la nicchia, angeli che fluttuano (niente scala), 33 domande e quelle gia' viste non tornano
+      (salvate in user://save.cfg, sezione purgatorio).
+    - boss: segnali a terra ROSSI (blend mix), onde d'urto alte rosse, sfere "chiamata persa" con nucleo, guscio e alone,
+      pagine con alone rosso, cielo che si chiude in TEMPORALE durante lo scontro con lampi (`_meteo`, uniform buio/lampo),
+      registro ORIZZONTALE con colpo preciso (`colpisce_libro`, scatola sottile).
+  - **IL PROSSIMO ZIP E' IL 27.**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

@@ -1,5 +1,5 @@
 extends Node3D
-# L'ANGELO DEL PURGATORIO: figura intera in piedi su un pianerottolo di pietra con tre gradini.
+# L'ANGELO DEL PURGATORIO: figura intera che fluttua a mezz'aria (niente scala sotto), le ali che battono piano.
 # (era dentro purgatorio3d.gd; ora e' un pezzo a se', cosi' lo si mette dove serve)
 # Il livello imposta look_target (dove guarda). Le ali respirano da sole.
 
@@ -11,6 +11,7 @@ var angel
 var wings: Array[Node3D] = []
 var t := 0.0
 var look_target := Vector3.ZERO
+var figura: Node3D
 
 
 func _ready() -> void:
@@ -23,9 +24,13 @@ func _process(delta: float) -> void:
 		_angel_props()
 	if angel != null:
 		angel.look_target = look_target
+	if figura != null:
+		figura.position.y = STAIR_H + sin(t * 1.2) * 0.12
+	# fluttua: le ali battono lente (lo tengono su)
 	for i in wings.size():
 		var sx := -1.0 if i == 0 else 1.0
-		wings[i].rotation_degrees = Vector3(sin(t * 1.3) * 3.0, sin(t * 1.3) * 5.0 * sx, sin(t * 1.3 + 0.4) * 2.0 * sx)
+		var fl := sin(t * 2.4)
+		wings[i].rotation_degrees = Vector3(fl * 4.0, fl * 12.0 * sx, (fl * 14.0 + 4.0) * sx)
 
 
 # L'ANGELO: figura intera in piedi sulla cornice. Tunica bianca lunga fino ai piedi (con le pieghe), cintura
@@ -37,14 +42,10 @@ const STAIR_H := 0.8
 
 func _build_angel() -> void:
 	angel_root = self
-	# la scala di pietra scavata nella montagna (verso la cornice di sopra): l'angelo sta in cima, sul pianerottolo
-	var stone := Forme.mat("scala_purgatorio", "lastre", {"albedo_color": Color(0.86, 0.83, 0.78), "uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5)})
-	Forme.mi(angel_root, Forme.box(1.9, STAIR_H, 1.1), stone, Vector3(0, STAIR_H * 0.5, -0.25))
-	for k in 3:
-		var h := STAIR_H * float(k + 1) / 4.0
-		Forme.mi(angel_root, Forme.box(1.9, h, 0.3), stone, Vector3(0, h * 0.5, 0.3 + 0.3 * float(3 - k) + 0.15 - 0.3))
+	# niente scala: l'angelo fluttua (sale e scende piano), con un alone di luce sotto i piedi
 	var fig := Node3D.new()
 	fig.position = Vector3(0, STAIR_H, -0.2)
+	figura = fig
 	angel_root.add_child(fig)
 	angel = Ragazza.new()
 	angel.variant = "figlio"
@@ -85,6 +86,21 @@ func _build_angel() -> void:
 		w.position = Vector3(sx * 0.07, ANGEL_HIP + 0.4, -0.14)
 		fig.add_child(w)
 		wings.append(w)
+	# piedi a punta in giu' (non poggia su niente) e un alone di luce sotto
+	var alone := MeshInstance3D.new()
+	alone.mesh = Forme.quad(1.3, 1.3)
+	var am := StandardMaterial3D.new()
+	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	am.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	am.albedo_texture = Forme.tex("scintilla.png")
+	am.albedo_color = Color(1.0, 0.9, 0.6, 0.7)
+	am.cull_mode = BaseMaterial3D.CULL_DISABLED
+	alone.material_override = am
+	alone.rotation_degrees = Vector3(-90, 0, 0)
+	alone.position = Vector3(0, -0.12, 0)
+	alone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fig.add_child(alone)
 	# luce calda propria (si stacca dal cielo chiaro)
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0, 1.6, 0.9)

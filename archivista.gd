@@ -89,6 +89,16 @@ func head_pos() -> Vector3:
 	return testa.global_position
 
 
+# il segmento a-b passa dentro il registro? (scatola sottile: il libro e' orizzontale, va preso bene)
+func colpisce_libro(a: Vector3, b: Vector3) -> bool:
+	var inv := registro.global_transform.affine_inverse()
+	for i in 17:
+		var lp := inv * a.lerp(b, float(i) / 16.0)
+		if absf(lp.x) < 1.25 and absf(lp.y) < 0.85 and absf(lp.z) < 0.28:
+			return true
+	return false
+
+
 func libro_pos() -> Vector3:
 	return registro.global_position
 
@@ -591,7 +601,8 @@ func _update_pose(delta: float) -> void:
 		registro.global_position = gp
 		var to := look_at_pos - gp
 		var ry := atan2(to.x, to.z)
-		registro.global_rotation = Vector3(-0.25 - _libro_su * 0.2, ry, sin(t * 1.3) * 0.04)
+		# aperto in orizzontale (come su un leggio invisibile): da sotto se ne vede solo il taglio sottile
+		registro.global_rotation = Vector3(-PI * 0.5 + 0.12, ry, sin(t * 1.3) * 0.04)
 	pagina_gira.rotation.y = -PI * fmod(t * gira_v * 0.5, 1.0) if gira_v > 0.0 else pagina_gira.rotation.y
 	luce_libro.light_energy = 1.2 + charge * 5.0 + fase2 * 2.0 + _libro_su * 2.0
 	# fase 2: l'aura di luce, il marmo si accende d'oro, le pagine girano veloci

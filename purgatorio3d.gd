@@ -27,7 +27,7 @@ const W := 3.8                 # larghezza della cornice (dal fianco della monta
 const EYE := 1.62
 const WALK := 4.3
 const RUN := 7.2
-const JUMP_V := 7.0
+const JUMP_V := 6.7           # salto un po' piu' basso (-8% di altezza): il parkour era troppo facile
 const GRAV := 16.0
 const HANG_DROP := 1.50        # piedi sotto il bordo quando sei appeso (gli occhi spuntano appena sopra il bordo)
 const CLIMB_T := 0.8
@@ -55,6 +55,23 @@ const DOMANDE := [
 	{"q": "Livello 13: cosa ha tatuato Lucifero sul petto?", "a": ["MAMMA col cuore", "Un teschio", "Il suo nome"]},
 	{"q": "Livello 13: cosa raccoglievi cadendo nel pozzo?", "a": ["I lumini", "Le monete", "Le anime"]},
 	{"q": "Livello 13: cosa ti mandava la mamma per battere Lucifero?", "a": ["Le ciabatte", "Le lasagne", "Le preghiere"]},
+	{"q": "Livello 2: come si chiamava il ristorante?", "a": ["Amore Mio", "Da Gino", "La Pergola"]},
+	{"q": "Livello 2: quanto dovevi resistere alla cena?", "a": ["60 secondi", "10 minuti", "Tutta la sera"]},
+	{"q": "Livello 5: quanti colpi di ciabatta e sei finito?", "a": ["Tre", "Uno", "Dieci"]},
+	{"q": "Livello 5: come si chiamava la mamma sulla barra della vita?", "a": ["Distruttrice di Ciabatte", "Regina della Cucina", "Signora del Mestolo"]},
+	{"q": "Livello 6: tra cosa era teso il cavo del funambolo?", "a": ["Due montagne", "Due grattacieli", "Due campanili"]},
+	{"q": "Livello 6: cosa ti faceva cadere dal cavo, oltre alla mamma?", "a": ["Il vento e le aquile", "I piccioni", "La pioggia"]},
+	{"q": "Livello 7: cosa NON dovevi fare in chiesa?", "a": ["Ridere", "Piangere", "Dormire"]},
+	{"q": "Livello 8: quante persone erano collegate alla call?", "a": ["Quattordici", "Tre", "Cento"]},
+	{"q": "Livello 9: chi aveva bocciato l'esaminatore prima di te?", "a": ["Tua madre", "Tuo padre", "Il notaio"]},
+	{"q": "Livello 9: quanti errori e sei bocciato?", "a": ["Tre", "Uno", "Cinque"]},
+	{"q": "Livello 10: a chi lo zio Gino ha lasciato tutto?", "a": ["A chi arriva prima", "Alla zia Carmela", "Al gatto"]},
+	{"q": "Livello 10: quanti soldi dovevi mettere nel baule?", "a": ["150.000 euro", "15.000 euro", "1 milione"]},
+	{"q": "Livello 10: chi arrivava alla fine del tempo?", "a": ["Il notaio", "La polizia", "Il prete"]},
+	{"q": "Livello 11: come si chiamava il posto dove lavoravi?", "a": ["Sportello Anime", "Ufficio Paradiso", "Dogana Celeste"]},
+	{"q": "Livello 11: cosa decideva chi andava all'inferno?", "a": ["Il Decreto Divino", "Il sorteggio", "La mamma"]},
+	{"q": "Livello 12: cosa stringevi quando il trapano prendeva il nervo?", "a": ["Il bracciolo", "La mano del dentista", "Il telefono"]},
+	{"q": "Livello 13: chi ti guidava giu' per l'inferno?", "a": ["Nonno Virgilio", "Zio Gino", "Lucifero"]},
 ]
 
 # le cornici: pezzi di percorso uno dopo l'altro (sempre piu' difficili)
@@ -455,8 +472,7 @@ func _build_level() -> void:
 func _build_path() -> void:
 	var th := 0.25
 	var y := 0.05
-	pool = range(DOMANDE.size())
-	pool.shuffle()
+	_nuovo_pool()
 	for k in CORNICI:
 		for piece in PERCORSO[k]:
 			var res: Array = _piece(piece, k, th, y)
@@ -540,10 +556,8 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 			var t2 := th
 			for i in segs:
 				var ya := y + rise * float(i) / float(segs)
-				var yb := y + rise * float(i + 1) / float(segs)
-				var tb := _advance(t2, ya, L / float(segs))
-				_ramp(t2, tb, ya, yb)
-				t2 = tb
+				t2 = _advance(t2, ya, L / float(segs))
+			_ramp_liscia(th, t2, y, y + rise)
 			frane.append({"th0": th, "th1": t2, "y0": y, "y1": y + rise, "every": every, "t": 1.5 + randf() * 1.5, "warn": false})
 			# in cima alla rampa: il cumulo di sassi da cui partono
 			for j in 4:
@@ -619,54 +633,110 @@ func _mensola(b: Node3D, D: float, thick: float, L: float) -> void:
 	b.add_child(m)
 
 
-func _ramp(t0: float, t1: float, ya: float, yb: float) -> void:
-	var tm := (t0 + t1) * 0.5
-	var ym := (ya + yb) * 0.5
-	var L := (t1 - t0) * _rc(ym)
-	var tilt := atan2(yb - ya, L)
-	var Ls := sqrt(L * L + (yb - ya) * (yb - ya)) + 0.6
+# rampa delle frane: una sola superficie liscia a spirale (prima erano tre lastre dritte e ai giunti ci si
+# piantava). Collisione = la stessa superficie, niente spigoli.
+func _ramp_liscia(t0: float, t1: float, ya: float, yb: float) -> void:
 	var thick := 1.4
-	var r_in := _rm(ym) - INCASSO
-	var r_out := _rm(ym) + W
-	var D := r_out - r_in
-	var bas := _basis(tm, tilt)
-	var b := StaticBody3D.new()
-	add_child(b)
-	b.global_transform = Transform3D(bas, _pt(tm, (r_in + r_out) * 0.5, ym) - bas.y * thick * 0.5)
+	var L := (t1 - t0) * _rc((ya + yb) * 0.5)
+	var n := maxi(8, int(ceil(L / 0.4)))
+	var top_v := PackedVector3Array()
+	var top_n := PackedVector3Array()
+	var top_uv := PackedVector2Array()
+	var top_i := PackedInt32Array()
+	var side_v := PackedVector3Array()
+	var side_n := PackedVector3Array()
+	var side_uv := PackedVector2Array()
+	var side_i := PackedInt32Array()
+	var faces := PackedVector3Array()
+	var dist := 0.0
+	for i in n + 1:
+		var u := float(i) / float(n)
+		var th := lerpf(t0 - 0.02, t1 + 0.02, u)
+		var y := lerpf(ya, yb, u)
+		var ri := _rm(y) - INCASSO
+		var ro := _rm(y) + W
+		var a := _pt(th, ri, y)
+		var b := _pt(th, ro, y)
+		if i > 0:
+			dist += L / float(n)
+		top_v.append_array([a, b])
+		top_n.append_array([Vector3.UP, Vector3.UP])
+		top_uv.append_array([Vector2(0, dist * 0.5), Vector2(ro - ri, dist * 0.5) * Vector2(0.5, 1)])
+		var bd := b - Vector3(0, thick, 0)
+		var out := Vector3(cos(th), 0, sin(th))
+		side_v.append_array([b, bd])
+		side_n.append_array([out, out])
+		side_uv.append_array([Vector2(dist * 0.5, 0), Vector2(dist * 0.5, thick * 0.5)])
+		if i > 0:
+			var k := (i - 1) * 2
+			var tri := [k, k + 1, k + 2, k + 1, k + 3, k + 2]
+			top_i.append_array(tri)
+			side_i.append_array(tri)
+			for q in tri:
+				faces.append(top_v[q])
+			for q in tri:
+				faces.append(side_v[q])
+	var b2 := StaticBody3D.new()
+	add_child(b2)
 	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(D, thick, Ls)
-	cs.shape = bs
-	b.add_child(cs)
-	var pave := 0.16
-	var body := MeshInstance3D.new()
-	body.mesh = Forme.rbox(D - 0.04, thick - pave + 0.02, Ls - 0.04, 0.12, 3)
-	body.material_override = mats["roccia_viva"]
-	body.position = Vector3(-0.02, -pave * 0.5, 0)
-	b.add_child(body)
-	var top := MeshInstance3D.new()
-	top.mesh = Forme.rbox(D, pave, Ls, 0.05, 2)
-	top.material_override = mats["ghiaia"]
-	top.position = Vector3(0, thick * 0.5 - pave * 0.5, 0)
-	b.add_child(top)
-	_mensola(b, D, thick, Ls)
+	var cp := ConcavePolygonShape3D.new()
+	cp.backface_collision = true
+	cp.set_faces(faces)
+	cs.shape = cp
+	b2.add_child(cs)
+	for part in [[top_v, top_n, top_uv, top_i, mats["ghiaia"]], [side_v, side_n, side_uv, side_i, mats["roccia_viva"]]]:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = part[0]
+		arr[Mesh.ARRAY_NORMAL] = part[1]
+		arr[Mesh.ARRAY_TEX_UV] = part[2]
+		arr[Mesh.ARRAY_INDEX] = part[3]
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.mesh = m
+		mi.material_override = part[4]
+		b2.add_child(mi)
+	# speroni di roccia sotto (reggono la rampa)
+	for j in 3:
+		var u := (float(j) + 0.5) / 3.0
+		var th := lerpf(t0, t1, u)
+		var y := lerpf(ya, yb, u)
+		var m := MeshInstance3D.new()
+		var D := INCASSO + W
+		m.mesh = Forme.rbox(D * 0.62, 1.6 + thick * 0.3, L / 3.0 * 0.9, 0.12, 2)
+		m.material_override = mats["monte"]
+		b2.add_child(m)
+		m.global_transform = Transform3D(_basis(th, atan2(yb - ya, L)), _pt(th, _rm(y) - INCASSO + D * 0.35, y - thick - 0.9))
+		m.rotate_object_local(Vector3.FORWARD, deg_to_rad(-38.0))
 
 
 func _pugno(th: float, y: float, per: float, ph: float) -> void:
-	# pugno a molla: cassetta di legno piantata nella parete, molla d'acciaio, guantone rosso
+	# pugno a molla INCASSATO nella parete: un blocco di roccia murato nel monte con una nicchia buia;
+	# il guantone rosso sta dentro la nicchia (si vede appena) e scatta fuori sulla molla
 	var root := Node3D.new()
 	add_child(root)
 	var yy := y + 1.15
-	var r0 := _rm(yy) - 0.05
+	var r0 := _rm(yy) + 0.05
 	root.global_transform = Transform3D(_basis(th), _pt(th, r0, yy))
-	Forme.mi(root, Forme.rbox(0.7, 0.7, 0.7, 0.05), mats["legno"], Vector3(-0.2, 0, 0))
-	Forme.mi(root, Forme.box(0.06, 0.5, 0.5), mats["ferro"], Vector3(0.16, 0, 0))
-	# telaio di ferro attorno alla bocca della cassetta
-	for s in [-1.0, 1.0]:
-		Forme.mi(root, Forme.box(0.08, 0.72, 0.06), mats["ferro"], Vector3(0.16, 0, s * 0.33))
-		Forme.mi(root, Forme.box(0.08, 0.06, 0.72), mats["ferro"], Vector3(0.16, s * 0.33, 0))
+	# blocco di roccia (entra 2.6 m nella montagna: copre le conche della parete)
+	Forme.mi(root, Forme.rbox(2.3, 1.5, 1.5, 0.12, 2), mats["monte"], Vector3(-1.47, 0, 0))
+	# la bocca: quattro pezzi di roccia attorno al buco (la nicchia e' vuota davvero)
+	for sd in [-1.0, 1.0]:
+		Forme.mi(root, Forme.rbox(0.4, 0.37, 1.5, 0.06, 2), mats["monte"], Vector3(-0.2, sd * 0.565, 0))
+		Forme.mi(root, Forme.rbox(0.4, 0.78, 0.37, 0.06, 2), mats["monte"], Vector3(-0.2, 0, sd * 0.565))
+	# nicchia: fondo nero e pareti scure appena dentro la faccia del blocco
+	var buio := Forme.mat("nicchia_pugno", "", {"albedo_color": Color(0.03, 0.025, 0.02), "roughness": 1.0})
+	Forme.mi(root, Forme.box(0.02, 0.72, 0.72), buio, Vector3(-0.32, 0, 0))
+	for sd in [-1.0, 1.0]:
+		Forme.mi(root, Forme.box(0.36, 0.04, 0.76), buio, Vector3(-0.14, sd * 0.38, 0))
+		Forme.mi(root, Forme.box(0.36, 0.76, 0.04), buio, Vector3(-0.14, 0, sd * 0.38))
+	# cornice di ferro sulla bocca della nicchia
+	for sd in [-1.0, 1.0]:
+		Forme.mi(root, Forme.box(0.06, 0.86, 0.07), mats["ferro"], Vector3(0.03, 0, sd * 0.4))
+		Forme.mi(root, Forme.box(0.06, 0.07, 0.86), mats["ferro"], Vector3(0.03, sd * 0.4, 0))
 	var arm := Node3D.new()
-	arm.position = Vector3(0.18, 0, 0)
+	arm.position = Vector3(-0.32, 0, 0)
 	root.add_child(arm)
 	var path := []
 	for i in 61:
@@ -730,11 +800,45 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	return [t2, y + h]
 
 
+# le domande gia' viste nelle partite prima non tornano finche' non sono uscite tutte (salvate su disco)
+func _viste() -> Array:
+	var cfg := ConfigFile.new()
+	cfg.load(Commedia.SAVE_PATH)
+	return Array(cfg.get_value("purgatorio", "domande_viste", []))
+
+
+func _segna_vista(qi: int) -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(Commedia.SAVE_PATH)
+	var v := Array(cfg.get_value("purgatorio", "domande_viste", []))
+	if not v.has(qi):
+		v.append(qi)
+	if v.size() >= DOMANDE.size():
+		v = [qi]
+	cfg.set_value("purgatorio", "domande_viste", v)
+	cfg.save(Commedia.SAVE_PATH)
+
+
+func _nuovo_pool(azzera: bool = false) -> void:
+	# in fondo (escono per prime) quelle mai viste, poi le altre
+	var viste := [] if azzera else _viste()
+	var nuove := []
+	var vecchie := []
+	for i in DOMANDE.size():
+		if viste.has(i):
+			vecchie.append(i)
+		else:
+			nuove.append(i)
+	nuove.shuffle()
+	vecchie.shuffle()
+	pool = vecchie + nuove
+
+
 func _new_question(bv: Dictionary) -> void:
 	if pool.is_empty():
-		pool = range(DOMANDE.size())
-		pool.shuffle()
+		_nuovo_pool(true)
 	var qi: int = pool.pop_back()
+	_segna_vista(qi)
 	var order := [0, 1, 2]
 	order.shuffle()
 	bv["q"] = DOMANDE[qi]["q"]
@@ -860,7 +964,7 @@ func _build_mountain() -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	var y0 := -2.0
-	while y0 < top_y:
+	while y0 < top_y - 1.4:          # sopra c'e' il pianoro della cima (niente gradino che sporge oltre)
 		var cs := CollisionShape3D.new()
 		var cy := CylinderShape3D.new()
 		# la roccia vista non sporge mai oltre questo cilindro: niente telecamera dentro la montagna
@@ -966,7 +1070,8 @@ func _build_vegetation() -> void:
 
 func _build_top() -> void:
 	# la vetta: il prato dell'Eden con un albero, fiori, un cancelletto d'oro
-	var r := _rm(top_y) + W
+	# il pianoro copre solo la cima della montagna (non sporge sopra le cornici di sotto: ci si sbatteva la testa)
+	var r := _rm(top_y) + 0.2
 	var b := StaticBody3D.new()
 	add_child(b)
 	var cs := CollisionShape3D.new()
@@ -1560,12 +1665,11 @@ func _update_hazards(delta: float) -> void:
 					Forme.sfx(self, "urto.wav", -6.0, 1.5)
 		elif ph >= 0.86:
 			ext = 1.0 - smoothstep(0.86, 1.0, ph)
-		var L := 0.25 + ext * 2.9
+		var L := 0.12 + ext * 3.1
 		var arm: Node3D = p["arm"]
 		(p["spring"] as Node3D).scale = Vector3(L, 1, 1)
 		var g: Node3D = p["glove"]
 		g.position = Vector3(L, 0, 0) + Vector3(0, sin(t * 60.0), cos(t * 55.0)) * 0.025 * shake2
-		arm.position = Vector3(0.18, 0, 0)
 		# colpito?
 		if ext > 0.2 and ph < 0.9 and pstate != "sale":
 			var gp := g.global_position + (p["node"] as Node3D).global_transform.basis.x * 0.25
