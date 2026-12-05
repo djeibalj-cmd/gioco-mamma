@@ -15,6 +15,7 @@ const SBLOCCA_TUTTO := false
 const CAM_POS := Vector3(0, 3.0, 10.0)
 const CAM_TARGET := Vector3(0, 3.3, -8.0)
 const SON_X := 6.0
+const Commedia := preload("res://commedia.gd")
 const LEVELS := [
 	["IL CAMERIERE", "Porta il panino al tavolo senza farlo cadere.", "3D"],
 	["L'APPUNTAMENTO", "Cena con Giulia. Il telefono e' sotto il tavolo...", "3D"],
@@ -31,10 +32,12 @@ const LEVELS := [
 	["INFERNO", "La Divina Chiamata, I. Cadi nei gironi. Lei chiama.", "3D"],
 	["PURGATORIO", "La Divina Chiamata, II. Parkour sulla montagna.", "3D"],
 	["PARADISO", "La Divina Chiamata, III. Lassu' ti aspetta lei.", "3D"],
+	["13 BIS - LUCIFERO", "Livello extra: il boss dell'Inferno, subito, senza rifare la caduta.", "3D"],
 ]
+const BIS := 15                    # indice della scheda "13 bis" (Lucifero diretto): si sblocca col livello 13
 const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",
 	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://eredita3d.tscn",
-	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
+	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn", "res://lucifero3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
 const BOMB_O := Vector3(-500.0, 0.0, 0.0)
@@ -80,7 +83,7 @@ var bomb_off := Vector3.ZERO
 var shout2d: Label
 const PER_PAGE := 5
 const CartaLivello := preload("res://carta_livello.gd")
-const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila", "dentista", "inferno", "purgatorio", "paradiso"]
+const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila", "dentista", "inferno", "purgatorio", "paradiso", "inferno"]
 var desc_lbl: Label
 var level_pages: Array[Control] = []
 var page_idx := 0
@@ -589,7 +592,8 @@ func _build_ui() -> void:
 		var x0 := 640.0 - (cw * float(in_row) + gap * float(in_row - 1)) * 0.5
 		for k in in_row:
 			_level_card(first + k, Vector2(x0 + float(k) * (cw + gap), top), Vector2(cw, ch), page)
-		var pl := _label(page, tr("LIVELLI %d - %d") % [first + 1, first + in_row], Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
+		var ptxt := tr("LIVELLI %d - %d") % [first + 1, first + in_row] if first < BIS else tr("LIVELLO EXTRA")
+		var pl := _label(page, ptxt, Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
 		pl.add_theme_constant_override("outline_size", 6)
 	desc_lbl = _label(levels_root, "", Vector2(140, top - 44), Vector2(1000, 32), font_bold, 19, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
@@ -628,7 +632,7 @@ func _build_ui() -> void:
 func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var data: Array = LEVELS[i]
 	var soon := str(SCENES[i]) == ""
-	var locked := i >= unlocked or soon
+	var locked := (i >= unlocked and not (i == BIS and unlocked >= 13)) or soon
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
 	for st in ["normal", "hover", "pressed", "disabled"]:
@@ -639,9 +643,11 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	b.add_theme_stylebox_override("focus", ring)
 	var card: Control = CartaLivello.new()
 	card.num = i + 1
+	if i == BIS:
+		card.etichetta = "13b"
 	card.title = str(data[0])
 	card.tema = TEMI_LIVELLI[i] if i < TEMI_LIVELLI.size() else ""
-	card.boss = i == 4 or i == 9 or i == 14
+	card.boss = i == 4 or i == 9 or i == 14 or i == BIS
 	card.locked = locked
 	card.soon = soon
 	card.size = sz
@@ -666,7 +672,9 @@ func _show_desc(i: int) -> void:
 	var soon := str(SCENES[i]) == ""
 	if soon:
 		desc_lbl.text = tr("Livello %d: in arrivo nei prossimi aggiornamenti.") % (i + 1)
-	elif i >= unlocked:
+	elif i == BIS and unlocked < 13:
+		desc_lbl.text = tr("Livello extra: si sblocca arrivando all'Inferno (livello 13).")
+	elif i >= unlocked and i != BIS:
 		desc_lbl.text = tr("Livello %d: bloccato. Vinci il livello %d per sbloccarlo.") % [i + 1, i]
 	else:
 		desc_lbl.text = str(LEVELS[i][1])
@@ -841,15 +849,17 @@ func _set_scene(levels: bool) -> void:
 
 # scenario 3D della pagina attuale: pagina 1 lo scantinato, 2 il quiz, 3 l'aereo
 func _page_scene() -> Dictionary:
-	if page_idx > 0 and page_idx - 1 < spoilers.size():
-		return spoilers[page_idx - 1]
+	# la pagina 4 (livello extra 13 bis) usa lo scenario della pagina 3
+	var pi := mini(page_idx, spoilers.size())
+	if pi > 0:
+		return spoilers[pi - 1]
 	return bomb
 
 
 # accende solo lo scenario della pagina attuale (gli altri non costano niente) e ne regola luce, nebbia, fuoco
 func _apply_page_scene() -> void:
 	for k in spoiler_roots.size():
-		spoiler_roots[k].visible = in_levels and page_idx == k + 1
+		spoiler_roots[k].visible = in_levels and mini(page_idx, spoilers.size()) == k + 1
 	if not in_levels:
 		return
 	var sc := _page_scene()
@@ -889,6 +899,11 @@ func _start_level(i: int) -> void:
 		return
 	busy = true
 	var scene: String = SCENES[clampi(i, 0, SCENES.size() - 1)]
+	if i == BIS:
+		# Lucifero diretto: si parte con 3 tentativi; finiti quelli si riprova Lucifero (non si torna al pozzo)
+		Commedia.salva({"tentativi": 3, "bis": 1})
+	elif i >= 12 and i <= 14:
+		Commedia.salva({"bis": 0})
 	var tw := create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(fade, "color:a", 1.0, 0.5)

@@ -10,6 +10,7 @@ extends "res://riquadro.gd"
 const Hud := preload("res://hud3d.gd")
 
 var num := 1
+var etichetta := ""          # se non vuota sostituisce il numero nel bollino (es. "13b")
 var title := ""
 var boss := false
 var locked := false
@@ -114,8 +115,8 @@ func _draw() -> void:
 	draw_circle(bc + Vector2(0, 2), 19.0, Color(0, 0, 0, 0.4))
 	draw_circle(bc, 19.0, accent if not locked else Color(0.3, 0.3, 0.33))
 	draw_arc(bc, 19.0, 0, TAU, 32, Color(1, 1, 1, 0.55), 2.0, true)
-	var ns := str(num)
-	var nfs := 20 if num < 10 else 17
+	var ns := str(num) if etichetta == "" else etichetta
+	var nfs := (20 if num < 10 else 17) if etichetta == "" else 15
 	var nsz := font_b.get_string_size(ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs)
 	draw_string(font_b, bc + Vector2(-nsz.x * 0.5, nfs * 0.36), ns, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, Color.WHITE)
 	# nastro BOSS nell'angolo in alto a destra

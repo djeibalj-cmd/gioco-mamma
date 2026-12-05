@@ -658,8 +658,9 @@ func show_question(q: String, answers: Array) -> void:
 func clear_question() -> void:
 	question.text = "…"
 	cur_answers = []
+	# tra una domanda e l'altra le righe delle risposte spariscono (righe vuote con i tasti sembravano una domanda senza testo)
 	for i in 3:
-		answer_panels[i].modulate = Color(1, 1, 1, 0.35)
+		answer_panels[i].modulate = Color(1, 1, 1, 0.0)
 	_refresh_answers()
 	answer_bar.value = 0
 	talking = false

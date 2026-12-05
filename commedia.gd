@@ -6,9 +6,10 @@
 #   bruciature   quanto ti sei scottato all'Inferno (solo per il riepilogo finale)
 #   sbagli       errori fatti col mondo intero (per il riepilogo della mamma alla fine)
 #   tentativi    quante volte puoi ancora provare Lucifero (finiti: si riparte dal pozzo dell'Inferno)
+#   bis          1 = Lucifero giocato dal menu come livello extra "13 bis" (finiti i tentativi si riprova Lucifero)
 
 const SAVE_PATH := "user://save.cfg"
-const DEFAULT := {"lumini": 2, "p_rimaste": 3, "bruciature": 0, "sbagli": 0, "tentativi": 3}
+const DEFAULT := {"lumini": 2, "p_rimaste": 3, "bruciature": 0, "sbagli": 0, "tentativi": 3, "bis": 0}
 
 
 static func carica() -> Dictionary:

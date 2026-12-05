@@ -1,5 +1,5 @@
 extends Node
-# SOLO TEST: purgatorio parkour (teletrasporti + tasti simulati, per le foto: muro, appeso, pugni, frana, crollo, bivio, vetta)
+# SOLO TEST: purgatorio parkour (teletrasporti + tasti simulati, per le foto)
 var L
 var f := 0
 var out := OS.get_environment("OUT")
@@ -67,6 +67,16 @@ func _process(_d):
 	if L.state == 1:
 		L.ansia = 0.0
 		L.t_play = minf(L.t_play, 60.0)
+	if f == 10:
+		var sp: Vector3 = L.start_pos
+		_third(true, sp + sp.normalized() * 14.0 + Vector3(0, 6, 0) + sp.normalized().cross(Vector3.UP) * 6.0, Vector3(0, 10, 0))
+	if f == 13:
+		_shot("05_panorama")
+		var sp2: Vector3 = L.start_pos
+		_third(true, sp2 + Vector3(0, 1.7, 0) - sp2.normalized().cross(Vector3.UP) * 2.0, sp2 + Vector3(0, 1.5, 0) - sp2.normalized() * 3.0 + sp2.normalized().cross(Vector3.UP) * 6.0)
+	if f == 14:
+		_shot("06_strada")
+		_third(false, Vector3.ZERO, Vector3.ZERO)
 	if f == 15:
 		L.hud.visible = false
 		var mu = tappa("muro", 0)
@@ -90,6 +100,22 @@ func _process(_d):
 		_third(true, L.hang_edge + L.hang_n * 1.5 + Vector3(0, -0.6, 0) + Vector3.UP.cross(L.hang_n).normalized() * 0.4, L.hang_edge)
 	if f == 44:
 		_shot("13_appeso_3p_alto")
+		var cl := Camera3D.new()
+		cl.fov = 35
+		L.add_child(cl)
+		cl.global_position = L.cam.global_position + Vector3(0, -0.05, 0)
+		cl.look_at(L.hang_edge + Vector3(0, -0.05, 0))
+		cl.current = true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_shot("13b_zoom")
+		cl.global_position = L.hang_edge + Vector3.UP.cross(L.hang_n).normalized() * 0.9 + Vector3(0, 0.12, 0) + L.hang_n * 0.15
+		cl.look_at(L.hang_edge + Vector3(0, 0.0, 0))
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_shot("13c_profilo")
+		cl.current = false
+		L.cam.current = true
 		_third(false, Vector3.ZERO, Vector3.ZERO)
 		tap(KEY_SPACE)
 	if f == 46:
@@ -167,7 +193,6 @@ func _process(_d):
 	if f == 335:
 		L.hud.visible = true
 		_shot("50_bivio")
-		L.hud.visible = false
 		key(KEY_W, true)
 	if f == 337:
 		tap(KEY_SPACE)
@@ -175,11 +200,15 @@ func _process(_d):
 		tap(KEY_E)
 	if f == 346:
 		key(KEY_W, false)
-	if f == 350:
-		_shot("51_bivio_sbagliato")
-	if f == 370:
+	if f == 352:
+		_shot("51_appeso_scelta")
+	if f == 355:
+		tap(KEY_SPACE)
+	if f == 372:
 		_shot("52_bivio_cade")
-	if f == 900:
+	if f == 420:
+		_shot("52b_dopo_caduta")
+	if f == 560:
 		var bv = L.bivi[0]
 		var lane: int = int(bv["good"])
 		var rr: float = float(bv["r_in"]) + float(bv["lane_w"]) * (lane + 0.5)
@@ -189,32 +218,29 @@ func _process(_d):
 		L.yaw = PI - t1
 		L.pitch = 0.25
 		L.pstate = "terra"
-	if f == 570:
+	if f == 575:
 		_shot("53_bivio_nuova")
 		key(KEY_W, true)
-	if f == 572:
+	if f == 577:
 		tap(KEY_SPACE)
-	if f == 578:
+	if f == 583:
 		tap(KEY_E)
-	if f == 581:
+	if f == 586:
 		key(KEY_W, false)
-	if f == 585:
+	if f == 592:
+		_shot("53b_appeso_giusto")
+	if f == 595:
 		tap(KEY_SPACE)
-	if f == 615:
+	if f == 640:
 		_shot("54_bivio_giusto")
-		_third(true, L.angelo.global_position + L._pt(L.bivi[1]["t1"], 1, 0).normalized() * 5 + Vector3(0, 2, 0), L.angelo.global_position + Vector3(0, 1.5, 0))
-	if f == 760:
-		_shot("55_angelo")
-		_third(false, Vector3.ZERO, Vector3.ZERO)
-	# vetta
-	if f == 630:
+	if f == 680:
 		var r: float = L._rm(L.top_y) - 2.0
 		L.pl.global_position = Vector3(r, L.top_y + 0.5, 0)
 		L.yaw = PI * 0.5
-	if f == 640:
+	if f == 690:
 		_shot("60_vetta")
 		print("top_y=", L.top_y, " rm=", L._rm(L.top_y), " state=", L.state)
-	if f == 760:
+	if f == 800:
 		_shot("61_vinto")
 		get_tree().quit()
 

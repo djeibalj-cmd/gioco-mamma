@@ -222,3 +222,12 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - Materiali: percorso in marmo bianco (`marmo`), montagna scura, contorno nero (guscio rovesciato `next_pass`, grow 0.028) su tutto quello che si tocca. Luce di riempimento senza ombre (niente pareti nere).
 - Vetta: prato dell'Eden con albero e mele SULLA chioma. Gli errori ai bivi diventano `p_rimaste` (max 5) per il 15. Tramonto a 330 s = game over.
 - Prove: `tools/prove/prova_purg.gd` (muro, appeso da 4 angoli, pugni, frana, crollo, bivio sbagliato/giusto, vetta).
+
+## Purgatorio zip 16 (correzioni)
+- Montagna: `_build_mountain` con rumore + strati + canaloni, colori per vertice, facce verso fuori; collisione = pila di `CylinderShape3D` alti 0.5 m con raggio `_rm(y0) - 0.08` (la roccia vista sta sempre dentro).
+- `_free_at(pos)` (query capsula del giocatore). `_start_climb` cerca `climb_end` libero; anti-incastro dopo `move_and_slide` (`stuck_t`, `last_free`).
+- Bivio: la scelta si valuta in `_start_climb` (`_hang_lane`); hint "Hai scelto: ..."; `bivio_ui["ans"]` = risposte ordinate per x a schermo; cartelli 1.6 m dentro il ripiano con due pali; tolte le costole.
+- `hud3d.clear_question`: righe risposte invisibili (alpha 0) tra le domande.
+- Mani: `MANO_PIATTA`, `HANG_DROP` 1.50, pitch -0.32 quando ti aggrappi; polsino = corto tubo di felpa (niente toro nero).
+- `_anima` usa `A.passante` (tunica di lino, mani giunte; cornice 1 col masso sulle spalle). `_build_vegetation`: giunchi (MultiMesh) e cipressi. `_far(nodo, distanza, ombra)` = visibility range per i dettagli.
+- 13 bis: `home3d.BIS = 15`, carta con `etichetta` "13b"; `Commedia.bis` = 1 dal menu.

@@ -1778,6 +1778,11 @@ func _finish(win: bool, msg: String) -> void:
 		if tries > 0:
 			Commedia.salva({"tentativi": tries})
 			msg += "\n\n" + (tr("Ti resta 1 tentativo contro Lucifero.") if tries == 1 else tr("Ti restano %d tentativi contro Lucifero.") % tries)
+		elif int(Commedia.carica().get("bis", 0)) == 1:
+			# livello extra 13 bis: si riprova direttamente Lucifero
+			Commedia.salva({"tentativi": 3})
+			tries = 3
+			msg += "\n\n" + tr("Livello extra: si riprova subito Lucifero, con 3 tentativi.")
 		else:
 			# finiti i tentativi: si riparte dal pozzo dell'Inferno
 			Commedia.salva({"tentativi": 3})

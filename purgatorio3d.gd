@@ -26,7 +26,7 @@ const WALK := 4.3
 const RUN := 7.2
 const JUMP_V := 7.0
 const GRAV := 16.0
-const HANG_DROP := 1.42        # piedi sotto il bordo quando sei appeso (gli occhi spuntano appena sopra il bordo)
+const HANG_DROP := 1.50        # piedi sotto il bordo quando sei appeso (gli occhi spuntano appena sopra il bordo)
 const CLIMB_T := 0.8
 
 const NOMI := [
@@ -125,17 +125,29 @@ class ParkourUI extends Control:
 		var hint: String = L.hint
 		if hint != "":
 			var a := 0.75 + 0.25 * sin(t * 6.0)
-			draw_string_outline(font_b, Vector2(0, H * 0.5 - 70), hint, HORIZONTAL_ALIGNMENT_CENTER, Wd, 22, 7, Color(0, 0, 0, 0.7 * a))
-			draw_string(font_b, Vector2(0, H * 0.5 - 70), hint, HORIZONTAL_ALIGNMENT_CENTER, Wd, 22, Color(1.0, 0.95, 0.7, a))
+			var hy := H * 0.5 + 90.0
+			draw_multiline_string_outline(font_b, Vector2(0, hy), hint, HORIZONTAL_ALIGNMENT_CENTER, Wd, 22, -1, 7, Color(0, 0, 0, 0.7 * a))
+			draw_multiline_string(font_b, Vector2(0, hy), hint, HORIZONTAL_ALIGNMENT_CENTER, Wd, 22, -1, Color(1.0, 0.95, 0.7, a))
 		# domanda del bivio
 		var bq: Dictionary = L.bivio_ui
 		if not bq.is_empty():
-			var r := Rect2(Vector2(300, 520), Vector2(560, 118))
-			_panel(r, Color(0.05, 0.06, 0.1, 0.84), Color(0.85, 0.9, 1.0, 0.75), 2)
-			draw_string(font_b, r.position + Vector2(18, 28), tr(NOMI[int(bq["k"])]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1.0, 0.9, 0.6))
-			draw_string(font_m, r.position + Vector2(r.size.x - 220, 28), tr("L'ANGELO CHIEDE"), HORIZONTAL_ALIGNMENT_RIGHT, 200, 13, Color(0.8, 0.85, 1.0, 0.7))
-			draw_multiline_string(font_b, r.position + Vector2(18, 58), tr(str(bq["q"])), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 18, 2, Color(1, 1, 1))
-			draw_string(font_m, r.position + Vector2(18, 106), tr("Aggrappati alla sporgenza con la risposta giusta"), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 36, 14, Color(0.75, 0.85, 1.0, 0.85))
+			# tra la barra della quota (sinistra) e il telefono della mamma (destra)
+			var x0 := Wd * 0.135
+			var pw := Wd * 0.67 - x0 - 10.0
+			var r := Rect2(Vector2(x0, 84), Vector2(pw, 178))
+			_panel(r, Color(0.04, 0.05, 0.1, 0.9), Color(1.0, 0.88, 0.55, 0.9), 3, 14)
+			draw_string(font_b, r.position + Vector2(20, 30), tr("L'ANGELO CHIEDE") + "  -  " + tr(NOMI[int(bq["k"])]), HORIZONTAL_ALIGNMENT_LEFT, pw - 40, 15, Color(1.0, 0.85, 0.5))
+			draw_multiline_string(font_b, r.position + Vector2(20, 62), tr(str(bq["q"])), HORIZONTAL_ALIGNMENT_LEFT, pw - 40, 21, 2, Color(1, 1, 1))
+			# le tre risposte, nell'ordine in cui le vedi da sinistra a destra
+			var ans: Array = bq["ans"]
+			var cw := (pw - 40.0) / 3.0
+			for j in ans.size():
+				var bx2 := r.position.x + 20.0 + cw * float(j)
+				var br := Rect2(Vector2(bx2 + 4, r.position.y + 104), Vector2(cw - 8, 44))
+				_panel(br, Color(0.25, 0.17, 0.08, 0.9), Color(1, 0.9, 0.7, 0.6), 2, 8)
+				draw_string(font_m, br.position + Vector2(0, -4), tr(["SINISTRA", "CENTRO", "DESTRA"][j]), HORIZONTAL_ALIGNMENT_CENTER, br.size.x, 11, Color(0.85, 0.85, 0.95, 0.8))
+				draw_multiline_string(font_b, br.position + Vector2(8, 19), str(ans[j]), HORIZONTAL_ALIGNMENT_CENTER, br.size.x - 16, 14, 2, Color(1, 0.96, 0.85))
+			draw_string(font_m, r.position + Vector2(20, 168), tr("Aggrappati al cartello con la risposta giusta, poi sali"), HORIZONTAL_ALIGNMENT_CENTER, pw - 40, 13, Color(0.75, 0.85, 1.0, 0.9))
 		if L.fade > 0.0:
 			draw_rect(Rect2(0, 0, Wd, H), Color(0, 0, 0, L.fade))
 
@@ -172,6 +184,9 @@ var hang_t := 0.0
 var hang_bad := false
 var climb_from := Vector3.ZERO
 var climb_t := 0.0
+var climb_end := Vector3.ZERO
+var stuck_t := 0.0
+var last_free := Vector3.ZERO
 var stun := 0.0
 var push := Vector3.ZERO
 var start_pos := Vector3.ZERO
@@ -259,10 +274,13 @@ func _basis(th: float, tilt: float = 0.0) -> Basis:
 
 func _mats() -> void:
 	# montagna scura e calda, percorso chiaro con contorno nero: si capisce subito dove si mette il piede
-	mats["monte"] = Forme.mat("roccia_monte_purg", "roccia", {"albedo_color": Color(0.5, 0.45, 0.4), "uv1_triplanar": true, "uv1_scale": Vector3(0.18, 0.18, 0.18), "normal_scale": 1.8})
-	mats["roccia"] = Forme.mat("muro_marmo_purg", "marmo", {"albedo_color": Color(0.86, 0.8, 0.72), "uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "roughness": 0.7})
-	mats["lastra"] = Forme.mat("lastra_marmo_purg", "marmo", {"albedo_color": Color(0.96, 0.93, 0.88), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35), "roughness": 0.6})
+	mats["monte"] = Forme.mat("roccia_monte_purg3", "roccia", {"albedo_color": Color(0.95, 0.84, 0.7), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "normal_scale": 1.6, "vertex_color_use_as_albedo": true})
+	mats["roccia"] = Forme.mat("muro_lastricato_purg2", "lastre", {"albedo_color": Color(1.0, 0.9, 0.74), "uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55), "normal_scale": 1.3, "roughness": 0.85})
+	mats["lastra"] = Forme.mat("lastricato_purg", "lastre", {"albedo_color": Color(1.0, 0.95, 0.86), "uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55), "normal_scale": 1.3, "roughness": 0.85})
 	mats["crollo"] = Forme.mat("lastra_crepata", "lastre", {"albedo_color": Color(0.9, 0.7, 0.55), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "normal_scale": 1.8})
+	mats["roccia_viva"] = Forme.mat("roccia_viva_purg2", "roccia", {"albedo_color": Color(1.0, 0.88, 0.72), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35), "normal_scale": 1.1})
+	mats["crollo_corpo"] = Forme.mat("crollo_corpo_purg", "roccia", {"albedo_color": Color(0.62, 0.45, 0.34), "uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "normal_scale": 1.8})
+	mats["ghiaia"] = Forme.mat("ghiaia_frana_purg", "lastre", {"albedo_color": Color(0.8, 0.72, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "normal_scale": 1.4})
 	mats["masso"] = Forme.mat("masso_purgatorio", "roccia", {"albedo_color": Color(0.6, 0.55, 0.5), "uv1_triplanar": true, "uv1_scale": Vector3(0.9, 0.9, 0.9), "normal_scale": 2.0, "vertex_color_use_as_albedo": true})
 	mats["sabbia"] = Forme.mat("sabbia_purgatorio", "lastre", {"albedo_color": Color(0.92, 0.82, 0.64), "uv1_triplanar": true, "uv1_scale": Vector3(0.12, 0.12, 0.12), "normal_scale": 0.6})
 	mats["prato"] = Forme.mat("prato_eden", "fogliame", {"albedo_color": Color(0.4, 0.75, 0.3), "uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4)})
@@ -277,7 +295,7 @@ func _mats() -> void:
 	ol.cull_mode = BaseMaterial3D.CULL_FRONT
 	ol.grow = true
 	ol.grow_amount = 0.028
-	for k in ["roccia", "lastra", "crollo", "legno", "guantone"]:
+	for k in ["roccia", "lastra", "crollo", "legno", "guantone", "ghiaia"]:
 		(mats[k] as StandardMaterial3D).next_pass = ol
 	mats["contorno"] = ol
 
@@ -318,6 +336,7 @@ func _build_level() -> void:
 	pl.safe_margin = 0.02
 	add_child(pl)
 	pl.global_position = start_pos
+	last_free = start_pos
 	yaw = start_yaw
 	cam = make_camera(74.0, 600.0)
 	cam.near = 0.04
@@ -426,33 +445,48 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 
 
 func _slab(t0: float, t1: float, ytop: float, thick: float, wid: float, mat: Material, crumble: bool = false) -> StaticBody3D:
-	# lastra di roccia piantata nel fianco della montagna (non galleggia: entra nella roccia per un metro)
+	# sporgenza di roccia che esce dal fianco della montagna (entra nella roccia per un metro: non galleggia).
+	# Sopra: lastricato di pietra con il bordo nero (si vede dove mettere i piedi). Sotto: roccia viva che si
+	# stringe verso la parete, come un vero sperone.
 	var tm := (t0 + t1) * 0.5
 	var L := (t1 - t0) * _rc(ytop) + 0.05
 	var r_in := _rm(ytop) - 1.1
 	var r_out := _rm(ytop) + wid
+	var D := r_out - r_in
 	var b := StaticBody3D.new()
 	add_child(b)
 	b.global_transform = Transform3D(_basis(tm), _pt(tm, (r_in + r_out) * 0.5, ytop - thick * 0.5))
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(r_out - r_in, thick, L)
+	bs.size = Vector3(D, thick, L)
 	cs.shape = bs
 	b.add_child(cs)
-	var m := MeshInstance3D.new()
-	m.mesh = Forme.rbox(r_out - r_in, thick, L, minf(0.12, thick * 0.2), 3)
-	m.material_override = mat
-	b.add_child(m)
-	# sotto: lo sperone di roccia che la regge, attaccato alla montagna
-	if thick < 2.0 and not crumble:
-		var lump := Forme.mi(b, _rock_mesh(int(absf(tm * 100.0)) % 6), mats["masso"], Vector3(-(r_out - r_in) * 0.18, -thick * 0.5 - 0.45, 0), Vector3(0, 0, 18), Vector3((r_out - r_in) * 0.42, 1.0, L * 0.45))
-		lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var pave := 0.16
+	# corpo di roccia (sotto il lastricato)
+	var body := MeshInstance3D.new()
+	body.mesh = Forme.rbox(D - 0.04, thick - pave + 0.02, L - 0.04, minf(0.1, thick * 0.2), 3)
+	body.material_override = mats["roccia_viva"] if not crumble else mats["crollo_corpo"]
+	body.position = Vector3(-0.02, -pave * 0.5, 0)
+	b.add_child(body)
+	# lastricato
+	var top := MeshInstance3D.new()
+	top.mesh = Forme.rbox(D, pave, L, 0.05, 2)
+	top.material_override = mat
+	top.position = Vector3(0, thick * 0.5 - pave * 0.5, 0)
+	b.add_child(top)
+	# sperone sotto: roccia che si stringe verso la montagna (si vede che regge la lastra)
+	if not crumble:
+		var v := int(absf(tm * 100.0)) % 6
+		var lump := Forme.mi(b, _rock_mesh(v), mats["masso"], Vector3(-D * 0.2, -thick * 0.5 - 0.35, 0), Vector3(0, 0, 14), Vector3(D * 0.46, 0.55 + thick * 0.25, L * 0.48))
+		_far(lump, 45.0, false)
+		var lump2 := Forme.mi(b, _rock_mesh((v + 3) % 6), mats["masso"], Vector3(-D * 0.34, -thick * 0.5 - 0.9, L * 0.12), Vector3(0, 40, 20), Vector3(D * 0.3, 0.7, L * 0.3))
+		_far(lump2, 45.0, false)
 	if crumble:
 		b.set_meta("crollo", true)
-		# crepe chiare sopra (si capisce che e' fragile)
-		var cr := Forme.mat("crepe_lastra", "", {"albedo_color": Color(0.25, 0.2, 0.17), "roughness": 1.0})
-		for j in 3:
-			Forme.mi(b, Forme.box(0.04, 0.02, L * 0.7), cr, Vector3(-0.6 + float(j) * 0.6, thick * 0.5 + 0.005, 0.1 * float(j)), Vector3(0, 15.0 * float(j - 1), 0), Vector3.ONE, false)
+		# crepe scure sul lastricato (si capisce che e' fragile)
+		var cr := Forme.mat("crepe_lastra", "", {"albedo_color": Color(0.12, 0.08, 0.06), "roughness": 1.0})
+		for j in 4:
+			Forme.mi(b, Forme.box(0.035, 0.02, L * (0.45 + 0.1 * float(j % 2))), cr, Vector3(-D * 0.35 + float(j) * D * 0.23, thick * 0.5 + 0.004, 0.12 * float(j - 1)), Vector3(0, 18.0 * float(j - 1), 0), Vector3.ONE, false)
 	return b
 
 
@@ -465,20 +499,28 @@ func _ramp(t0: float, t1: float, ya: float, yb: float) -> void:
 	var thick := 1.4
 	var r_in := _rm(ym) - 1.1
 	var r_out := _rm(ym) + W
+	var D := r_out - r_in
 	var bas := _basis(tm, tilt)
 	var b := StaticBody3D.new()
 	add_child(b)
 	b.global_transform = Transform3D(bas, _pt(tm, (r_in + r_out) * 0.5, ym) - bas.y * thick * 0.5)
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(r_out - r_in, thick, Ls)
+	bs.size = Vector3(D, thick, Ls)
 	cs.shape = bs
 	b.add_child(cs)
-	var m := MeshInstance3D.new()
-	m.mesh = Forme.rbox(r_out - r_in, thick, Ls, 0.12, 3)
-	m.material_override = mats["lastra"]
-	b.add_child(m)
-	Forme.mi(b, _rock_mesh(3), mats["masso"], Vector3(-(r_out - r_in) * 0.18, -thick * 0.5 - 0.5, 0), Vector3(0, 0, 18), Vector3((r_out - r_in) * 0.42, 1.1, Ls * 0.42))
+	var pave := 0.16
+	var body := MeshInstance3D.new()
+	body.mesh = Forme.rbox(D - 0.04, thick - pave + 0.02, Ls - 0.04, 0.12, 3)
+	body.material_override = mats["roccia_viva"]
+	body.position = Vector3(-0.02, -pave * 0.5, 0)
+	b.add_child(body)
+	var top := MeshInstance3D.new()
+	top.mesh = Forme.rbox(D, pave, Ls, 0.05, 2)
+	top.material_override = mats["ghiaia"]
+	top.position = Vector3(0, thick * 0.5 - pave * 0.5, 0)
+	b.add_child(top)
+	_far(Forme.mi(b, _rock_mesh(3), mats["masso"], Vector3(-D * 0.2, -thick * 0.5 - 0.4, 0), Vector3(0, 0, 14), Vector3(D * 0.46, 1.0, Ls * 0.45)), 45.0, false)
 
 
 func _pugno(th: float, y: float, per: float, ph: float) -> void:
@@ -523,20 +565,17 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	up.set_meta("bivio", k)
 	var r_in := _rm(y + h)
 	var lane_w := wid / 3.0
-	# costole di roccia tra le sporgenze (si vede che sono tre strade diverse)
-	var face_th := t1 + 0.003
-	for j in 2:
-		var rr := r_in + lane_w * float(j + 1)
-		var rib := Forme.mi(self, Forme.rbox(0.3, h + 0.9, 0.5, 0.08), mats["masso"], _pt(face_th - 0.006, rr, y + (h + 0.9) * 0.5), Vector3.ZERO, Vector3.ONE)
-		rib.global_transform.basis = _basis(face_th)
 	var labels := []
 	var font := load("res://assets/font/Poppins-Bold.ttf")
-	var sign_th := t1 + 0.55 / _rc(y + h)
+	# i cartelli stanno 1.6 m dentro il ripiano: appeso li vedi sopra il bordo e salendo non ci sbatti contro
+	var sign_th := t1 + 1.6 / _rc(y + h)
 	var bas := _basis(sign_th)
 	for j in 3:
 		var base := _pt(sign_th, r_in + lane_w * (float(j) + 0.5), y + h)
-		# palo + targa di legno (la targa guarda chi arriva dal basso)
-		Forme.mi(self, Forme.cyl(0.06, 0.07, 1.5, 8), mats["legno"], base + Vector3(0, 0.75, 0) + bas.z * 0.05)
+		# due pali ai lati + targa di legno (la targa guarda chi arriva dal basso)
+		for e in [-1.0, 1.0]:
+			var pp := _pt(sign_th, r_in + lane_w * (float(j) + 0.5) + e * (lane_w * 0.5 - 0.2), y + h)
+			Forme.mi(self, Forme.cyl(0.05, 0.06, 1.5, 8), mats["legno"], pp + Vector3(0, 0.75, 0) + bas.z * 0.05)
 		var plank := Forme.mi(self, Forme.rbox(lane_w - 0.16, 0.85, 0.07, 0.025, 2), mats["legno"], base + Vector3(0, 1.45, 0))
 		plank.global_transform.basis = bas
 		var l := Label3D.new()
@@ -571,73 +610,102 @@ func _new_question(bv: Dictionary) -> void:
 
 
 func _anima(th: float, y: float, k: int) -> void:
-	# anima penitente seduta contro la roccia (non intralcia: sta nel metro vicino alla parete)
-	var soul := Forme.mat("anima_purgatorio", "lino", {"albedo_color": Color(0.85, 0.82, 0.78), "roughness": 0.9})
+	# anima penitente in piedi contro la roccia, guarda il mare e prega (non intralcia: sta nel metro vicino alla parete).
+	# Prima cornice (superbi): curva sotto un masso portato sulle spalle, come in Dante
+	var tunica := Forme.mat("tunica_anima_purg", "lino", {"albedo_color": Color(0.86, 0.83, 0.76), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4), "roughness": 0.95})
+	var skin := Forme.mat("pelle_anima_purg", "pelle_umana", {"albedo_color": Color(0.95, 0.88, 0.82)})
+	var hair := Forme.mat("capelli_anima_purg", "", {"albedo_color": Color(0.55, 0.52, 0.5), "roughness": 0.85})
+	var feet := Forme.mat("piedi_anima_purg", "lino", {"albedo_color": Color(0.6, 0.55, 0.48)})
 	var s := Node3D.new()
 	add_child(s)
-	s.global_transform = Transform3D(_basis(th), _pt(th, _rm(y) + 0.35, y))
+	s.global_transform = Transform3D(_basis(th), _pt(th, _rm(y) + 0.45, y))
 	s.rotate_object_local(Vector3.UP, -PI * 0.5)
-	Forme.mi(s, Forme.capsule(0.22, 0.9), soul, Vector3(0, 0.42, 0), Vector3(-8, 0, 0))
-	Forme.mi(s, Forme.sphere(0.15, 12), soul, Vector3(0, 0.98, 0.05))
-	Forme.mi(s, Forme.capsule(0.09, 0.55), soul, Vector3(0.12, 0.12, 0.3), Vector3(90, 0, 0))
-	Forme.mi(s, Forme.capsule(0.09, 0.55), soul, Vector3(-0.12, 0.12, 0.3), Vector3(90, 0, 0))
+	var mani := [Vector3(0.035, 1.22, 0.24), Vector3(-0.035, 1.22, 0.24)]
 	if k == 0:
-		Forme.mi(s, _rock_mesh(2), mats["masso"], Vector3(0.45, 0.3, 0.1), Vector3.ZERO, Vector3.ONE * 0.35)
+		mani = [Vector3(0.22, 1.5, -0.05), Vector3(-0.22, 1.5, -0.05)]
+	var body := A.passante(s, {"felpa": tunica, "pelle": skin, "pantaloni": tunica, "capelli": hair, "scarpe": feet}, 0.0, mani)
+	body.rotation.y = randf_range(-0.25, 0.25)
+	if k == 0:
+		body.rotation.x = 0.18
+		Forme.mi(body, _rock_mesh(2), mats["masso"], Vector3(0, 1.72, -0.12), Vector3.ZERO, Vector3(0.55, 0.42, 0.45))
+	_far(s, 26.0, true)
 
 
 func _build_mountain() -> void:
-	# la montagna: un cono di roccia ruvida (fianchi quasi verticali), con collisione vera: se cadi ci scivoli contro
+	# la montagna: roccia vera (strati orizzontali, canaloni verticali, sporgenze), colori che cambiano con la
+	# profondita' delle conche. Le facce guardano FUORI (prima si vedeva l'interno).
+	# Collisione SOLIDA (pila di cilindri): non si puo' mai finire dentro la montagna.
 	var nz := FastNoiseLite.new()
 	nz.seed = 77
-	nz.frequency = 0.08
-	nz.fractal_octaves = 4
-	var NA := 120
+	nz.frequency = 0.07
+	nz.fractal_octaves = 5
+	var nz2 := FastNoiseLite.new()
+	nz2.seed = 13
+	nz2.frequency = 0.5
+	var NA := 180
 	var rows: Array = []
-	var yy := -2.0
+	var cols: Array = []
 	var ys := []
+	var yy := -2.0
 	while yy < top_y - 0.2:
 		ys.append(yy)
-		yy += 1.6
+		yy += 0.8
 	ys.append(top_y - 0.15)
 	for y in ys:
 		var row := []
+		var crow := []
 		for j in NA:
 			var a := TAU * float(j) / float(NA)
 			var d := Vector3(cos(a), 0, sin(a))
-			var n := nz.get_noise_3d(d.x * 30.0, float(y) * 0.6, d.z * 30.0)
-			var r := _rm(float(y)) - 0.15 - 0.55 * (0.5 + 0.5 * n)
+			var n := nz.get_noise_3d(d.x * 34.0, float(y) * 0.55, d.z * 34.0)
+			var strata := 0.5 + 0.5 * sin(float(y) * 2.1 + n * 3.0)
+			var gully := pow(absf(nz2.get_noise_2d(a * 9.0, float(y) * 0.08)), 0.6)
+			var dent := 0.25 + 0.75 * (0.5 + 0.5 * n)
+			var r := _rm(float(y)) - 0.12 - 0.9 * dent - 0.18 * strata - 0.35 * gully
 			row.append(Vector3(d.x * r, float(y), d.z * r))
+			var k := clampf(0.55 + 0.5 * (1.0 - dent) - 0.25 * gully + 0.08 * strata, 0.35, 1.0)
+			crow.append(Color(k, k * 0.96, k * 0.92))
 		rows.append(row)
+		cols.append(crow)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:
 		for j in NA:
-			var a: Vector3 = rows[i][j]
-			var b: Vector3 = rows[i][(j + 1) % NA]
-			var c: Vector3 = rows[i + 1][j]
-			var d: Vector3 = rows[i + 1][(j + 1) % NA]
-			for v in [a, c, b, b, c, d]:
-				st.add_vertex(v)
+			var j2 := (j + 1) % NA
+			var q := [[i, j], [i, j2], [i + 1, j], [i, j2], [i + 1, j2], [i + 1, j]]
+			for e in q:
+				st.set_color(cols[e[0]][e[1]])
+				st.add_vertex(rows[e[0]][e[1]])
+	st.index()
 	st.generate_normals()
 	var mesh := st.commit()
 	var body := StaticBody3D.new()
 	add_child(body)
-	var cs := CollisionShape3D.new()
-	cs.shape = mesh.create_trimesh_shape()
-	body.add_child(cs)
+	var y0 := -2.0
+	while y0 < top_y:
+		var cs := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		# la roccia vista non sporge mai oltre questo cilindro: niente telecamera dentro la montagna
+		cy.height = 0.5
+		cy.radius = _rm(y0) - 0.08
+		cs.shape = cy
+		cs.position = Vector3(0, y0 + 0.25, 0)
+		body.add_child(cs)
+		y0 += 0.5
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mats["monte"]
 	body.add_child(mi)
-	# speroni e massi sparsi sul fianco (solo da vedere)
+	# sporgenze di roccia sul fianco, mezze dentro la parete (mai sospese)
 	var r := RandomNumberGenerator.new()
 	r.seed = 4
-	for i in 70:
-		var y := r.randf_range(2.0, top_y - 4.0)
+	for i in 110:
+		var y := r.randf_range(1.0, top_y - 3.0)
 		var a := r.randf() * TAU
-		var p := _pt(a, _rm(y) - 0.3, y)
-		var s := Forme.mi(self, _rock_mesh(i % 6), mats["masso"], p, Vector3(r.randf() * 360, r.randf() * 360, 0), Vector3(r.randf_range(0.6, 1.5), r.randf_range(0.5, 1.2), r.randf_range(0.6, 1.5)))
-		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sc := r.randf_range(0.7, 1.6)
+		var p := _pt(a, _rm(y) - 0.9, y)
+		var s2 := Forme.mi(self, _rock_mesh(i % 6), mats["masso"], p, Vector3(r.randf() * 360, r.randf() * 360, 0), Vector3(sc * 1.3, sc * 0.8, sc * 1.2))
+		_far(s2, 45.0, false)
 
 
 func _build_shore() -> void:
@@ -663,6 +731,58 @@ func _build_shore() -> void:
 	var wood: Material = mats["legno"]
 	var prof := Forme.pts([[0.0, 0.0], [0.5, 0.05], [0.75, 0.3], [0.8, 0.55], [0.0, 0.55]])
 	Forme.mi(boat, Forme.lathe("barca_purg", prof, 20), wood, Vector3(0, 0.0, 0), Vector3(90, 0, 0), Vector3(1.0, 3.2, 0.9))
+	_build_vegetation()
+
+
+func _build_vegetation() -> void:
+	# giunchi sulla riva (Dante si cinge con un giunco) e cipressi sulla spiaggia: la spiaggia non e' un piatto vuoto
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 1314
+	var reed_mat := Forme.mat("giunco_purg", "", {"albedo_color": Color(0.46, 0.55, 0.26), "roughness": 0.8})
+	var reed := Forme.cyl(0.008, 0.018, 1.0, 5)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = reed
+	var n := 2600
+	mm.instance_count = n
+	for i in n:
+		var cl := float(i / 26)
+		var a0 := cl * 0.0628 + rr.randf_range(-0.01, 0.01)
+		var r0 := rr.randf_range(44.5, 47.8)
+		var p := Vector3(cos(a0) * r0 + rr.randf_range(-0.4, 0.4), 0.0, sin(a0) * r0 + rr.randf_range(-0.4, 0.4))
+		var h := rr.randf_range(0.6, 1.4)
+		var ang := rr.randf() * TAU
+		var bs := Basis(Vector3(cos(ang), 0, sin(ang)), rr.randf_range(0.0, 0.22)) * Basis().scaled(Vector3(1, h, 1))
+		mm.set_instance_transform(i, Transform3D(bs, p + bs * Vector3(0, 0.5, 0)))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = reed_mat
+	add_child(mmi)
+	_far(mmi, 60.0, false)
+	# cipressi
+	var leaf := Forme.mat("cipresso_purg", "", {"albedo_color": Color(0.12, 0.26, 0.14), "roughness": 0.9})
+	var bark := Forme.mat("corteccia_cipresso_purg", "", {"albedo_color": Color(0.3, 0.22, 0.16)})
+	var placed := 0
+	var tries := 0
+	while placed < 26 and tries < 400:
+		tries += 1
+		var a1 := rr.randf() * TAU
+		var r1 := rr.randf_range(31.0, 42.0)
+		var p := Vector3(cos(a1) * r1, 0.0, sin(a1) * r1)
+		if p.distance_to(Vector3(start_pos.x, 0, start_pos.z)) < 9.0:
+			continue
+		var h := rr.randf_range(5.0, 8.5)
+		var t := Node3D.new()
+		add_child(t)
+		t.position = p
+		Forme.mi(t, Forme.cyl(0.12, 0.18, 1.2, 8), bark, Vector3(0, 0.6, 0))
+		# chioma a fuso: tre ellissoidi sovrapposti, un filo storti
+		for j in 3:
+			var f := float(j) / 2.0
+			var w := lerpf(0.95, 0.45, f) * h / 7.0
+			Forme.mi(t, Forme.sphere(1.0, 14), leaf, Vector3(rr.randf_range(-0.08, 0.08), 0.9 + h * (0.28 + 0.25 * f), rr.randf_range(-0.08, 0.08)), Vector3.ZERO, Vector3(w, h * 0.36, w))
+		_far(t, 110.0, true)
+		placed += 1
 
 
 func _build_top() -> void:
@@ -700,6 +820,20 @@ func _build_top() -> void:
 	Forme.put(l, {"light_color": Color(1.0, 0.95, 0.8), "light_energy": 1.2, "omni_range": 14.0, "shadow_enabled": false})
 	l.position = Vector3(0, top_y + 4.0, 0)
 	add_child(l)
+
+
+func _far(n: Node, dist: float, shadow: bool) -> void:
+	# dettagli piccoli: spariscono da lontano (non si notano) e, se serve, senza ombra. Il gioco resta fluido
+	var all: Array = n.find_children("*", "GeometryInstance3D", true, false)
+	if n is GeometryInstance3D:
+		all.append(n)
+	for g in all:
+		var gi := g as GeometryInstance3D
+		gi.visibility_range_end = dist
+		gi.visibility_range_end_margin = 4.0
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if not shadow:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _rock_mesh(variant: int) -> ArrayMesh:
@@ -750,25 +884,34 @@ func _rock_mesh(variant: int) -> ArrayMesh:
 
 
 func _build_hands() -> void:
-	# le tue mani: compaiono quando sei appeso a un bordo (pugni chiusi sulla roccia) e mentre sali
-	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
+	# le tue mani: compaiono quando sei appeso a un bordo (pugni chiusi sulla roccia) e mentre sali.
+	# braccio vero: polso e avambraccio di pelle, manica della felpa tirata su con il polsino a coste
+	var skin := Forme.mat("pelle_umana", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.15, "rim_tint": 0.6, "normal_scale": 0.6})
 	var hoodie := Forme.mat("felpa", "velluto", {"albedo_color": Color(0.42, 0.43, 0.46), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "normal_scale": 0.5})
+	var rib := TorusMesh.new()
+	rib.inner_radius = 0.045
+	rib.outer_radius = 0.058
+	rib.rings = 24
+	rib.ring_segments = 10
 	for i in 2:
 		var h := Node3D.new()
 		add_child(h)
 		var mi := MeshInstance3D.new()
-		mi.mesh = Ragazza._mesh(GD.MANO_PRESA, i == 1)
+		# i == 0 e' la mano sinistra (a sinistra dello schermo): mesh specchiata, come in Ragazza
+		mi.mesh = Ragazza._mesh(GD.MANO_PIATTA, i == 0)
 		mi.material_override = skin
-		mi.position = -Ragazza.GRIP * Vector3(-1.0 if i == 1 else 1.0, 1, 1)
 		h.add_child(mi)
-		var fore := Forme.mi(self, A.avambraccio(0.3, 0.049, 0.041, 0.9, 0.8), hoodie)
-		h.visible = false
-		fore.visible = false
-		for n in [h, fore]:
+		var arm := Forme.mi(self, A.avambraccio(0.3, 0.041, 0.027, 0.76), skin)
+		var sleeve := Forme.mi(self, A.avambraccio(0.3, 0.06, 0.05, 0.92, 0.8), hoodie)
+		var cuff := Forme.mi(self, A.avambraccio(0.05, 0.063, 0.062, 0.92), hoodie)
+		var parts := [h, arm, sleeve, cuff]
+		for n in parts:
+			(n as Node3D).visible = false
 			for g in (n as Node).find_children("*", "GeometryInstance3D", true, false):
 				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fore.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		hands.append([h, fore])
+			if n is GeometryInstance3D:
+				(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hands.append(parts)
 
 
 func _place_between(n: MeshInstance3D, a: Vector3, b: Vector3, base_len: float) -> void:
@@ -930,6 +1073,26 @@ func _physics_process(delta: float) -> void:
 	push = Vector3.ZERO
 	pl.velocity = v
 	pl.move_and_slide()
+	# anti-incastro: se il corpo e' dentro qualcosa per piu' di un attimo, lo tiro fuori (su o all'ultimo punto libero)
+	if _free_at(pl.global_position):
+		stuck_t = 0.0
+		if pl.is_on_floor():
+			last_free = pl.global_position
+	else:
+		stuck_t += delta
+		if stuck_t > 0.25:
+			var out := pl.global_position
+			var ok := false
+			for k in 12:
+				var c := out + Vector3(0, 0.25 * float(k + 1), 0)
+				if _free_at(c):
+					pl.global_position = c
+					ok = true
+					break
+			if not ok and last_free != Vector3.ZERO:
+				pl.global_position = last_free
+			pl.velocity = Vector3.ZERO
+			stuck_t = 0.0
 	var now_floor := pl.is_on_floor()
 	if not now_floor:
 		if pstate != "aria":
@@ -1043,24 +1206,24 @@ func _try_grab(on_floor: bool) -> bool:
 	pstate = "appeso"
 	hang_t = 0.0
 	hang_bad = false
-	pitch = -0.12
+	pitch = -0.32
 	pl.velocity = Vector3.ZERO
 	pl.global_position = Vector3(hang_edge.x, hang_top - HANG_DROP, hang_edge.z) + hang_n * 0.5
 	yaw = atan2(hang_n.x, hang_n.z)
 	land_dip = 0.12
 	Forme.sfx(self, "fruscio.wav", -6.0, 0.8)
 	Forme.sfx(self, "passo_bagnato.wav", -14.0, 0.7)
-	# al bivio: la sporgenza giusta?
-	var bk := _bivio_of(hang_body)
-	if bk >= 0:
-		var bv: Dictionary = bivi[bk]
-		if not bool(bv["solved"]):
-			var r := Vector2(hang_edge.x, hang_edge.z).length()
-			var lane := clampi(int((r - float(bv["r_in"])) / float(bv["lane_w"])), 0, 2)
-			if lane != int(bv["good"]):
-				hang_bad = true
-				_wrong_ledge(bv, lane)
 	return true
+
+
+func _hang_lane() -> int:
+	# a quale delle tre sporgenze del bivio sei appeso (-1 se non e' un bivio)
+	var bk := _bivio_of(hang_body)
+	if bk < 0:
+		return -1
+	var bv: Dictionary = bivi[bk]
+	var r := Vector2(hang_edge.x, hang_edge.z).length()
+	return clampi(int((r - float(bv["r_in"])) / float(bv["lane_w"])), 0, 2)
 
 
 func _bivio_of(body: Object) -> int:
@@ -1073,12 +1236,53 @@ func _update_hang(delta: float) -> void:
 	hang_t += delta
 	pl.velocity = Vector3.ZERO
 	hint = tr("SPAZIO  sali      S  ti lasci")
-	if hang_body == null:
+	var bk := _bivio_of(hang_body)
+	if bk >= 0 and not bool(bivi[bk]["solved"]) and not hang_bad:
+		var l: Label3D = bivi[bk]["labels"][_hang_lane()]
+		hint = tr("Hai scelto: %s") % l.text + "\n" + tr("SPAZIO  confermi e sali      S  ti lasci e cambi")
+	if hang_body == null or not is_instance_valid(hang_body):
 		_let_go()
+		return
+	var hb := hang_body as Node
+	if hb != null and hb.get_child_count() > 0 and hb.get_child(0) is CollisionShape3D and (hb.get_child(0) as CollisionShape3D).disabled:
+		_let_go()
+
+
+func _free_at(pos: Vector3) -> bool:
+	# il corpo ci sta in quel punto senza entrare nella roccia?
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = pl_shape.shape
+	q.transform = Transform3D(Basis.IDENTITY, pos + Vector3(0, 0.895, 0))
+	q.exclude = [pl.get_rid()]
+	q.margin = 0.0
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 func _start_climb() -> void:
 	if hang_bad:
+		return
+	# al bivio la risposta conta quando sali (prima puoi cambiare sporgenza)
+	var bk := _bivio_of(hang_body)
+	if bk >= 0 and not bool(bivi[bk]["solved"]):
+		var lane := _hang_lane()
+		if lane != int(bivi[bk]["good"]):
+			hang_bad = true
+			_wrong_ledge(bivi[bk], lane)
+			return
+	# dove arrivi: sopra il bordo, un po' dentro. Se li' non c'e' posto (roccia, palo, muro) provo piu' in la' o piu' in qua
+	var base := Vector3(hang_edge.x, hang_top + 0.04, hang_edge.z)
+	var found := false
+	for d in [0.55, 0.8, 1.1, 0.4, 1.5]:
+		for side in [0.0, 0.35, -0.35]:
+			var c: Vector3 = base - hang_n * float(d) + Vector3.UP.cross(hang_n).normalized() * float(side)
+			if _free_at(c):
+				climb_end = c
+				found = true
+				break
+		if found:
+			break
+	if not found:
+		hud.notice(tr("Qui sopra non c'e' posto: spostati"))
 		return
 	pstate = "sale"
 	climb_t = 0.0
@@ -1095,7 +1299,7 @@ func _update_climb(delta: float) -> void:
 	var up := smoothstep(0.0, 0.62, f)
 	var over := smoothstep(0.5, 1.0, f)
 	var target_hi := Vector3(climb_from.x, hang_top + 0.06, climb_from.z) + hang_n * 0.2
-	var target_end := Vector3(hang_edge.x, hang_top + 0.06, hang_edge.z) - hang_n * 0.55
+	var target_end := climb_end
 	var p := climb_from.lerp(target_hi, up)
 	p = p.lerp(target_end, over)
 	pl.global_position = p
@@ -1275,7 +1479,7 @@ func _near_bivio() -> Dictionary:
 	var p := pl.global_position
 	for bv in bivi:
 		var c := _pt((float(bv["th"]) + float(bv["t1"])) * 0.5, _rc(float(bv["y"])), float(bv["y"]))
-		if p.distance_to(c) < 7.5 and absf(p.y - float(bv["y"])) < 3.4:
+		if p.distance_to(c) < 11.0 and p.y - float(bv["y"]) > -3.0 and p.y - float(bv["y"]) < 3.6:
 			return bv
 	return {}
 
@@ -1323,12 +1527,23 @@ func _update_level(delta: float, _diff: float) -> void:
 	var bv := _near_bivio()
 	bivio_ui = {}
 	if not bv.is_empty() and not bool(bv["solved"]):
-		bivio_ui = {"k": bv["k"], "q": bv["q"]}
+		# al bivio la mamma non chiama: una domanda alla volta
+		if not waiting:
+			gap_timer = maxf(gap_timer, 2.5)
+		# risposte ordinate come appaiono sullo schermo (sinistra -> destra)
+		var ls: Array = []
+		for l in bv["labels"]:
+			var lp: Vector3 = (l as Label3D).global_position
+			var sx := cam.unproject_position(lp).x if not cam.is_position_behind(lp) else 0.0
+			ls.append([sx, (l as Label3D).text])
+		ls.sort_custom(func(a, b): return a[0] < b[0])
+		bivio_ui = {"k": bv["k"], "q": bv["q"], "ans": ls.map(func(e): return e[1])}
 	if sea_t >= 0.0:
 		sea_t += delta
 		fade = clampf(sea_t * 2.0, 0.0, 1.0) if sea_t < 0.8 else clampf(1.0 - (sea_t - 1.2) * 2.0, 0.0, 1.0)
 		if sea_t >= 0.8 and sea_t - delta < 0.8:
 			pl.global_position = start_pos
+			last_free = start_pos
 			pl.velocity = Vector3.ZERO
 			yaw = start_yaw
 			pstate = "terra"
@@ -1410,31 +1625,43 @@ func _place_hands() -> void:
 	# appeso: i due pugni stretti sul bordo; mentre sali le mani spingono sul piano e scendono sotto la visuale
 	var show := pstate == "appeso" or (pstate == "sale" and climb_t < 0.85)
 	for i in 2:
-		var h: Node3D = hands[i][0]
-		var fore: MeshInstance3D = hands[i][1]
-		h.visible = show
-		fore.visible = show
+		var parts: Array = hands[i]
+		for n in parts:
+			(n as Node3D).visible = show
 		if not show:
 			continue
+		var h: Node3D = parts[0]
 		var sx := -1.0 if i == 0 else 1.0
 		var along := Vector3.UP.cross(hang_n).normalized()
 		# il bordo fa da "sbarra": il pugno lo stringe con il palmo verso la roccia, le dita passano sopra.
-		# polso dritto: dita e avambraccio nella stessa direzione (su, un po' verso la parete)
-		var corner := hang_edge + along * sx * 0.2 + hang_n * 0.01
-		var ya := (Vector3.UP * 0.92 - hang_n * 0.38).normalized()
+		# polso dritto: dita e avambraccio nella stessa direzione (su, un po' verso la parete).
+		# le due mani non sono identiche: la destra un filo piu' in basso e piu' larga (sembra una persona, non un pupazzo)
+		# presa vera da appeso: palmo appoggiato SOPRA il bordo, dita in avanti sulla pietra,
+		# il polso sta sullo spigolo e l'avambraccio scende lungo la parete
+		# lo spigolo della lastra e' arrotondato (raggio 12 cm): il polso sta sulla curva, il palmo la segue e le dita
+		# finiscono appoggiate sul piano. Avambraccio inclinato (non verticale): il polso si piega poco
+		# palmo appoggiato SOPRA la pietra, dita in avanti (un po' aperte verso l'esterno), polso sullo spigolo.
+		# le due mani non sono identiche (sembra una persona, non un pupazzo)
+		var wrist := hang_edge + along * sx * (0.21 if i == 0 else 0.24) - hang_n * 0.09 + Vector3(0, 0.012 + 0.003 * float(i), 0)
+		var fwd := (-hang_n + along * sx * (0.16 if i == 0 else 0.2)).normalized()
+		var arm_up := 0.0
 		if pstate == "sale":
-			# mentre sali le braccia spingono: l'avambraccio si inclina verso la parete e scende sotto la visuale
-			var f := clampf(climb_t, 0.0, 1.0)
-			ya = (Vector3.UP * lerpf(0.92, 0.5, smoothstep(0.2, 0.7, f)) - hang_n * lerpf(0.38, 0.86, smoothstep(0.2, 0.7, f))).normalized()
-		var za := -hang_n
-		za = (za - ya * za.dot(ya)).normalized()
-		var xa := ya.cross(za).normalized()
-		var hb := Basis(xa, ya, za)
-		var mi: MeshInstance3D = h.get_child(0)
-		h.global_transform = Transform3D(hb, corner)
-		var wrist := h.to_global(mi.position)
-		var elbow := wrist - ya * 0.27 + along * sx * 0.03
-		_place_between(fore, elbow, wrist + ya * 0.015, 0.3)
+			# mentre sali spingi sui palmi: il gomito sale e l'avambraccio si piega sopra il bordo
+			arm_up = smoothstep(0.15, 0.75, clampf(climb_t, 0.0, 1.0))
+		var palm := Vector3.DOWN
+		palm = (palm - fwd * palm.dot(fwd)).normalized()
+		var xa := fwd.cross(palm).normalized()
+		var hb := Basis(xa, fwd, palm).scaled(Vector3.ONE * 1.15)
+		h.global_transform = Transform3D(hb, wrist)
+		var elbow := wrist + Vector3(0, lerpf(-0.21, -0.06, arm_up), 0) + hang_n * lerpf(0.3, 0.36, arm_up) + along * sx * 0.04
+		var adir := (wrist - elbow).normalized()
+		# avambraccio di pelle fin sotto il palmo (niente fessura al polso)
+		_place_between(parts[1], elbow, wrist + adir * 0.015, 0.3)
+		# manica tirata su: finisce 9 cm prima del polso, con il polsino a coste
+		var s_end := wrist - adir * 0.09
+		_place_between(parts[2], elbow - adir * 0.06, s_end, 0.3)
+		var cuff: MeshInstance3D = parts[3]
+		_place_between(cuff, s_end - adir * 0.035, s_end + adir * 0.012, 0.05)
 
 
 func _time_up() -> void:
