@@ -20,6 +20,9 @@ const A := preload("res://anatomia.gd")
 const Angelo := preload("res://angelo.gd")
 
 const CORNICI := 7
+const INCASSO := 2.7      # le lastre entrano nella roccia fino in fondo alle conche della parete (niente buchi dietro)
+const PRATO_R := 62.0     # fin dove si puo' camminare sul prato (oltre c'e' solo nebbia)
+const NEBBIA := Color(0.6, 0.62, 0.64)   # grigio della nebbia che chiude l'orizzonte
 const W := 3.8                 # larghezza della cornice (dal fianco della montagna verso il vuoto)
 const EYE := 1.62
 const WALK := 4.3
@@ -275,49 +278,117 @@ func _basis(th: float, tilt: float = 0.0) -> Basis:
 
 
 func _mats() -> void:
-	# montagna scura e calda, percorso chiaro con contorno nero: si capisce subito dove si mette il piede
-	mats["monte"] = Forme.mat("roccia_monte_purg3", "roccia", {"albedo_color": Color(0.95, 0.84, 0.7), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "normal_scale": 1.6, "vertex_color_use_as_albedo": true})
-	mats["roccia"] = Forme.mat("muro_lastricato_purg2", "lastre", {"albedo_color": Color(1.0, 0.9, 0.74), "uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55), "normal_scale": 1.3, "roughness": 0.85})
-	mats["lastra"] = Forme.mat("lastricato_purg", "lastre", {"albedo_color": Color(1.0, 0.95, 0.86), "uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55), "normal_scale": 1.3, "roughness": 0.85})
-	mats["crollo"] = Forme.mat("lastra_crepata", "lastre", {"albedo_color": Color(0.9, 0.7, 0.55), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "normal_scale": 1.8})
-	mats["roccia_viva"] = Forme.mat("roccia_viva_purg2", "roccia", {"albedo_color": Color(1.0, 0.88, 0.72), "uv1_triplanar": true, "uv1_scale": Vector3(0.35, 0.35, 0.35), "normal_scale": 1.1})
-	mats["crollo_corpo"] = Forme.mat("crollo_corpo_purg", "roccia", {"albedo_color": Color(0.62, 0.45, 0.34), "uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "normal_scale": 1.8})
+	# REALISMO: parete di roccia vera (shader triplanare a due scale + cavita'), lastre di cemento, prato
+	mats["monte"] = _roccia_mat()
+	var cem := {"uv1_triplanar": true, "uv1_scale": Vector3(0.42, 0.42, 0.42), "normal_scale": 1.4, "roughness": 1.0}
+	mats["lastra"] = Forme.mat("cemento_lastra_purg", "cemento", cem.merged({"albedo_color": Color(1.0, 0.98, 0.95)}))
+	mats["roccia"] = Forme.mat("cemento_muro_purg", "cemento", cem.merged({"albedo_color": Color(0.9, 0.88, 0.84)}))
+	mats["corpo"] = Forme.mat("cemento_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.78, 0.76, 0.72), "uv1_scale": Vector3(0.33, 0.33, 0.33)}))
+	mats["crollo"] = Forme.mat("cemento_crepato_purg", "cemento", cem.merged({"albedo_color": Color(0.74, 0.66, 0.58), "normal_scale": 2.0}))
+	mats["roccia_viva"] = mats["corpo"]
+	mats["crollo_corpo"] = Forme.mat("cemento_crollo_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.6, 0.52, 0.45)}))
 	mats["ghiaia"] = Forme.mat("ghiaia_frana_purg", "lastre", {"albedo_color": Color(0.8, 0.72, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "normal_scale": 1.4})
-	mats["masso"] = Forme.mat("masso_purgatorio", "roccia", {"albedo_color": Color(0.6, 0.55, 0.5), "uv1_triplanar": true, "uv1_scale": Vector3(0.9, 0.9, 0.9), "normal_scale": 2.0, "vertex_color_use_as_albedo": true})
-	mats["sabbia"] = Forme.mat("sabbia_purgatorio", "lastre", {"albedo_color": Color(0.92, 0.82, 0.64), "uv1_triplanar": true, "uv1_scale": Vector3(0.12, 0.12, 0.12), "normal_scale": 0.6})
-	mats["prato"] = Forme.mat("prato_eden", "fogliame", {"albedo_color": Color(0.4, 0.75, 0.3), "uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4)})
+	mats["masso"] = Forme.mat("masso_purg2", "rupe", {"albedo_color": Color(0.95, 0.92, 0.88), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "normal_scale": 1.6, "vertex_color_use_as_albedo": true})
+	mats["prato"] = Forme.mat("erba_purg", "erba", {"albedo_color": Color(0.92, 0.95, 0.85), "uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "normal_scale": 0.8})
 	mats["legno"] = Forme.mat("legno_pugno", "legno", {"albedo_color": Color(0.6, 0.42, 0.28), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
 	mats["ferro"] = Forme.mat("molla_ferro", "", {"albedo_color": Color(0.55, 0.56, 0.58), "metallic": 1.0, "roughness": 0.35})
 	mats["guantone"] = Forme.mat("guantone_rosso2", "", {"albedo_color": Color(0.8, 0.06, 0.05), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.6})
 	mats["bianco"] = Forme.mat("guantone_bianco", "pelle", {"albedo_color": Color(0.95, 0.93, 0.88), "roughness": 0.5})
-	# contorno nero (guscio rovesciato) su tutto quello che si tocca
-	var ol := StandardMaterial3D.new()
-	ol.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ol.albedo_color = Color(0.03, 0.02, 0.02)
-	ol.cull_mode = BaseMaterial3D.CULL_FRONT
-	ol.grow = true
-	ol.grow_amount = 0.028
-	for k in ["roccia", "lastra", "crollo", "legno", "guantone", "ghiaia"]:
-		(mats[k] as StandardMaterial3D).next_pass = ol
-	mats["contorno"] = ol
+	# righe dipinte sulla parete dei bivi (dividono le tre risposte)
+	mats["riga"] = Forme.mat("riga_bivio_purg", "", {"albedo_color": Color(0.95, 0.92, 0.84), "roughness": 0.9, "emission_enabled": true,
+		"emission": Color(1.0, 0.95, 0.85), "emission_energy_multiplier": 0.25})
+
+
+func _roccia_mat() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D ta : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tn : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D to : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float sc1 = 0.21;
+uniform float sc2 = 0.055;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+vec3 pesi(vec3 n) {
+	vec3 w = pow(abs(n), vec3(5.0));
+	return w / (w.x + w.y + w.z);
+}
+vec4 tri(sampler2D t, vec3 p, vec3 w) {
+	return texture(t, p.zy) * w.x + texture(t, p.xz) * w.y + texture(t, p.xy) * w.z;
+}
+vec3 trin(sampler2D t, vec3 p, vec3 n, vec3 w) {
+	vec3 tx = texture(t, p.zy).xyz * 2.0 - 1.0;
+	vec3 ty = texture(t, p.xz).xyz * 2.0 - 1.0;
+	vec3 tz = texture(t, p.xy).xyz * 2.0 - 1.0;
+	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
+	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
+	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
+	return normalize(tx.zyx * w.x + ty.xzy * w.y + tz.xyz * w.z);
+}
+void fragment() {
+	vec3 n = normalize(wn);
+	vec3 w = pesi(n);
+	vec3 p1 = wp * sc1;
+	vec3 p2 = wp * sc2 + vec3(0.37, 0.11, 0.73);
+	vec3 a1 = tri(ta, p1, w).rgb;
+	vec3 a2 = tri(ta, p2, w).rgb;
+	vec3 alb = a1 * mix(vec3(1.0), a2 * 1.65, 0.55);
+	vec3 n1 = trin(tn, p1, n, w);
+	vec3 n2 = trin(tn, p2, n, w);
+	vec3 nf = normalize(n1 + n2 - n);
+	vec4 o = tri(to, p1, w);
+	// cavita' della geometria (colore dei vertici): ombra nelle fessure e nei canaloni
+	float cav = COLOR.r;
+	alb *= mix(0.45, 1.0, cav);
+	// sui ripiani naturali (facce rivolte in su) cresce un po' d'erba e si posa la terra
+	float su = smoothstep(0.55, 0.85, nf.y) * smoothstep(0.35, 0.6, tri(ta, wp * 0.09, w).r);
+	vec3 erba = tri(tg, wp * 0.35, w).rgb * 0.8;
+	alb = mix(alb, erba, su * 0.85);
+	ALBEDO = alb;
+	ROUGHNESS = mix(o.g, 0.95, su);
+	AO = o.r * mix(0.55, 1.0, cav);
+	AO_LIGHT_AFFECT = 0.6;
+	NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("ta", Forme.tex("rupe_a.jpg"))
+	m.set_shader_parameter("tn", Forme.tex("rupe_n.png"))
+	m.set_shader_parameter("to", Forme.tex("rupe_o.png"))
+	m.set_shader_parameter("tg", Forme.tex("erba_a.jpg"))
+	return m
 
 
 func _build_level() -> void:
 	var c := Commedia.carica()
 	lumini = int(c.get("lumini", 2))
 	_mats()
-	env = make_env({"ambient_light_energy": 1.0, "tonemap_exposure": 1.0, "adjustment_contrast": 1.1, "glow_intensity": 0.7, "glow_bloom": 0.06,
-		"fog_enabled": true, "fog_light_color": Color(0.85, 0.78, 0.72), "fog_density": 0.0035, "fog_sky_affect": 0.15}, {
-		"sky_top_color": Color(0.35, 0.55, 0.85), "sky_horizon_color": Color(1.0, 0.82, 0.62),
-		"ground_bottom_color": Color(0.2, 0.3, 0.45), "ground_horizon_color": Color(0.9, 0.8, 0.7), "sun_angle_max": 30.0, "sun_curve": 0.1})
+	# nebbia grigia fitta: oltre qualche decina di metri non si vede niente (solo la montagna che sale nel grigio)
+	env = make_env({"ambient_light_energy": 0.75, "tonemap_exposure": 1.0, "adjustment_contrast": 1.12, "glow_intensity": 0.4, "glow_bloom": 0.02,
+		"fog_enabled": true, "fog_light_color": NEBBIA, "fog_density": 0.03, "fog_sky_affect": 1.0, "fog_sun_scatter": 0.08,
+		"fog_height": 95.0, "fog_height_density": 0.0}, {
+		"sky_top_color": NEBBIA * 0.92, "sky_horizon_color": NEBBIA,
+		"ground_bottom_color": NEBBIA * 0.8, "ground_horizon_color": NEBBIA, "sun_angle_max": 30.0, "sun_curve": 0.1})
+	if QUALITY >= 2:
+		Forme.put(env, {"volumetric_fog_enabled": true, "volumetric_fog_density": 0.012, "volumetric_fog_albedo": Color(0.85, 0.86, 0.88),
+			"volumetric_fog_anisotropy": 0.4, "volumetric_fog_length": 40.0, "volumetric_fog_sky_affect": 0.0})
 	sky_mat = env.sky.sky_material
 	sun = DirectionalLight3D.new()
-	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.76), "light_energy": 1.6, "shadow_enabled": true, "light_angular_distance": 0.6, "shadow_blur": 1.0,
-		"directional_shadow_max_distance": 90.0})
+	Forme.put(sun, {"light_color": Color(1.0, 0.94, 0.84), "light_energy": 1.7, "shadow_enabled": true, "light_angular_distance": 0.5, "shadow_blur": 1.0,
+		"directional_shadow_max_distance": 60.0, "directional_shadow_mode": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "shadow_normal_bias": 1.2,
+		"light_volumetric_fog_energy": 0.6})
 	add_child(sun)
 	# riempimento dal lato opposto: le pareti in ombra restano leggibili (niente muri neri)
 	var fill := DirectionalLight3D.new()
-	Forme.put(fill, {"light_color": Color(0.75, 0.82, 1.0), "light_energy": 0.55, "shadow_enabled": false})
+	Forme.put(fill, {"light_color": Color(0.8, 0.84, 0.92), "light_energy": 0.35, "shadow_enabled": false})
 	fill.rotation_degrees = Vector3(-30, 20, 0)
 	add_child(fill)
 	_build_path()
@@ -471,7 +542,7 @@ func _slab(t0: float, t1: float, ytop: float, thick: float, wid: float, mat: Mat
 	# stringe verso la parete, come un vero sperone.
 	var tm := (t0 + t1) * 0.5
 	var L := (t1 - t0) * _rc(ytop) + 0.05
-	var r_in := _rm(ytop) - 1.1
+	var r_in := _rm(ytop) - INCASSO
 	var r_out := _rm(ytop) + wid
 	var D := r_out - r_in
 	var b := StaticBody3D.new()
@@ -495,13 +566,9 @@ func _slab(t0: float, t1: float, ytop: float, thick: float, wid: float, mat: Mat
 	top.material_override = mat
 	top.position = Vector3(0, thick * 0.5 - pave * 0.5, 0)
 	b.add_child(top)
-	# sperone sotto: roccia che si stringe verso la montagna (si vede che regge la lastra)
+	# mensola di roccia sotto: esce dalla parete e regge la lastra (stessa roccia della montagna)
 	if not crumble:
-		var v := int(absf(tm * 100.0)) % 6
-		var lump := Forme.mi(b, _rock_mesh(v), mats["masso"], Vector3(-D * 0.2, -thick * 0.5 - 0.35, 0), Vector3(0, 0, 14), Vector3(D * 0.46, 0.55 + thick * 0.25, L * 0.48))
-		_far(lump, 45.0, false)
-		var lump2 := Forme.mi(b, _rock_mesh((v + 3) % 6), mats["masso"], Vector3(-D * 0.34, -thick * 0.5 - 0.9, L * 0.12), Vector3(0, 40, 20), Vector3(D * 0.3, 0.7, L * 0.3))
-		_far(lump2, 45.0, false)
+		_mensola(b, D, thick, L)
 	if crumble:
 		b.set_meta("crollo", true)
 		# crepe scure sul lastricato (si capisce che e' fragile)
@@ -511,6 +578,17 @@ func _slab(t0: float, t1: float, ytop: float, thick: float, wid: float, mat: Mat
 	return b
 
 
+func _mensola(b: Node3D, D: float, thick: float, L: float) -> void:
+	# cuneo di roccia: un blocco inclinato che parte dalla parete e finisce sotto la lastra
+	var h := 1.6 + thick * 0.3
+	var m := MeshInstance3D.new()
+	m.mesh = Forme.rbox(D * 0.62, h, L * 0.92, 0.12, 2)
+	m.material_override = mats["monte"]
+	m.position = Vector3(-D * 0.15, -thick * 0.5 - h * 0.6, 0)
+	m.rotation = Vector3(0, 0, deg_to_rad(38.0))
+	b.add_child(m)
+
+
 func _ramp(t0: float, t1: float, ya: float, yb: float) -> void:
 	var tm := (t0 + t1) * 0.5
 	var ym := (ya + yb) * 0.5
@@ -518,7 +596,7 @@ func _ramp(t0: float, t1: float, ya: float, yb: float) -> void:
 	var tilt := atan2(yb - ya, L)
 	var Ls := sqrt(L * L + (yb - ya) * (yb - ya)) + 0.6
 	var thick := 1.4
-	var r_in := _rm(ym) - 1.1
+	var r_in := _rm(ym) - INCASSO
 	var r_out := _rm(ym) + W
 	var D := r_out - r_in
 	var bas := _basis(tm, tilt)
@@ -541,7 +619,7 @@ func _ramp(t0: float, t1: float, ya: float, yb: float) -> void:
 	top.material_override = mats["ghiaia"]
 	top.position = Vector3(0, thick * 0.5 - pave * 0.5, 0)
 	b.add_child(top)
-	_far(Forme.mi(b, _rock_mesh(3), mats["masso"], Vector3(-D * 0.2, -thick * 0.5 - 0.4, 0), Vector3(0, 0, 14), Vector3(D * 0.46, 1.0, Ls * 0.45)), 45.0, false)
+	_mensola(b, D, thick, Ls)
 
 
 func _pugno(th: float, y: float, per: float, ph: float) -> void:
@@ -588,23 +666,32 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	var lane_w := wid / 3.0
 	var labels := []
 	var font := load("res://assets/font/Poppins-Bold.ttf")
-	# i cartelli stanno 1.6 m dentro il ripiano: appeso li vedi sopra il bordo e salendo non ci sbatti contro
-	var sign_th := t1 + 1.6 / _rc(y + h)
-	var bas := _basis(sign_th)
+	# la parete del bivio e' divisa in tre corsie da righe dipinte (sinistra, centro, destra): le righe
+	# scendono lungo la parete, continuano sul bordo dove ti aggrappi e sul pavimento dove prendi la rincorsa.
+	# Le risposte sono scritte direttamente sulla parete, una per corsia (niente cartelli).
+	var thick_up := h + 1.0
+	var L_up := (t2 - t1) * _rc(y + h) + 0.05
+	var rc_up := (_rm(y + h) - INCASSO + _rm(y + h) + wid) * 0.5
+	var L_fl := (t1 - th) * _rc(y) + 0.05
+	var rc_fl := (_rm(y) - INCASSO + _rm(y) + wid) * 0.5
+	for e in 4:
+		var rx := r_in + lane_w * float(e)
+		var wl := 0.1 if e in [1, 2] else 0.05
+		# sulla faccia della parete (alta h) ...
+		Forme.mi(up, Forme.box(wl, h + 0.02, 0.025), mats["riga"], Vector3(rx - rc_up, thick_up * 0.5 - h * 0.5, -L_up * 0.5 - 0.004), Vector3.ZERO, Vector3.ONE, false)
+		# ... sul bordo in cima (dove si aggrappano le mani) ...
+		Forme.mi(up, Forme.box(wl, 0.02, 1.4), mats["riga"], Vector3(rx - rc_up, thick_up * 0.5 + 0.003, -L_up * 0.5 + 0.7), Vector3.ZERO, Vector3.ONE, false)
+		# ... e sul pavimento davanti (si capisce da che corsia saltare)
+		Forme.mi(fl, Forme.box(wl, 0.02, L_fl - 0.3), mats["riga"], Vector3(rx - rc_fl, 0.4 + 0.003, 0), Vector3.ZERO, Vector3.ONE, false)
+	var face_bas := Basis(Vector3.UP, PI)
 	for j in 3:
-		var base := _pt(sign_th, r_in + lane_w * (float(j) + 0.5), y + h)
-		# due pali ai lati + targa di legno (la targa guarda chi arriva dal basso)
-		for e in [-1.0, 1.0]:
-			var pp := _pt(sign_th, r_in + lane_w * (float(j) + 0.5) + e * (lane_w * 0.5 - 0.2), y + h)
-			Forme.mi(self, Forme.cyl(0.05, 0.06, 1.5, 8), mats["legno"], pp + Vector3(0, 0.75, 0) + bas.z * 0.05)
-		var plank := Forme.mi(self, Forme.rbox(lane_w - 0.16, 0.85, 0.07, 0.025, 2), mats["legno"], base + Vector3(0, 1.45, 0))
-		plank.global_transform.basis = bas
 		var l := Label3D.new()
-		Forme.put(l, {"text": "", "font_size": 64, "pixel_size": 0.0036, "modulate": Color(1, 0.97, 0.88), "outline_size": 16, "outline_modulate": Color(0.12, 0.07, 0.03),
-			"width": (lane_w - 0.3) / 0.0036, "autowrap_mode": TextServer.AUTOWRAP_WORD_SMART, "double_sided": false})
+		Forme.put(l, {"text": "", "font_size": 72, "pixel_size": 0.0034, "modulate": Color(1, 0.97, 0.88), "outline_size": 18, "outline_modulate": Color(0.08, 0.05, 0.03),
+			"width": (lane_w - 0.3) / 0.0034, "autowrap_mode": TextServer.AUTOWRAP_WORD_SMART, "double_sided": false, "shaded": false})
 		l.font = font
-		add_child(l)
-		l.global_transform = Transform3D(Basis(-bas.x, bas.y, -bas.z), base + Vector3(0, 1.45, 0) - bas.z * 0.05)
+		up.add_child(l)
+		var rx := r_in + lane_w * (float(j) + 0.5)
+		l.transform = Transform3D(face_bas, Vector3(rx - rc_up, thick_up * 0.5 - h * 0.42, -L_up * 0.5 - 0.03))
 		labels.append(l)
 	var bv := {"k": k, "floor": fl, "th": th, "t1": t1, "y": y, "h": h, "r_in": r_in, "lane_w": lane_w, "labels": labels, "solved": false, "down_t": -1.0, "lit": false,
 		"home": fl.global_transform}
@@ -653,53 +740,93 @@ func _anima(th: float, y: float, k: int) -> void:
 
 
 func _build_mountain() -> void:
-	# la montagna: roccia vera (strati orizzontali, canaloni verticali, sporgenze), colori che cambiano con la
-	# profondita' delle conche. Le facce guardano FUORI (prima si vedeva l'interno).
-	# Collisione SOLIDA (pila di cilindri): non si puo' mai finire dentro la montagna.
-	var nz := FastNoiseLite.new()
+	# la montagna: parete di roccia VERA in 3D. Contrafforti e canaloni, strati che sporgono a gradoni,
+	# blocchi spaccati con fratture, grana fine. La roccia rientra fino a 2.4 m (profondita', ombre vere) ma non
+	# sporge mai oltre il cilindro di collisione: niente telecamera dentro la montagna.
+	var nz := FastNoiseLite.new()        # contrafforti e canaloni (grandi)
 	nz.seed = 77
-	nz.frequency = 0.07
-	nz.fractal_octaves = 5
-	var nz2 := FastNoiseLite.new()
-	nz2.seed = 13
-	nz2.frequency = 0.5
-	var NA := 180
-	var rows: Array = []
-	var cols: Array = []
+	nz.frequency = 0.045
+	nz.fractal_octaves = 3
+	var nb := FastNoiseLite.new()        # blocchi spaccati (cellulare: facce piane e spigoli)
+	nb.seed = 21
+	nb.noise_type = FastNoiseLite.TYPE_CELLULAR
+	nb.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	nb.frequency = 0.32
+	nb.fractal_type = FastNoiseLite.FRACTAL_NONE
+	var nr := FastNoiseLite.new()        # fratture (ridged)
+	nr.seed = 5
+	nr.frequency = 0.12
+	nr.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	nr.fractal_octaves = 3
+	var nf := FastNoiseLite.new()        # grana
+	nf.seed = 9
+	nf.frequency = 1.1
+	nf.fractal_octaves = 2
+	var NA := 340
 	var ys := []
 	var yy := -2.0
 	while yy < top_y - 0.2:
 		ys.append(yy)
-		yy += 0.8
+		yy += 0.34
 	ys.append(top_y - 0.15)
-	for y in ys:
-		var row := []
-		var crow := []
+	var NR := ys.size()
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	verts.resize(NR * NA)
+	cols.resize(NR * NA)
+	var deps := PackedFloat32Array()
+	deps.resize(NR * NA)
+	for i in NR:
+		var y: float = ys[i]
+		var rm := _rm(y)
 		for j in NA:
 			var a := TAU * float(j) / float(NA)
 			var d := Vector3(cos(a), 0, sin(a))
-			var n := nz.get_noise_3d(d.x * 34.0, float(y) * 0.55, d.z * 34.0)
-			var strata := 0.5 + 0.5 * sin(float(y) * 2.1 + n * 3.0)
-			var gully := pow(absf(nz2.get_noise_2d(a * 9.0, float(y) * 0.08)), 0.6)
-			var dent := 0.25 + 0.75 * (0.5 + 0.5 * n)
-			var r := _rm(float(y)) - 0.12 - 0.9 * dent - 0.18 * strata - 0.35 * gully
-			row.append(Vector3(d.x * r, float(y), d.z * r))
-			var k := clampf(0.55 + 0.5 * (1.0 - dent) - 0.25 * gully + 0.08 * strata, 0.35, 1.0)
-			crow.append(Color(k, k * 0.96, k * 0.92))
-		rows.append(row)
-		cols.append(crow)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in rows.size() - 1:
+			var q := d * rm
+			var big := 0.5 + 0.5 * nz.get_noise_3d(q.x, y * 0.6, q.z)
+			# strati: gradoni orizzontali che sporgono (spigolo netto sopra, rientro sotto)
+			var sw: float = y / 1.9 + nz.get_noise_2d(a * 40.0, 3.0) * 0.6
+			var fr: float = sw - floorf(sw)
+			var strato: float = smoothstep(0.0, 0.18, fr) * 0.45 + fr * 0.25
+			var blk := clampf(nb.get_noise_3d(q.x, y * 1.3, q.z) + 0.5, 0.0, 1.0)
+			var frat := pow(clampf(nr.get_noise_3d(q.x, y, q.z) * 0.5 + 0.5, 0.0, 1.0), 6.0)
+			var gr := nf.get_noise_3d(q.x, y, q.z)
+			var dep: float = 0.1 + big * 1.15 + strato * 0.55 + (1.0 - blk) * 0.35 + frat * 0.45 + gr * 0.06
+			dep = maxf(dep, 0.09)
+			deps[i * NA + j] = dep
+			verts[i * NA + j] = d * (rm - dep) + Vector3(0, y, 0)
+	# cavita' (ombra nelle conche): quanto il punto e' piu' dentro dei vicini
+	for i in NR:
+		for j in NA:
+			var c := deps[i * NA + j]
+			var s0 := 0.0
+			for o in [[-2, 0], [2, 0], [0, -3], [0, 3], [-1, -1], [1, 1]]:
+				var ii := clampi(i + int(o[0]), 0, NR - 1)
+				var jj := (j + int(o[1]) + NA) % NA
+				s0 += deps[ii * NA + jj]
+			var cav := clampf(1.0 - (c - s0 / 6.0) * 2.2, 0.0, 1.0)
+			cav *= clampf(1.25 - c * 0.22, 0.55, 1.0)
+			cols[i * NA + j] = Color(cav, cav, cav)
+	var norms := PackedVector3Array()
+	norms.resize(NR * NA)
+	for i in NR:
+		for j in NA:
+			var up := verts[mini(i + 1, NR - 1) * NA + j] - verts[maxi(i - 1, 0) * NA + j]
+			var side := verts[i * NA + (j + 1) % NA] - verts[i * NA + (j - 1 + NA) % NA]
+			norms[i * NA + j] = up.cross(side).normalized()
+	var idx := PackedInt32Array()
+	for i in NR - 1:
 		for j in NA:
 			var j2 := (j + 1) % NA
-			var q := [[i, j], [i, j2], [i + 1, j], [i, j2], [i + 1, j2], [i + 1, j]]
-			for e in q:
-				st.set_color(cols[e[0]][e[1]])
-				st.add_vertex(rows[e[0]][e[1]])
-	st.index()
-	st.generate_normals()
-	var mesh := st.commit()
+			idx.append_array([i * NA + j, i * NA + j2, (i + 1) * NA + j, i * NA + j2, (i + 1) * NA + j2, (i + 1) * NA + j])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_COLOR] = cols
+	arr[Mesh.ARRAY_INDEX] = idx
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var body := StaticBody3D.new()
 	add_child(body)
 	var y0 := -2.0
@@ -717,69 +844,70 @@ func _build_mountain() -> void:
 	mi.mesh = mesh
 	mi.material_override = mats["monte"]
 	body.add_child(mi)
-	# sporgenze di roccia sul fianco, mezze dentro la parete (mai sospese)
-	var r := RandomNumberGenerator.new()
-	r.seed = 4
-	for i in 110:
-		var y := r.randf_range(1.0, top_y - 3.0)
-		var a := r.randf() * TAU
-		var sc := r.randf_range(0.7, 1.6)
-		var p := _pt(a, _rm(y) - 0.9, y)
-		var s2 := Forme.mi(self, _rock_mesh(i % 6), mats["masso"], p, Vector3(r.randf() * 360, r.randf() * 360, 0), Vector3(sc * 1.3, sc * 0.8, sc * 1.2))
-		_far(s2, 45.0, false)
 
 
 func _build_shore() -> void:
-	# la spiaggia attorno alla montagna e il mare
+	# ai piedi della montagna: un prato che sparisce nella nebbia (niente mare, niente orizzonte)
 	var b := StaticBody3D.new()
 	add_child(b)
 	var cs := CollisionShape3D.new()
 	var cy := CylinderShape3D.new()
-	cy.radius = 48.0
+	cy.radius = PRATO_R + 20.0
 	cy.height = 2.0
 	cs.shape = cy
 	cs.position = Vector3(0, -1.0, 0)
 	b.add_child(cs)
-	Forme.mi(b, Forme.cyl(48.0, 52.0, 2.0, 64), mats["sabbia"], Vector3(0, -1.0, 0))
-	var sea := Forme.mat("mare_purgatorio", "", {"albedo_color": Color(0.1, 0.28, 0.42), "roughness": 0.06, "metallic": 0.3})
-	Forme.mi(self, Forme.plane(900, 900), sea, Vector3(0, -1.6, 0), Vector3.ZERO, Vector3.ONE, false)
-	# la barca dell'angelo nocchiero, tirata in secca (sei arrivato con quella)
-	var boat := Node3D.new()
-	add_child(boat)
-	boat.global_position = start_pos + Vector3(0, 0, 0) + (start_pos.normalized() * 7.0)
-	boat.global_position.y = 0.0
-	boat.rotation.y = atan2(start_pos.x, start_pos.z) + 0.6
-	var wood: Material = mats["legno"]
-	var prof := Forme.pts([[0.0, 0.0], [0.5, 0.05], [0.75, 0.3], [0.8, 0.55], [0.0, 0.55]])
-	Forme.mi(boat, Forme.lathe("barca_purg", prof, 20), wood, Vector3(0, 0.0, 0), Vector3(90, 0, 0), Vector3(1.0, 3.2, 0.9))
+	var g := MeshInstance3D.new()
+	g.mesh = Forme.plane(700, 700)
+	g.material_override = mats["prato"]
+	b.add_child(g)
 	_build_vegetation()
 
 
 func _build_vegetation() -> void:
-	# giunchi sulla riva (Dante si cinge con un giunco) e cipressi sulla spiaggia: la spiaggia non e' un piatto vuoto
+	# erba alta: ciuffi veri (fili con trasparenza), fitti vicino alla montagna e lungo il sentiero di partenza
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 1314
-	var reed_mat := Forme.mat("giunco_purg", "", {"albedo_color": Color(0.46, 0.55, 0.26), "roughness": 0.8})
-	var reed := Forme.cyl(0.008, 0.018, 1.0, 5)
+	var gm := StandardMaterial3D.new()
+	Forme.put(gm, {"albedo_texture": Forme.tex("ciuffo_erba.png"), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, "alpha_scissor_threshold": 0.45,
+		"cull_mode": BaseMaterial3D.CULL_DISABLED, "roughness": 0.85, "backlight_enabled": true, "backlight": Color(0.35, 0.45, 0.15),
+		"vertex_color_use_as_albedo": true, "texture_filter": BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC})
+	# ciuffo = tre quadrati incrociati, con la normale verso l'alto (luce come il prato, niente facce nere)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 3:
+		var ang := float(k) * PI / 3.0
+		var dx := Vector3(cos(ang), 0, sin(ang)) * 0.5
+		var c := [-dx, dx, dx + Vector3(0, 1, 0), -dx + Vector3(0, 1, 0)]
+		var uv := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for t in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(Vector3(0, 1, 0))
+			st.set_uv(uv[t])
+			st.add_vertex(c[t])
+	var ciuffo := st.commit()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = reed
-	var n := 2600
+	mm.use_colors = true
+	mm.mesh = ciuffo
+	var n := 9000
 	mm.instance_count = n
+	var r0m := _rm(0.0)
 	for i in n:
-		var cl := float(i / 26)
-		var a0 := cl * 0.0628 + rr.randf_range(-0.01, 0.01)
-		var r0 := rr.randf_range(44.5, 47.8)
-		var p := Vector3(cos(a0) * r0 + rr.randf_range(-0.4, 0.4), 0.0, sin(a0) * r0 + rr.randf_range(-0.4, 0.4))
-		var h := rr.randf_range(0.6, 1.4)
-		var ang := rr.randf() * TAU
-		var bs := Basis(Vector3(cos(ang), 0, sin(ang)), rr.randf_range(0.0, 0.22)) * Basis().scaled(Vector3(1, h, 1))
-		mm.set_instance_transform(i, Transform3D(bs, p + bs * Vector3(0, 0.5, 0)))
+		var a0 := rr.randf() * TAU
+		# piu' fitti vicino alla parete, poi si diradano
+		var r0 := r0m + 0.2 + pow(rr.randf(), 1.6) * (PRATO_R - r0m)
+		var p := Vector3(cos(a0) * r0, 0.0, sin(a0) * r0)
+		var h := rr.randf_range(0.35, 0.85) * (1.2 if r0 < r0m + 2.0 else 1.0)
+		var w := rr.randf_range(0.6, 1.1)
+		var bs := Basis(Vector3.UP, rr.randf() * TAU) * Basis().scaled(Vector3(w, h, w))
+		mm.set_instance_transform(i, Transform3D(bs, p))
+		var tcol := rr.randf_range(0.75, 1.1)
+		mm.set_instance_color(i, Color(tcol, tcol * rr.randf_range(0.95, 1.05), tcol * 0.9))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
-	mmi.material_override = reed_mat
+	mmi.material_override = gm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mmi)
-	_far(mmi, 60.0, false)
 	# cipressi
 	var leaf := Forme.mat("cipresso_purg", "", {"albedo_color": Color(0.12, 0.26, 0.14), "roughness": 0.9})
 	var bark := Forme.mat("corteccia_cipresso_purg", "", {"albedo_color": Color(0.3, 0.22, 0.16)})
@@ -892,7 +1020,8 @@ func _rock_mesh(variant: int) -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in RN:
 		for j in SG:
-			for q in [grid[i][j], grid[i][j + 1], grid[i + 1][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]]:
+			# ordine dei vertici: facce verso FUORI (prima erano girate e si vedeva l'interno del masso)
+			for q in [grid[i][j], grid[i + 1][j], grid[i][j + 1], grid[i][j + 1], grid[i + 1][j], grid[i + 1][j + 1]]:
 				var cav := clampf(((q as Vector3).length() - 0.62) / 0.35, 0.0, 1.0)
 				var kk := lerpf(0.55, 1.0, cav)
 				st.set_color(Color(kk, kk * 0.97, kk * 0.95))
@@ -1147,7 +1276,12 @@ func _physics_process(delta: float) -> void:
 		hint = tr("E  aggrappati")
 	elif now_floor and _can_grab(true):
 		hint = tr("SALTA + E  per aggrapparti")
-	# in mare: Caronte... no, l'angelo nocchiero ti riporta sulla spiaggia
+	# confine invisibile nel prato: oltre c'e' solo nebbia
+	var hp := Vector2(pl.global_position.x, pl.global_position.z)
+	if hp.length() > PRATO_R:
+		hp = hp.normalized() * PRATO_R
+		pl.global_position.x = hp.x
+		pl.global_position.z = hp.y
 	if pl.global_position.y < -1.2 and sea_t < 0.0:
 		sea_t = 0.0
 	quota = maxf(0.0, pl.global_position.y)
@@ -1589,10 +1723,14 @@ func _update_sun() -> void:
 	var k := clampf(t_play / level_time, 0.0, 1.0)
 	sun.rotation_degrees = Vector3(lerpf(-55.0, -4.0, k), 200.0, 0)
 	sun.light_energy = lerpf(1.6, 0.45, k * k)
-	sun.light_color = Color(1.0, 0.95, 0.85).lerp(Color(1.0, 0.45, 0.2), k)
+	sun.light_color = Color(1.0, 0.94, 0.84).lerp(Color(1.0, 0.6, 0.4), k)
 	if sky_mat != null:
-		sky_mat.sky_top_color = Color(0.35, 0.55, 0.85).lerp(Color(0.14, 0.12, 0.32), k)
-		sky_mat.sky_horizon_color = Color(1.0, 0.85, 0.65).lerp(Color(1.0, 0.42, 0.2), k)
+		# il grigio della nebbia si scurisce verso sera (resta grigio: oltre non si vede niente)
+		var g := NEBBIA.lerp(Color(0.33, 0.32, 0.36), k)
+		sky_mat.sky_top_color = g * 0.92
+		sky_mat.sky_horizon_color = g
+		sky_mat.ground_horizon_color = g
+		env.fog_light_color = g
 
 
 func _reach_top() -> void:
