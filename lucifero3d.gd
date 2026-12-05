@@ -1853,7 +1853,7 @@ void fragment() {
 """
 
 
-const BEAM_K := 0.55   # larghezza del raggio (1 = quello grande di prima)
+const BEAM_K := 0.85   # larghezza del raggio (1 = quello grande di prima)
 
 func _divine_beam(p: Vector3) -> Node3D:
 	# raggio del Paradiso: colonna di luce volumetrica con veli di nebbia e pulviscolo che scendono,
@@ -1889,7 +1889,7 @@ func _divine_beam(p: Vector3) -> Node3D:
 	var gsh := Shader.new()
 	gsh.code = SH_ALONE_TERRA
 	gm.shader = gsh
-	var pool := Forme.mi(beam, Forme.plane(6.0, 6.0), gm, Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
+	var pool := Forme.mi(beam, Forme.plane(3.4, 3.4), gm, Vector3(0, 0.05, 0), Vector3.ZERO, Vector3.ONE, false)
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# nebbiolina paradisiaca: sbuffi chiari e lenti che si allargano attorno alla base e salgono un poco
 	var nm := StandardMaterial3D.new()
@@ -1901,11 +1901,11 @@ func _divine_beam(p: Vector3) -> Node3D:
 	nm.albedo_texture = Forme.tex("nebbia.png")
 	nm.disable_receive_shadows = true
 	var nq := QuadMesh.new()
-	nq.size = Vector2(3.2, 3.2)
+	nq.size = Vector2(2.2, 2.2)
 	nq.material = nm
 	var neb := CPUParticles3D.new()
 	Forme.put(neb, {"amount": 18, "lifetime": 3.6, "emission_shape": CPUParticles3D.EMISSION_SHAPE_RING, "emission_ring_axis": Vector3.UP,
-		"emission_ring_radius": 1.4, "emission_ring_inner_radius": 0.3, "emission_ring_height": 0.4, "direction": Vector3(0, 1, 0), "spread": 80.0,
+		"emission_ring_radius": 0.75, "emission_ring_inner_radius": 0.15, "emission_ring_height": 0.4, "direction": Vector3(0, 1, 0), "spread": 80.0,
 		"gravity": Vector3(0, 0.12, 0), "initial_velocity_min": 0.25, "initial_velocity_max": 0.7, "damping_min": 0.1, "damping_max": 0.3,
 		"angle_min": -180.0, "angle_max": 180.0, "angular_velocity_min": -12.0, "angular_velocity_max": 12.0, "scale_amount_min": 0.7, "scale_amount_max": 1.4,
 		"local_coords": true, "preprocess": 2.0})
@@ -1945,12 +1945,12 @@ func _divine_beam(p: Vector3) -> Node3D:
 	beam.add_child(sp)
 	# luce vera: dall'alto (illumina il terreno) e vicino a terra
 	var spot := SpotLight3D.new()
-	Forme.put(spot, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 6.0, "spot_range": 16.0, "spot_angle": 12.0, "spot_attenuation": 0.5, "shadow_enabled": false})
+	Forme.put(spot, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 6.0, "spot_range": 16.0, "spot_angle": 7.0, "spot_attenuation": 0.5, "shadow_enabled": false})
 	spot.position = Vector3(0, 12.0, 0)
 	spot.rotation_degrees = Vector3(-90, 0, 0)
 	beam.add_child(spot)
 	var gl := OmniLight3D.new()
-	Forme.put(gl, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 2.5, "omni_range": 6.0, "shadow_enabled": false})
+	Forme.put(gl, {"light_color": Color(1.0, 0.95, 0.85), "light_energy": 2.5, "omni_range": 3.5, "shadow_enabled": false})
 	gl.position = Vector3(0, 1.2, 0)
 	beam.add_child(gl)
 	# compare con un lampo: si allarga in un attimo
@@ -1979,7 +1979,7 @@ func _update_slippers(delta: float) -> void:
 					var bn := o["beam"] as Node3D
 					if bn != null and is_instance_valid(bn):
 						var tw := create_tween()
-						tw.tween_property(bn, "scale", Vector3(0.0, 1.0, 0.0), 0.25).set_ease(Tween.EASE_IN)
+						tw.tween_property(bn, "scale", Vector3(0.0, 1.0, 0.0), 0.7).set_ease(Tween.EASE_IN)
 						tw.tween_callback(bn.queue_free)
 					o["beam"] = null
 					Forme.sfx(self, "splat.wav", -8.0, 1.4)

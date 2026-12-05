@@ -156,7 +156,8 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - RAGGIO DIVINO rifatto (`_divine_beam` in lucifero3d.gd): 4 strati di luce con bordi morbidi e striature, pozza di luce a terra, nebbiolina paradisiaca (`assets/tex/nebbia.png`), veli che scendono, polvere d'oro, faro + luce;
   - `tools/esporta/esporta_glb.tscn`: esporta in .glb i modelli (giulia, mamma, figlio, zia_carmela, selezionatrice, angelo, ciabatta_mamma, auto) con 4 foto ciascuno, per farli rifare all'utente con Hyper3D come Lucifero. Dentista, prete, esaminatore ecc. sono gli stessi corpi con altri colori.
   - **Zip 23**: raggio divino piu' stretto (`BEAM_K` 0.55), ciabatta che cade in ~0.4 s (da 10 m a 24 m/s), il raggio si spegne appena tocca terra (resta il bagliore piccolo), si prende anche quando e' quasi a terra.
-  - **IL PROSSIMO ZIP E' IL 24.**
+  - **Zip 24**: raggio di nuovo 'nebuloso' come piaceva all'utente (`BEAM_K` 0.85) ma impatto a terra piccolo (pozza 3.4 m, nebbiolina con anello 0.75 m), si spegne in 0.7 s dopo l'atterraggio.
+  - **IL PROSSIMO ZIP E' IL 25.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
