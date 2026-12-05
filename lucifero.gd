@@ -11,6 +11,7 @@ extends Node3D
 
 const Forme := preload("res://forme.gd")
 const A := preload("res://anatomia.gd")
+const Fuoco := preload("res://fuoco.gd")
 
 const BODY_SCALE := 3.0
 const PELVIS_Y := 0.98
@@ -696,75 +697,8 @@ static var _fuoco_sh: Shader
 
 # palla di fuoco: nucleo che ribolle (shader) + lingue di fiamma (particelle). La usa anche il livello per i lanci.
 static func palla_fuoco(r: float, con_luce: bool) -> Node3D:
-	if _fuoco_sh == null:
-		_fuoco_sh = Shader.new()
-		_fuoco_sh.code = """
-shader_type spatial;
-render_mode blend_add, unshaded, cull_back, depth_draw_never;
-uniform float forza = 1.0;
-varying vec3 lp;
-void vertex() { lp = VERTEX; }
-float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-float n3(vec3 p) {
-	vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-void fragment() {
-	float fr = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 q = normalize(lp) * 3.0 + vec3(0.0, -TIME * 2.5, 0.0);
-	float n = n3(q) * 0.6 + n3(q * 2.3 + TIME) * 0.4;
-	float core = pow(fr, 1.5);
-	vec3 c = mix(vec3(1.0, 0.16, 0.02), vec3(1.0, 0.7, 0.25), core * 0.7 + n * 0.4);
-	c = mix(c, vec3(1.0, 0.85, 0.55), smoothstep(0.85, 1.0, core) * n * 0.6);
-	float a = smoothstep(0.0, 0.6, fr) * (0.55 + 0.6 * n);
-	ALBEDO = c * 0.8 * forza;
-	ALPHA = clamp(a, 0.0, 1.0);
-}
-"""
-	var root := Node3D.new()
-	var core := MeshInstance3D.new()
-	core.mesh = Forme.sphere(r, 24)
-	var m := ShaderMaterial.new()
-	m.shader = _fuoco_sh
-	core.material_override = m
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(core)
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	fm.vertex_color_use_as_albedo = true
-	fm.albedo_texture = Forme.tex("fiamma.png")
-	var q := QuadMesh.new()
-	q.size = Vector2(r * 2.2, r * 2.9)
-	q.material = fm
-	var p := CPUParticles3D.new()
-	p.mesh = q
-	p.amount = 36
-	p.lifetime = 0.45
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = r * 0.7
-	p.direction = Vector3.UP
-	p.spread = 35.0
-	p.gravity = Vector3(0, 3.0, 0)
-	p.initial_velocity_min = 0.3
-	p.initial_velocity_max = 1.2
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var cr := Gradient.new()
-	cr.set_color(0, Color(1.0, 0.75, 0.35, 0.9))
-	cr.add_point(0.5, Color(1.0, 0.3, 0.04, 0.6))
-	cr.set_color(1, Color(0.3, 0.02, 0.0, 0.0))
-	p.color_ramp = cr
-	root.add_child(p)
-	if con_luce:
-		var lt := OmniLight3D.new()
-		Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 4.0, "omni_range": 7.0, "shadow_enabled": false})
-		root.add_child(lt)
-	return root
+	# fuoco vero (fuoco.gd): nucleo volumetrico che ribolle, lingue di fiamma, fumo e braci
+	return Fuoco.palla(r * 1.25, con_luce)
 
 
 # ------------------------------------------------------------ comandi dal livello
@@ -857,10 +791,10 @@ func _pose_for(an: String, p: float) -> void:
 			var dn := _ease(clampf((p - 0.48) / 0.12, 0.0, 1.0))
 			var back := _ease(clampf((p - 0.75) / 0.25, 0.0, 1.0))
 			var raised := Vector3(-0.1, 1.95, -0.02)
-			var struck := Vector3(-0.08, 1.05, 0.55)
+			var struck := Vector3(-0.08, 1.0, 0.78)     # braccio tutto teso in avanti: colpo lungo
 			var w := _wr.lerp(raised, up).lerp(struck, dn)
 			_wr = w.lerp(_wr, back)
-			var fd := _fork_dir.lerp(Vector3(0, 0.3, -1).normalized(), up).lerp(Vector3(0, -0.55, 1).normalized(), dn)
+			var fd := _fork_dir.lerp(Vector3(0, 0.3, -1).normalized(), up).lerp(Vector3(0, -0.4, 1).normalized(), dn)
 			_fork_dir = fd.lerp(_fork_dir, back).normalized()
 			_wl = _wl.lerp(_wr + Vector3(0.1, -0.12, -0.08), clampf(up * 1.2 - back, 0.0, 1.0))
 			_palm_l = Vector3(-1, 0, 0)
@@ -1000,7 +934,7 @@ func _update_pose(delta: float) -> void:
 	(mats["occhio"] as StandardMaterial3D).albedo_color = Color(1.0, 0.85, 0.3).lerp(Color(1.0, 0.3, 0.1), fase2)
 	led.visible = fmod(t, 1.4) < 0.12
 	fork_glow.emission_energy_multiplier = fase2 * 4.0
-	aura.emitting = fase2 > 0.3
+	aura.emitting = fase2 > 0.3 and skel == null
 	aura_light.light_energy = fase2 * (3.0 + sin(t * 13.0) * 0.8)
 	fireball_hand.visible = charge > 0.01
 	if fireball_hand.visible:
@@ -1269,6 +1203,15 @@ var _rest_g: Array[Transform3D] = []
 var _glob: Array[Transform3D] = []
 var _bn := {}
 var _fork_ax := Vector3.UP
+var _pelle_fuoco: ShaderMaterial
+var _aura_em: Array = []          # [CPUParticles3D, osso, osso figlio]
+var _aura_braci: CPUParticles3D
+var _aura_fumo: CPUParticles3D
+# dove escono le fiamme in seconda fase: [osso, osso verso cui sta il punto, grandezza]
+const AURA_OSSA := [["Hips", "Spine", 1.3], ["Spine1", "Spine2", 1.4], ["Spine2", "Neck", 1.3], ["Neck", "Head", 1.0], ["Head", "Head", 0.9],
+	["LeftArm", "LeftForeArm", 0.9], ["LeftForeArm", "LeftHand", 0.8], ["RightArm", "RightForeArm", 0.9], ["RightForeArm", "RightHand", 0.8],
+	["LeftUpLeg", "LeftLeg", 1.0], ["LeftLeg", "LeftFoot", 0.85], ["RightUpLeg", "RightLeg", 1.0], ["RightLeg", "RightFoot", 0.85],
+	["AlaSinistra", "AlaSinistra", 1.1], ["AlaDestra", "AlaDestra", 1.1], ["Coda2", "Coda3", 0.7]]
 
 
 static func _tex_mod(file: String) -> Texture2D:
@@ -1337,6 +1280,26 @@ func _build_modello() -> void:
 	skel.add_child(mod_mi)
 	mod_mi.skin = sk
 	mod_mi.skeleton = NodePath("..")
+	# seconda fase: fiamme vere che escono dal corpo (seguono le ossa) e lingue di fuoco sulla pelle
+	_pelle_fuoco = Fuoco.pelle_in_fiamme()
+	mod_mat.next_pass = _pelle_fuoco
+	for bn in AURA_OSSA:
+		var b: int = _bn.get(bn[0], -1)
+		var c: int = _bn.get(bn[1], -1)
+		if b < 0 or c < 0:
+			continue
+		var big: float = bn[2]
+		var em := Fuoco.fiamme(int(12 * big), 2.6 * big, 0.7, 0.35 * big)
+		em.emitting = false
+		add_child(em)
+		_aura_em.append([em, b, c])
+	_aura_braci = Fuoco.scintille(40, 4.0, 1.4)
+	_aura_braci.emission_sphere_radius = 1.4
+	_aura_braci.emitting = false
+	add_child(_aura_braci)
+	_aura_fumo = Fuoco.fumo(16, 3.2, 2.2)
+	_aura_fumo.emitting = false
+	add_child(_aura_fumo)
 	# il corpo fatto a mano non si vede piu'
 	_nascondi(body)
 
@@ -1440,4 +1403,17 @@ func _place_modello() -> void:
 		skel.set_bone_pose_position(i, loc.origin)
 		skel.set_bone_pose_rotation(i, loc.basis.get_rotation_quaternion())
 	_glob = g
-	mod_mat.emission_energy_multiplier = fase2 * (0.5 + 0.15 * sin(t * 6.0)) + flash_t * 1.2
+	var on := fase2 > 0.3
+	var sg := skel.global_transform
+	for e in _aura_em:
+		var em: CPUParticles3D = e[0]
+		em.emitting = on
+		if on:
+			em.global_position = sg * ((g[e[1]].origin + g[e[2]].origin) * 0.5)
+	if _aura_braci:
+		_aura_braci.emitting = on
+		_aura_fumo.emitting = on
+		_aura_braci.global_position = sg * g[2].origin
+		_aura_fumo.global_position = sg * g[4].origin + Vector3(0, 1.5, 0)
+	_pelle_fuoco.set_shader_parameter("forza", fase2 * (0.85 + 0.15 * sin(t * 9.0)))
+	mod_mat.emission_energy_multiplier = fase2 * (0.22 + 0.08 * sin(t * 6.0)) + flash_t * 1.2

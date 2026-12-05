@@ -14,6 +14,7 @@ extends "res://livello_base.gd"
 
 const Commedia := preload("res://commedia.gd")
 const Luc := preload("res://lucifero.gd")
+const Fuoco := preload("res://fuoco.gd")
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 const A := preload("res://anatomia.gd")
@@ -28,7 +29,8 @@ const BOSS_HP := 100.0
 const DMG_BODY := 7.0
 const DMG_HEAD := 12.0
 const MAX_CARRY := 5
-const SWEEP_R := 4.6             # portata della spazzata: attacco ravvicinato (ampiezza sempre 180 gradi)
+const SWEEP_R := 6.8             # portata della spazzata: via di mezzo tra 9.2 (troppo lunga) e 4.6 (troppo corta)
+const SLAM_LEN := 11.5           # fin dove arriva il colpo dritto col forcone (con la scia di fuoco a terra)
 const SPRINT_MOVE := 8.6         # SHIFT: scatto (come nel livello 5, consuma il fiato)
 const STAMINA_DRAIN := 32.0
 const STAMINA_REGEN := 18.0
@@ -160,6 +162,7 @@ var env: Environment
 var luc: Node3D
 var lava_mat: ShaderMaterial
 var fire_shader: Shader
+const WAVE_H := 2.8              # altezza del muro di fuoco delle onde d'urto
 var tele_shader: Shader
 var hand: Node3D
 var front_light: OmniLight3D
@@ -304,16 +307,32 @@ void fragment() {
 	fire_shader = Shader.new()
 	fire_shader.code = """
 shader_type spatial;
-render_mode blend_add, cull_disabled, unshaded, depth_draw_never;
+render_mode blend_add, cull_disabled, unshaded, depth_draw_never, shadows_disabled;
 uniform float forza = 1.0;
+uniform sampler2D fb : source_color, filter_linear_mipmap;
+float hs(float x) { return fract(sin(x * 91.345) * 47453.21); }
+// una lingua di fuoco del flipbook (8x8 fotogrammi), colonna u, altezza v
+vec3 lingua(float u, float v, float tiles, float off, float hsc) {
+	float x = u * tiles + off;
+	float id = floor(x);
+	float fx = fract(x);
+	float fr = mod(floor(TIME * 28.0 + hs(id + off * 7.0) * 64.0), 64.0);
+	float vv = v / (hsc * (0.8 + 0.4 * hs(id * 1.3 + off)));
+	if (vv > 1.0) { return vec3(0.0); }
+	vec2 uv = (vec2(mod(fr, 8.0), floor(fr / 8.0)) + vec2(fx, 1.0 - vv)) / 8.0;
+	vec2 g = vec2(tiles / 8.0, 1.0 / (8.0 * hsc));
+	return textureGrad(fb, uv, dFdx(vec2(u, v)) * g, dFdy(vec2(u, v)) * g).rgb;
+}
 void fragment() {
-	float u = UV.x * 60.0;
-	float lingue = 0.55 + 0.45 * sin(u + TIME * 9.0) * sin(u * 0.37 - TIME * 5.0);
-	float h = UV.y;
-	float a = smoothstep(1.0, 0.0, h / max(lingue, 0.2)) * smoothstep(0.0, 0.08, h);
-	vec3 c = mix(vec3(1.0, 0.85, 0.4), vec3(1.0, 0.25, 0.02), h);
-	ALBEDO = c * a * forza * 2.5;
-	ALPHA = a;
+	if (UV.y > 1.5) {
+		// bagliore a terra sotto l'onda: brace che sfuma verso l'interno
+		float k = UV.y - 2.0;
+		float fl = 0.75 + 0.25 * sin(UV.x * 300.0 + TIME * 11.0) * sin(UV.x * 77.0 - TIME * 6.0);
+		ALBEDO = vec3(1.0, 0.32, 0.05) * k * k * fl * forza * 1.6;
+	} else {
+		vec3 c = lingua(UV.x, UV.y, 70.0, 0.0, 1.0) + lingua(UV.x, UV.y, 70.0, 0.5, 0.8) * 0.9 + lingua(UV.x, UV.y, 46.0, 0.23, 0.6) * 0.8;
+		ALBEDO = c * forza * 1.7;
+	}
 }
 """
 	_build_marks()
@@ -956,7 +975,7 @@ func _place_between(n: MeshInstance3D, a: Vector3, b: Vector3, base_len: float) 
 
 func _build_marks() -> void:
 	# avvisi a terra degli attacchi (rossi): striscia del colpo col forcone, arco della spazzata, cerchio della picchiata
-	var strip := Forme.mi(self, Forme.plane(2.8, 7.0), _tele(0, Vector4(1.4, 3.5, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+	var strip := Forme.mi(self, Forme.plane(2.8, SLAM_LEN - 1.2), _tele(0, Vector4(1.4, (SLAM_LEN - 1.2) * 0.5, 0, 0)), Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	var arc_st := SurfaceTool.new()
 	arc_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 24:
@@ -1462,7 +1481,7 @@ func _show_strip(p: float) -> void:
 		return
 	var s: Node3D = marks["strip"]
 	s.visible = true
-	s.global_position = bpos + _fwd() * 4.8 + Vector3(0, 0.05, 0)
+	s.global_position = bpos + _fwd() * ((SLAM_LEN + 1.2) * 0.5) + Vector3(0, 0.05, 0)
 	s.rotation.y = byaw
 	_tele_fill(s, clampf(p / 0.55, 0.0, 1.0))
 
@@ -1474,8 +1493,15 @@ func _slam_impact() -> void:
 	Pad.vibra(0.8, 1.0, 0.35)
 	var imp := bpos + _fwd() * 5.5
 	_dust(imp, 3.5)
+	# il colpo spacca il terreno: una fila di fiammate corre dritta in avanti fino in fondo alla striscia
+	var k := 0
+	var dd := 2.2
+	while dd <= SLAM_LEN:
+		get_tree().create_timer(0.035 * k, false).timeout.connect(_eruzione.bind(bpos + _fwd() * dd, 1.0 - 0.3 * dd / SLAM_LEN))
+		dd += 1.3
+		k += 1
 	var l := _boss_local(ppos)
-	if l.z > 1.2 and l.z < 8.4 and absf(l.x) < 1.5:
+	if l.z > 1.2 and l.z < SLAM_LEN and absf(l.x) < 1.5:
 		_hurt(28.0 if phase == 1 else 34.0, "Infilzato dal forcone!", imp)
 	if phase == 2:
 		_wave(imp, true)
@@ -1525,31 +1551,36 @@ func _launch_fireballs() -> void:
 
 
 func _flame_particles(size: float, amount: int) -> CPUParticles3D:
-	var fm := StandardMaterial3D.new()
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	fm.vertex_color_use_as_albedo = true
-	fm.albedo_texture = Forme.tex("fiamma.png")
-	var q := QuadMesh.new()
-	q.size = Vector2(size, size * 1.3)
-	q.material = fm
-	var p := CPUParticles3D.new()
-	p.mesh = q
-	p.amount = amount
-	p.lifetime = 0.5
-	p.local_coords = false
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = size * 0.4
-	p.gravity = Vector3(0, 2.0, 0)
-	p.initial_velocity_min = 0.2
-	p.initial_velocity_max = 1.0
-	var cr := Gradient.new()
-	cr.set_color(0, Color(1.0, 0.8, 0.45, 0.8))
-	cr.set_color(1, Color(0.5, 0.05, 0.0, 0.0))
-	p.color_ramp = cr
-	return p
+	# fiamme vere (flipbook animato, vedi fuoco.gd)
+	return Fuoco.fiamme(amount, size * 1.6, 0.6, size * 0.35)
+
+
+# fiammata che esce da terra (scia del colpo dritto)
+func _eruzione(p: Vector3, f: float) -> void:
+	var n := Node3D.new()
+	add_child(n)
+	n.global_position = Vector3(p.x, 0.0, p.z)
+	var fl := Fuoco.fiamme(14, 2.6 * f, 0.55, 0.45)
+	fl.one_shot = true
+	fl.explosiveness = 0.75
+	fl.initial_velocity_min = 2.0
+	fl.initial_velocity_max = 4.5
+	n.add_child(fl)
+	var br := Fuoco.scintille(14, 5.0, 0.9)
+	br.one_shot = true
+	br.explosiveness = 0.9
+	n.add_child(br)
+	var fm := Fuoco.fumo(6, 2.2, 1.4)
+	fm.one_shot = true
+	fm.explosiveness = 0.6
+	fm.position = Vector3(0, 1.2, 0)
+	n.add_child(fm)
+	var lt := OmniLight3D.new()
+	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 3.0 * f, "omni_range": 5.0, "shadow_enabled": false})
+	lt.position = Vector3(0, 1.0, 0)
+	n.add_child(lt)
+	create_tween().tween_property(lt, "light_energy", 0.0, 0.6)
+	get_tree().create_timer(2.0, false).timeout.connect(n.queue_free)
 
 
 func _update_fireballs(delta: float) -> void:
@@ -1573,33 +1604,53 @@ func _update_fireballs(delta: float) -> void:
 
 
 func _explode(p: Vector3) -> void:
-	var e := _flame_particles(1.6, 46)
-	e.one_shot = true
-	e.explosiveness = 0.9
-	e.lifetime = 0.7
-	e.emission_sphere_radius = 0.9
-	e.initial_velocity_min = 2.0
-	e.initial_velocity_max = 5.0
-	e.spread = 180.0
-	add_child(e)
-	e.global_position = p + Vector3(0, 0.4, 0)
-	e.emitting = true
+	# scoppio vero: palla di fuoco che si gonfia e si spegne in fumo, lingue di fiamma, braci, fumo nero che sale
+	var n := Node3D.new()
+	add_child(n)
+	n.global_position = p + Vector3(0, 0.5, 0)
+	var core := Fuoco.sfera(0.6, rng.randf() * 50.0)
+	n.add_child(core)
+	var cm := core.material_override as ShaderMaterial
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(core, "scale", Vector3.ONE * 2.4, 0.55).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(core, "position", Vector3(0, 1.0, 0), 1.1)
+	tw.tween_method(func(v: float): cm.set_shader_parameter("calore", v), 1.0, 0.0, 1.0)
+	tw.tween_method(func(v: float): cm.set_shader_parameter("forza", v), 1.0, 0.0, 1.1).set_delay(0.3)
+	var fl := Fuoco.fiamme(30, 3.0, 0.7, 1.0)
+	fl.one_shot = true
+	fl.explosiveness = 0.85
+	fl.spread = 60.0
+	fl.initial_velocity_min = 2.0
+	fl.initial_velocity_max = 5.0
+	n.add_child(fl)
+	var br := Fuoco.scintille(40, 8.0, 1.3)
+	br.one_shot = true
+	br.explosiveness = 0.95
+	br.spread = 180.0
+	br.gravity = Vector3(0, -6.0, 0)
+	n.add_child(br)
+	var fm := Fuoco.fumo(14, 3.2, 2.2)
+	fm.one_shot = true
+	fm.explosiveness = 0.5
+	fm.position = Vector3(0, 1.2, 0)
+	n.add_child(fm)
+	for e in [fl, br, fm]:
+		(e as CPUParticles3D).emitting = true
 	var lt := OmniLight3D.new()
-	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 6.0, "omni_range": 8.0, "shadow_enabled": false})
-	add_child(lt)
-	lt.global_position = p + Vector3(0, 1.0, 0)
-	var tw := create_tween()
-	tw.tween_property(lt, "light_energy", 0.0, 0.5)
-	tw.tween_callback(lt.queue_free)
-	get_tree().create_timer(1.5, false).timeout.connect(e.queue_free)
+	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 7.0, "omni_range": 9.0, "shadow_enabled": false})
+	n.add_child(lt)
+	lt.position = Vector3(0, 0.6, 0)
+	create_tween().tween_property(lt, "light_energy", 0.0, 0.7)
+	get_tree().create_timer(2.6, false).timeout.connect(n.queue_free)
 	Forme.sfx(self, "bruciatura.wav", -8.0, 0.6)
 
 
 func _wave(c: Vector3, damaging: bool) -> void:
-	# anello di fuoco che si allarga a terra: si salta rotolandoci attraverso
+	# anello di fuoco che si allarga a terra: muro di lingue di fiamma (flipbook), bagliore a terra,
+	# fiamme, braci e fumo lungo il bordo. Si salta rotolandoci attraverso
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := 64
+	var n := 96
 	for i in n:
 		var a0 := TAU * float(i) / float(n)
 		var a1 := TAU * float(i + 1) / float(n)
@@ -1607,19 +1658,41 @@ func _wave(c: Vector3, damaging: bool) -> void:
 		var p1 := Vector3(cos(a1), 0, sin(a1))
 		var u0 := float(i) / float(n)
 		var u1 := float(i + 1) / float(n)
-		for v in [[p0, u0, 0.0], [p1, u1, 0.0], [p1 + Vector3(0, 1.3, 0), u1, 1.0], [p0, u0, 0.0], [p1 + Vector3(0, 1.3, 0), u1, 1.0], [p0 + Vector3(0, 1.3, 0), u0, 1.0]]:
+		for v in [[p0, u0, 0.0], [p1, u1, 0.0], [p1 + Vector3(0, WAVE_H, 0), u1, 1.0], [p0, u0, 0.0], [p1 + Vector3(0, WAVE_H, 0), u1, 1.0], [p0 + Vector3(0, WAVE_H, 0), u0, 1.0]]:
 			st.set_uv(Vector2(v[1], v[2]))
 			st.add_vertex(v[0])
+		# bagliore a terra: corona piatta dentro il muro (uv.y 2..3)
+		for v in [[p0 * 0.8, u0, 2.0], [p1 * 0.8, u1, 2.0], [p1, u1, 3.0], [p0 * 0.8, u0, 2.0], [p1, u1, 3.0], [p0, u0, 3.0]]:
+			st.set_uv(Vector2(v[1], v[2]))
+			st.add_vertex(v[0] + Vector3(0, 0.03, 0))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	var m := ShaderMaterial.new()
 	m.shader = fire_shader
+	m.set_shader_parameter("fb", Forme.tex("fuoco_fb.png"))
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 30.0
 	add_child(mi)
 	mi.global_position = Vector3(c.x, 0.02, c.z)
 	mi.scale = Vector3(0.5, 1.0, 0.5)
-	waves.append({"n": mi, "c": Vector3(c.x, 0, c.z), "r": 0.5, "hit": not damaging, "m": m})
+	# lungo il bordo: fiamme vere, braci, fumo (anello che si allarga con l'onda)
+	var parts: Array = []
+	for e in [Fuoco.fiamme(70, 2.8, 0.45, 0.1), Fuoco.scintille(60, 4.0, 0.9), Fuoco.fumo(24, 3.0, 1.6)]:
+		var pe := e as CPUParticles3D
+		pe.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		pe.emission_ring_axis = Vector3.UP
+		pe.emission_ring_height = 0.1
+		pe.emission_ring_radius = 0.5
+		pe.emission_ring_inner_radius = 0.4
+		add_child(pe)
+		pe.global_position = Vector3(c.x, 0.1 if parts.size() < 2 else 1.6, c.z)
+		parts.append(pe)
+	var lt := OmniLight3D.new()
+	Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.15), "light_energy": 5.0, "omni_range": 14.0, "omni_attenuation": 0.6, "shadow_enabled": false})
+	add_child(lt)
+	lt.global_position = Vector3(c.x, 1.5, c.z)
+	waves.append({"n": mi, "c": Vector3(c.x, 0, c.z), "r": 0.5, "hit": not damaging, "m": m, "parts": parts, "luce": lt})
 
 
 func _update_waves(delta: float) -> void:
@@ -1632,12 +1705,22 @@ func _update_waves(delta: float) -> void:
 		mi.scale = Vector3(r1, 1.0, r1)
 		var fade := clampf(1.0 - (r1 - 12.0) / 6.0, 0.0, 1.0)
 		(w["m"] as ShaderMaterial).set_shader_parameter("forza", fade)
+		for pe in w["parts"]:
+			(pe as CPUParticles3D).emission_ring_radius = r1
+			(pe as CPUParticles3D).emission_ring_inner_radius = r1 - 0.15
+			(pe as CPUParticles3D).emitting = fade > 0.15
+		(w["luce"] as OmniLight3D).light_energy = 5.0 * fade
+		(w["luce"] as OmniLight3D).omni_range = 8.0 + r1
 		var d := Vector2(ppos.x - w["c"].x, ppos.z - w["c"].z).length()
 		if not w["hit"] and r0 <= d + 0.4 and r1 >= d - 0.4:
 			w["hit"] = true
 			_hurt(18.0, "Bruciato dall'onda di fuoco!")
 		if r1 > 19.0:
 			mi.queue_free()
+			(w["luce"] as Node).queue_free()
+			for pe in w["parts"]:
+				var pn := pe as Node
+				get_tree().create_timer(1.8, false).timeout.connect(pn.queue_free)
 		else:
 			keep.append(w)
 	waves = keep
@@ -1836,6 +1919,29 @@ func _update_slippers(delta: float) -> void:
 	slippers = keep
 
 
+# seconda fase: tutte le ciabatte rimaste per terra (o che stanno cadendo) prendono fuoco e spariscono
+func _brucia_ciabatte_a_terra() -> void:
+	var keep: Array = []
+	for o in slippers:
+		var stt: String = o["state"]
+		if stt == "terra" or stt == "cade" or stt == "rimbalzo":
+			var n: Node3D = o["n"]
+			var p := n.global_position
+			var fl := Fuoco.fiamme(10, 1.4, 0.5, 0.3)
+			fl.one_shot = true
+			fl.explosiveness = 0.7
+			add_child(fl)
+			fl.global_position = Vector3(p.x, 0.0, p.z)
+			fl.emitting = true
+			get_tree().create_timer(1.5, false).timeout.connect(fl.queue_free)
+			n.queue_free()
+			if o["beam"] != null:
+				(o["beam"] as Node3D).queue_free()
+		else:
+			keep.append(o)
+	slippers = keep
+
+
 func _small_glow(p: Vector3) -> Node3D:
 	# le ciabatte per terra brillano un po' (si ritrovano anche nel caos)
 	var g := Node3D.new()
@@ -1894,6 +2000,7 @@ func _boss_hit(head: bool, at: Vector3) -> void:
 		luc.play("roar")
 		luc.charge = 0.0
 		hud.notice(tr("LUCIFERO SI E' ARRABBIATO!"))
+		_brucia_ciabatte_a_terra()
 		hud.say("Lucifero", BATTUTE_FASE2[rng.randi() % BATTUTE_FASE2.size()], LUC_COL)
 		for k in marks:
 			(marks[k] as Node3D).visible = false

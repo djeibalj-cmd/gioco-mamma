@@ -137,13 +137,21 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - pavimento con PARALLASSE vera (`_floor_mat`: ray-march sulla mappa `scoria_vulcanica_h.png`, grumi profondi 7 cm, entro 22 m), piu' chiaro, tre scale + chiazze, luce principale meno arancione;
   - massi attorno: facce sempre girate verso fuori (prima uno si vedeva vuoto dentro), tagli meno piatti, speroni meno schiacciati/allungati, crepe meno accese.
   - Prova: `tools/prove/prova_arena.gd` (arena senza HUD, 8 viste).
-- **Zip 20** (ultimo): Lucifero e' il MODELLO 3D VERO dell'utente (fatto con Hyper3D, NON Meshy, con scheletro):
+- **Zip 20**: Lucifero e' il MODELLO 3D VERO dell'utente (fatto con Hyper3D, NON Meshy, con scheletro):
   - file in `assets/lucifero/` (mesh 190k triangoli con pelle animata, ossa in JSON, texture albedo/normal/metal-rough); rifarli con `tools/lucifero_glb/` (vedi LEGGIMI.md);
   - ossa aggiunte da me: AlaSinistra/AlaDestra, Coda1..5; il tridente e' tutto sulla mano destra (via i triangoli che lo cucivano al piede);
   - in `lucifero.gd` (sezione "modello 3D vero") il corpo procedurale e' invisibile e fa da regista: braccia e gambe con IK, busto, testa che guarda il giocatore, ali, coda, tridente che segue `_fork_dir`. Stessi attacchi e stesse funzioni (`head_pos`, `palm_l`, `fork_tip`...);
   - la mesh NON va compressa (`ARRAY_FLAG_COMPRESS_ATTRIBUTES` + pelle animata = mesh esplosa);
   - Hyper3D non da' animazioni: le pose sono le mie. Se l'utente manda un glb con animazioni, si possono usare quelle.
-  - **IL PROSSIMO ZIP E' IL 21.**
+- **Zip 21** (ultimo): FUOCO VERO (parole chiave dell'utente: REALISMO 3D, QUALITA', TEXTURE):
+  - `fuoco.gd`: fiamme animate (flipbook 8x8 `fuoco_fb.png`), fumo (`fumo_fb.png`), braci (`scintilla.png`) da `tools/fuoco_flipbook.py`;
+    palla di fuoco VOLUMETRICA (shader che ray-marcia rumore 3D dentro una sfera), passata "pelle in fiamme" per Lucifero;
+  - palle di fuoco, esplosioni (palla che si gonfia e diventa fumo), meteoriti: tutto con fuoco vero;
+  - onde d'urto: muro di fiamme alto 2.8 m (`WAVE_H`, shader con le lingue del flipbook) + bagliore a terra + fiamme/braci/fumo lungo il bordo;
+  - aura fase 2: fiamme che escono dalle ossa del modello (`AURA_OSSA`), braci, fumo, lingue di fuoco sulla pelle;
+  - spazzata `SWEEP_R` 6.8 (via di mezzo tra 9.2 e 4.6); colpo dritto lungo `SLAM_LEN` 11.5 con fila di fiammate a terra (`_eruzione`);
+  - inizio fase 2: tutte le ciabatte per terra prendono fuoco e spariscono (`_brucia_ciabatte_a_terra`).
+  - **IL PROSSIMO ZIP E' IL 22.**
   **IN ATTESA**: in cima al purgatorio l'utente vuole UN ALTRO BOSS ("lo faremo la prossima volta"). I dettagli li da' lui: chiediglieli, non inventare.
 
 ## 7. Punti aperti / da proporre
