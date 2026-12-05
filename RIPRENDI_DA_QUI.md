@@ -193,7 +193,10 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
     - boss: segnali a terra ROSSI (blend mix), onde d'urto alte rosse, sfere "chiamata persa" con nucleo, guscio e alone,
       pagine con alone rosso, cielo che si chiude in TEMPORALE durante lo scontro con lampi (`_meteo`, uniform buio/lampo),
       registro ORIZZONTALE con colpo preciso (`colpisce_libro`, scatola sottile).
-  - **IL PROSSIMO ZIP E' IL 27.**
+  - zip 27: i personaggi erano "storpiati": riduzione dei poligoni troppo forte (500k -> 50k) rompeva faccia e
+    cuciture delle texture. Rifatti con `TRIS=170000` (= LOD da ~93-136k triangoli, identico all'originale a vista).
+    NON scendere sotto ~90k triangoli con questi modelli. Sorgenti GLB: chiedere all'utente (non sono nel repo).
+  - **IL PROSSIMO ZIP E' IL 28.**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.
