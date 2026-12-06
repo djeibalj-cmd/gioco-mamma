@@ -203,7 +203,7 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
     (cerchio rosso = dove cade), Giove gravita' forte + vento + fulmini, Saturno schegge di ghiaccio dagli anelli.
     Da Saturno: scala d'oro e volo finale (Stelle Fisse, Primo Mobile) fino all'Empireo con la mamma (interrogatorio).
     Test visivi: $SP/proj/t_par.gd, t_par2.gd, t_par3.gd (copiare paradiso3d.gd in $SP/proj prima).
-  - **IL PROSSIMO ZIP E' IL 29.**
+  - **IL PROSSIMO ZIP E' IL 30 (29: fix crash, modelli alleggeriti).**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.
