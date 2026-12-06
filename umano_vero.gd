@@ -48,6 +48,11 @@ static func _tex(path: String) -> Texture2D:
 	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(path)
 		if img != null and not img.is_empty():
+			# 2048 solo con qualita' Ultra: a 1024 occupano 4 volte meno memoria video
+			var imp = Engine.get_main_loop().root.get_node_or_null("Impostazioni") if Engine.get_main_loop() is SceneTree else null
+			var lato := 2048 if imp != null and int(imp.gfx.get("qualita", 2)) >= 3 else 1024
+			if img.get_width() > lato:
+				img.resize(lato, lato * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
 			img.generate_mipmaps()
 			return ImageTexture.create_from_image(img)
 	return null

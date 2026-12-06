@@ -304,7 +304,7 @@ const ENV_PROPS := ["ssao_enabled", "ssil_enabled", "sdfgi_enabled", "ssr_enable
 const ENV_ON := [
 	{"ssao_enabled": false, "ssil_enabled": false, "sdfgi_enabled": false, "ssr_enabled": false, "volumetric_fog_enabled": false, "glow_enabled": true},
 	{"ssao_enabled": true, "ssil_enabled": false, "sdfgi_enabled": false, "ssr_enabled": false, "volumetric_fog_enabled": true, "glow_enabled": true},
-	{"ssao_enabled": true, "ssil_enabled": true, "sdfgi_enabled": true, "ssr_enabled": true, "volumetric_fog_enabled": true, "glow_enabled": true},
+	{"ssao_enabled": true, "ssil_enabled": true, "sdfgi_enabled": false, "ssr_enabled": true, "volumetric_fog_enabled": true, "glow_enabled": true},
 	{"ssao_enabled": true, "ssil_enabled": true, "sdfgi_enabled": true, "ssr_enabled": true, "volumetric_fog_enabled": true, "glow_enabled": true},
 ]
 
