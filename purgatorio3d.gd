@@ -251,7 +251,7 @@ func _init() -> void:
 	gap_min = 4.0
 	gap_max = 7.0
 	call_enabled = true
-	intro_text = "Sei uscito dall'Inferno ai piedi della montagna del Purgatorio.\nIn cima c'e' l'Eden. Ci si arriva a piedi. Saltando.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi a una sporgenza (in aria, davanti al bordo)   poi SPAZIO  sali\nQ  lumino: ai bivi ti indica la risposta giusta\nI / O / P  rispondi alla mamma\n\nFrane, pugni a molla, lastre che crollano. NESSUN CHECKPOINT:\nse cadi, cadi davvero. Arriva in cima prima del tramonto."
+	intro_text = "Sei uscito dall'Inferno ai piedi della montagna del Purgatorio.\nIn cima c'e' l'Eden. Ci si arriva a piedi. Saltando.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi a una sporgenza (in aria, davanti al bordo)   poi SPAZIO  sali\nQ  lumino: ai bivi ti indica la risposta giusta\nI / O / P (1 / 2 / 3)  rispondi alla mamma\n\nFrane, pugni a molla, lastre che crollano. NESSUN CHECKPOINT:\nse cadi, cadi davvero. Arriva in cima prima del tramonto."
 	win_text = "Sei in cima. Il giardino dell'Eden.\nVirgilio: \"Io qui mi fermo. Da qui in su ti accompagna tua madre.\nCioe', ti aspetta. Lassu'. Con le mani sui fianchi.\""
 	ansia_lose_text = "La mamma ha chiamato l'angelo portinaio.\nTi hanno rimandato giu' con un biglietto:\n\"Prima richiama tua madre.\""
 	mom_questions = [
@@ -505,7 +505,7 @@ func _punto_meta(c: Dictionary) -> void:
 			var look := _pt(th0 + 4.0 / rr, rr, y0) - start_pos
 			start_yaw = atan2(-look.x, -look.z)
 			da_meta = true
-			intro_text = "Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nQ  lumino      I / O / P  rispondi alla mamma"
+			intro_text = "Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nQ  lumino      I / O / P (1 / 2 / 3)  rispondi alla mamma"
 			return
 
 

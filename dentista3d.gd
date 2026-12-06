@@ -144,7 +144,7 @@ func _init() -> void:
 	q_fast = 3.2
 	gap_min = 1.5
 	gap_max = 2.6
-	intro_text = "Sei dal dentista. Bocca spalancata, trapano acceso.\nTieni la bocca aperta quanto vuole lui (fascia verde).\nQuando prende il NERVO, stringi il bracciolo giusto. Subito.\nE la mamma chiama. Rispondere con la bocca aperta... si fa quel che si puo'.\n\nW / S    apri / chiudi la bocca\nA / D    stringi il bracciolo (quando tocca il nervo)\nI / O / P    rispondi alla mamma\n\nResisti 60 secondi."
+	intro_text = "Sei dal dentista. Bocca spalancata, trapano acceso.\nTieni la bocca aperta quanto vuole lui (fascia verde).\nQuando prende il NERVO, stringi il bracciolo giusto. Subito.\nE la mamma chiama. Rispondere con la bocca aperta... si fa quel che si puo'.\n\nW / S    apri / chiudi la bocca\nA / D    stringi il bracciolo (quando tocca il nervo)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nResisti 60 secondi."
 	win_text = "Otturazione finita. Conto: 380 euro.\nLa mamma: \"Al mio dentista pagavo con le uova.\nE comunque potevi venire dal mio.\""
 	ansia_lose_text = "La mamma ha chiamato lo studio.\nOra e' in sala d'attesa.\nHa portato le polpette per il dentista."
 	mom_questions = [

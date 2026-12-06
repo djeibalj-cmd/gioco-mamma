@@ -127,7 +127,7 @@ func _init() -> void:
 	q_fast = 3.0
 	gap_min = 1.2
 	gap_max = 2.2
-	intro_text = "Lo zio Gino e' morto. Sei in seconda fila, vestito scuro.\nIn chiesa succedono cose assurde. NON DEVI RIDERE.\n\nW / A / S / D    premi il tasto che compare, per trattenerti\nI / O / P    rispondi alla mamma (sottovoce)\n\nSe la barra della risata si riempie: scoppi a ridere.\nResisti 60 secondi."
+	intro_text = "Lo zio Gino e' morto. Sei in seconda fila, vestito scuro.\nIn chiesa succedono cose assurde. NON DEVI RIDERE.\n\nW / A / S / D    premi il tasto che compare, per trattenerti\nI / O / P (1 / 2 / 3)    rispondi alla mamma (sottovoce)\n\nSe la barra della risata si riempie: scoppi a ridere.\nResisti 60 secondi."
 	win_text = "Funerale finito senza ridere.\nLo zio Gino sarebbe fiero di te.\nIl gatto ha ereditato tutto lo stesso."
 	ansia_lose_text = "La mamma e' entrata in chiesa urlando il tuo nome.\nIl prete ha interrotto la messa per salutarla."
 	mom_questions = [

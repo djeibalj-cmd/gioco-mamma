@@ -102,7 +102,7 @@ func _init() -> void:
 	q_fast = 3.6
 	gap_min = 1.8
 	gap_max = 3.0
-	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
+	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
 	win_text = "Sei passato in mezzo a Lucifero\ne sei uscito dall'altra parte della Terra.\nVirgilio: \"Lui ha detto che salutava tua madre.\nSi conoscono. Non chiedere.\""
 	ansia_lose_text = "La mamma e' scesa all'Inferno a prenderti.\nCon la ciabatta.\nAnche Lucifero si e' nascosto."
 	mom_questions = [

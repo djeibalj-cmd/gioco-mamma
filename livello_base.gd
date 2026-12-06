@@ -16,6 +16,7 @@ const Forme := preload("res://forme.gd")
 const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
 const SAVE_PATH := "user://save.cfg"
+var risposte_numeri := true      # 1 / 2 / 3 rispondono alla mamma come I / O / P (false dove i numeri servono ad altro)
 var QUALITY: int = Impostazioni.qualita_livelli()                 # 0 = bassa (PC vecchi), 1 = media, 2 = alta
 
 enum S { INTRO, PLAY, ENDING, OVER }
@@ -326,6 +327,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_answer(1)
 			KEY_P:
 				_answer(2)
+			KEY_1, KEY_KP_1, KEY_2, KEY_KP_2, KEY_3, KEY_KP_3:
+				# nei livelli dove si cammina con WASD si risponde anche con 1 / 2 / 3
+				if risposte_numeri:
+					_answer({KEY_1: 0, KEY_KP_1: 0, KEY_2: 1, KEY_KP_2: 1, KEY_3: 2, KEY_KP_3: 2}[k])
+				else:
+					_level_key(k)
 			_:
 				_level_key(k)
 	elif state == S.OVER and enter:

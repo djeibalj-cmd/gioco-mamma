@@ -93,7 +93,7 @@ func _init() -> void:
 	gap_min = 1.6
 	gap_max = 3.0
 	good_drop = 14.0
-	intro_text = "Sopra le nuvole ti aspetta l'ARCHIVISTA DELLE COLPE. Ha un registro. Ci sei tu dentro.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli\nSHIFT  scatto      CLIC / F  tiri la ciabatta      I / O / P  la mamma\n\nRisposta giusta = raggio di luce + CIABATTA. Testa e registro: piu' danno.\nI faldoni che cadono ti riparano dalle pagine."
+	intro_text = "Sopra le nuvole ti aspetta l'ARCHIVISTA DELLE COLPE. Ha un registro. Ci sei tu dentro.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli\nSHIFT  scatto      CLIC / F  tiri la ciabatta      I / O / P (1 / 2 / 3)  la mamma\n\nRisposta giusta = raggio di luce + CIABATTA. Testa e registro: piu' danno.\nI faldoni che cadono ti riparano dalle pagine."
 	win_text = "L'Archivista ha chiuso il registro.\nL'ultima pagina diceva solo:\n\"Comunque ti vuole bene.\"\nVirgilio: \"Su, sali. Il Paradiso e' di la'. E lei pure.\""
 	ansia_lose_text = "La mamma ha chiamato l'Archivista.\nHanno aperto un registro nuovo.\nSolo per te."
 	mom_questions = [

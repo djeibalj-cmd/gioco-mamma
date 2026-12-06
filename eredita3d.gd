@@ -107,7 +107,7 @@ func _init() -> void:
 	q_fast = 4.3
 	gap_min = 2.5
 	gap_max = 4.5
-	intro_text = "Lo zio Gino ha lasciato tutto \"a chi arriva prima\".\nLa zia Carmela e' gia' in giardino. Con la borsetta.\n\nWASD / frecce  corri      SHIFT  spintone (le fa mollare quello che porta)\nE  molla l'oggetto      I / O / P  rispondi alla mamma\n\nPorta l'eredita' nel TUO baule: arriva a 150.000 euro prima di lei.\nTra 110 secondi arriva il notaio."
+	intro_text = "Lo zio Gino ha lasciato tutto \"a chi arriva prima\".\nLa zia Carmela e' gia' in giardino. Con la borsetta.\n\nWASD / frecce  corri      SHIFT  spintone (le fa mollare quello che porta)\nE  molla l'oggetto      I / O / P (1 / 2 / 3)  rispondi alla mamma\n\nPorta l'eredita' nel TUO baule: arriva a 150.000 euro prima di lei.\nTra 110 secondi arriva il notaio."
 	win_text = "La zia Carmela e' seduta sul prato.\n\"Era mio il servizio buono...\"\nIl notaio ha detto che il gatto ti preferisce."
 	ansia_lose_text = "La mamma ha chiamato la zia Carmela\nper chiederle perche' non rispondi.\nOra sono alleate."
 	mom_questions = [

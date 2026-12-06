@@ -216,7 +216,7 @@ func _init() -> void:
 	q_fast = 6.5
 	gap_min = 5.0
 	gap_max = 8.0
-	intro_text = "I cieli del Paradiso sono pianeti. Veri. Con la loro gravità.\nCammini tutto intorno, anche a testa in giù.\n\nSu ogni pianeta tocca le TRE ANIME: si accende la STELLA DI LANCIO.\nSali sulla stella e premi SPAZIO: voli al cielo dopo.\nOgni cielo ha la sua regola. In cima, la mamma. Di persona.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti      MOUSE  guardi\nI / O / P  rispondi alla mamma"
+	intro_text = "I cieli del Paradiso sono pianeti. Veri. Con la loro gravità.\nCammini tutto intorno, anche a testa in giù.\n\nSu ogni pianeta tocca le TRE ANIME: si accende la STELLA DI LANCIO.\nSali sulla stella e premi SPAZIO: voli al cielo dopo.\nOgni cielo ha la sua regola. In cima, la mamma. Di persona.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti      MOUSE  guardi\nI / O / P (1 / 2 / 3)  rispondi alla mamma"
 	win_text = "La mamma ti abbraccia. Dopo tutto quello che hai passato.\n\"Era così difficile? Bastava rispondere.\""
 	ansia_lose_text = "Anche in Paradiso, la mamma si è arrabbiata.\nGli angeli hanno fatto finta di niente.\nSan Pietro ti ha restituito il telefono: \"Richiamala.\""
 	mom_questions = [

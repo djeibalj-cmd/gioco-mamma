@@ -1032,7 +1032,7 @@ func _on_start() -> void:
 	land_t = 0.0
 	bstate = "attesa"
 	ui.crosshair = true
-	ui.hint = tr("SPAZIO rotola   ·   SHIFT scatto   ·   CLIC tira la ciabatta   ·   I / O / P la mamma")
+	ui.hint = tr("SPAZIO rotola   ·   SHIFT scatto   ·   CLIC tira la ciabatta   ·   I / O / P (1 / 2 / 3) la mamma")
 	Forme.sfx(self, "caduta.wav", -4.0)
 
 

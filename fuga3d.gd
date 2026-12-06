@@ -116,7 +116,7 @@ func _ready() -> void:
 	siren.play()
 	breath.play()
 	_place_chaser(0.0)
-	hud.show_overlay("LA FUGA", "Hai fatto una cosa. Non importa cosa.\nOra i carabinieri ti inseguono per i vicoli del centro.\nE proprio adesso... ti chiama la mamma.\n\nA / D  oppure  ← →    cambi corsia\nSPAZIO    salti cassette e transenne\nI / O / P    rispondi alla mamma\n\nNon farti prendere. Non far preoccupare la mamma.\nResisti 50 secondi.", [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+	hud.show_overlay("LA FUGA", "Hai fatto una cosa. Non importa cosa.\nOra i carabinieri ti inseguono per i vicoli del centro.\nE proprio adesso... ti chiama la mamma.\n\nA / D  oppure  ← →    cambi corsia\nSPAZIO    salti cassette e transenne\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nNon farti prendere. Non far preoccupare la mamma.\nResisti 50 secondi.", [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ notte dopo la pioggia
@@ -586,6 +586,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_O:
 			_answer(1)
 		elif k == KEY_P:
+			_answer(2)
+		elif k == KEY_1 or k == KEY_KP_1:
+			_answer(0)
+		elif k == KEY_2 or k == KEY_KP_2:
+			_answer(1)
+		elif k == KEY_3 or k == KEY_KP_3:
 			_answer(2)
 		elif k == KEY_A or k == KEY_LEFT:
 			lane = maxi(0, lane - 1)

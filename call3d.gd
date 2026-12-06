@@ -288,6 +288,7 @@ func _init() -> void:
 	q_fast = 4.2
 	gap_min = 2.4
 	gap_max = 4.0
+	risposte_numeri = false      # qui 1 / 2 / 3 rispondono al capo
 	intro_text = "Riunione col capo, quattordici persone collegate. E la mamma chiama.\n\nM    accendi / spegni il microfono\n1 / 2 / 3    rispondi al capo  (col microfono ACCESO)\nI / O / P    rispondi alla mamma  (col microfono SPENTO)\n\nSe la mamma parla col microfono acceso, la sentono tutti.\nSopravvivi a 70 secondi di call."
 	win_text = "Riunione finita. Poteva essere una mail.\nIl capo: \"Ottimo lavoro ragazzi,\nvenerdi' ne facciamo un'altra. Di tre ore.\""
 	ansia_lose_text = "La mamma ha trovato il link ed e' entrata in call.\nHa chiesto al capo se ti da' da mangiare.\nIl capo ha detto di no."

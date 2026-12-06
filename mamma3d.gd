@@ -233,7 +233,7 @@ func _ready() -> void:
 	music.play()
 	music.volume_db = -16.0
 	_refresh_bars()
-	hud.show_overlay("LA MAMMA IN PERSONA", tr("Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n") + _endings_text(), [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+	hud.show_overlay("LA MAMMA IN PERSONA", tr("Hai combinato un disastro e lei ha la ciabatta in mano.\nScappa finche' non e' stremata. Tre colpi e sei finito.\n\nWASD   corri      SHIFT   scatto      I / O / P (1 / 2 / 3)   rispondi\nE   nasconditi      T   finale segreto\n\nNascondigli: tenda, tavolo, armadio, doccia, letto...\ne forse uno che lei non controlla mai.\n\n") + _endings_text(), [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
 
 
 # ------------------------------------------------------------ ambiente e camera
@@ -1502,11 +1502,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		start_play()
 	elif state == S.PLAY:
 		match k:
-			KEY_I:
+			KEY_I, KEY_1, KEY_KP_1:
 				_answer(0)
-			KEY_O:
+			KEY_O, KEY_2, KEY_KP_2:
 				_answer(1)
-			KEY_P:
+			KEY_P, KEY_3, KEY_KP_3:
 				_answer(2)
 			KEY_E:
 				press_e()
