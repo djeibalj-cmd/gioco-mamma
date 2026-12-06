@@ -327,6 +327,7 @@ static func animate(info: Dictionary, t: float, delta: float) -> void:
 		_attach_cutters(son, info)
 	# la mamma guarda l'orecchio del figlio
 	mom.look_target = (son.head as Node3D).global_transform * Vector3(0.085, 0.0, -0.01)
+	Ragazza.UmanoVero.mano_su_spalla(son, mom)      # col modello vero: mano sopra la spalla vera, non dentro
 	(info["lamp"] as Node3D).rotation = Vector3(sin(t * 1.1) * 0.05, 0.0, sin(t * 0.8) * 0.06)
 	# timer: da 59 a 0 e ricomincia, lampeggia negli ultimi secondi
 	var left := 59 - int(fmod(t, 60.0))

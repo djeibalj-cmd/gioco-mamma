@@ -12,6 +12,7 @@ const A := preload("res://anatomia.gd")
 const D := preload("res://giulia_dati.gd")
 const DIR := "res://assets/modelli/"
 const ALTEZZA := {"mamma": 1.62, "zia": 1.6, "figlio": 1.78, "giulia": 1.68}
+const POLSO_MAX := deg_to_rad(42.0)   # piegatura massima del polso (dorso/palmo)
 const MOD_H := 1.9                 # altezza dei modelli (tutti generati alti 1.9)
 const PELVIS := Vector3(0.0, 0.56, 0.0)
 const UPPER := 0.27
@@ -56,6 +57,47 @@ static func _tex(path: String) -> Texture2D:
 			img.generate_mipmaps()
 			return ImageTexture.create_from_image(img)
 	return null
+
+
+# il modello vero dentro una ragazza (o null)
+static func di(r: Node) -> Node:
+	if r == null:
+		return null
+	for c in r.get_children():
+		if c.get_script() == load("res://umano_vero.gd"):
+			return c
+	return null
+
+
+# nodo che segue un osso del modello vero (per cappelli, oggetti in mano...). null se lo scheletro non c'e' ancora
+func attacca(osso: String) -> Node3D:
+	if skel == null or skel.find_bone(osso) < 0:
+		return null
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = osso
+	skel.add_child(ba)
+	return ba
+
+
+# la mano della mamma appoggiata SOPRA la spalla vera del figlio (lato sinistro, +x): polso appena fuori dalla
+# spalla, palmo sul deltoide, dita verso il collo. Da chiamare a ogni fotogramma. false se il figlio non ha il modello vero
+static func mano_su_spalla(son: Node3D, mom: Node3D) -> bool:
+	var uv = di(son)
+	if uv == null or uv.skel == null:
+		return false
+	var bi: int = uv.skel.find_bone("LeftArm")
+	if bi < 0:
+		return false
+	var sx: Transform3D = uv.skel.global_transform
+	var top: Vector3 = sx * (uv.skel.get_bone_global_pose(bi).origin + Vector3(0.0, 0.076, 0.0))   # pelle sopra l'articolazione
+	var bx: Vector3 = (son.global_transform.basis.x as Vector3).normalized()
+	var by: Vector3 = (son.global_transform.basis.y as Vector3).normalized()
+	var bz: Vector3 = (son.global_transform.basis.z as Vector3).normalized()
+	var wrist := top + bx * 0.1 + by * 0.03 - bz * 0.005
+	var dir := (-bx - by * 0.12 + bz * 0.1).normalized()
+	mom.set("grab_local", mom.to_local(wrist))
+	mom.set("grab_dir", mom.global_transform.basis.inverse() * dir)
+	return true
 
 
 static func esiste(n: String) -> bool:
@@ -260,6 +302,28 @@ func _posa(delta: float) -> void:
 				var mt := Basis(want_f, want_p, want_f.cross(want_p).normalized())
 				var sc := g[i].basis.get_scale()
 				g[i].basis = (mt * ml.inverse()).orthonormalized().scaled(sc)
+				# polso non attorcigliato: l'avambraccio ruota sul suo asse insieme alla mano (come radio e ulna),
+				# cosi' la pelle del polso non si arriccia e il dorso resta dalla parte del dorso
+				var fa := _par[i]
+				var ax_l := _rest[i].origin.normalized()
+				var fb: Basis = g[fa].basis.orthonormalized()
+				var rel := Quaternion(fb.inverse() * g[i].basis.orthonormalized() * _rest[i].basis.orthonormalized().inverse())
+				var pr := ax_l * Vector3(rel.x, rel.y, rel.z).dot(ax_l)
+				var tw := Quaternion(pr.x, pr.y, pr.z, rel.w)
+				if tw.length() > 0.0001:
+					tw = tw.normalized()
+					var ang := 2.0 * atan2(Vector3(tw.x, tw.y, tw.z).dot(ax_l), tw.w)
+					ang = wrapf(ang, -PI, PI)
+					var ax_w := (g[fa].basis * ax_l).normalized()
+					g[fa].basis = Basis(ax_w, ang * 0.65) * g[fa].basis
+				# polso mai spezzato: la mano non si piega piu' di POLSO_MAX rispetto all'avambraccio
+				var d_fa := (g[i].origin - g[fa].origin).normalized()
+				var f_w := (g[i].basis.orthonormalized() * _fing_l[s]).normalized()
+				var bend := acos(clampf(d_fa.dot(f_w), -1.0, 1.0))
+				if bend > POLSO_MAX:
+					var ax_b := f_w.cross(d_fa)
+					if ax_b.length() > 0.0001:
+						g[i].basis = Basis(ax_b.normalized(), bend - POLSO_MAX) * g[i].basis
 			"LeftUpLeg", "RightUpLeg":
 				var s := 1 if nm == "LeftUpLeg" else 0
 				var sgn := 1.0 if s == 1 else -1.0

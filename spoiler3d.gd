@@ -357,6 +357,8 @@ static func animate(info: Dictionary, t: float, delta: float) -> void:
 static func _mano_sulla_spalla(son, mom, up: float) -> void:
 	if mom.grab_local == Vector3.ZERO or son.torso == null:
 		return
+	if Ragazza.UmanoVero.mano_su_spalla(son, mom):
+		return
 	var top: Vector3 = son.shoulder_top_global(1, up)
 	var bx: Vector3 = (son.global_transform.basis.x as Vector3).normalized()
 	var bz: Vector3 = (son.global_transform.basis.z as Vector3).normalized()
@@ -395,8 +397,16 @@ static func _anim_quiz(info: Dictionary, t: float) -> void:
 static func _anim_aereo(info: Dictionary, t: float, delta: float) -> void:
 	var son = info["son"]
 	if info.get("need_cap", false) and son.head != null:
-		info["need_cap"] = false
-		_cap(son.head)
+		# col modello vero il berretto va sull'osso della testa vera (non su quella fatta a mano, che e' nascosta)
+		var testa: Node3D = son.head
+		var pos := CAP_POS
+		var uv = Ragazza.UmanoVero.di(son)
+		if uv != null:
+			testa = uv.attacca("Head")
+			pos = CAP_POS_VERO
+		if testa != null:
+			info["need_cap"] = false
+			_cap(testa, pos, 1.15 if uv != null else 1.0)
 	# la cloche segue le mani (stessa formula della posa)
 	(info["yoke"] as Node3D).rotation = Vector3(0.0, 0.0, Ragazza.cloche_roll(son.mode_t))
 	# allarme rosso a scatti
@@ -422,13 +432,14 @@ static func _anim_aereo(info: Dictionary, t: float, delta: float) -> void:
 
 
 # berretto da comandante sulla testa del figlio
-static func _cap(head: Node3D) -> void:
+static func _cap(head: Node3D, pos: Vector3 = CAP_POS, sc: float = 1.0) -> void:
 	var navy := Forme.mat("berretto_comandante", "", {"albedo_color": Color(0.05, 0.07, 0.16), "roughness": 0.55})
 	var gold := Forme.mat("berretto_oro", "", {"albedo_color": Color(0.9, 0.68, 0.2), "metallic": 0.9, "roughness": 0.3})
 	var visor := Forme.mat("berretto_visiera", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 1.0})
 	var cap := Node3D.new()
 	cap.name = "Berretto"
-	cap.position = CAP_POS
+	cap.position = pos
+	cap.scale = Vector3.ONE * sc
 	cap.rotation_degrees = Vector3(-6, 0, 0)
 	head.add_child(cap)
 	Forme.mi(cap, Forme.cyl(0.118, 0.105, 0.07, 28), navy, Vector3(0, 0.0, 0))
@@ -438,6 +449,7 @@ static func _cap(head: Node3D) -> void:
 	Forme.mi(cap, Forme.sphere(0.018, 10), gold, Vector3(0, 0.005, 0.112), Vector3.ZERO, Vector3(1.4, 1.0, 0.4))
 
 const CAP_POS := Vector3(0.0, 0.095, -0.005)
+const CAP_POS_VERO := Vector3(-0.005, 0.172, 0.03)   # sull'osso Head del modello vero del figlio (sopra la fronte, copre i capelli)
 
 
 static func _shout(info: Dictionary, t: float) -> void:
