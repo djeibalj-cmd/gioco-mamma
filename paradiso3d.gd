@@ -397,7 +397,7 @@ func _build_pianeta(k: int) -> void:
 			rk.add_child(rb)
 	if tipo == 5:
 		# Giove: nuvole che corrono sopra le bande
-		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(1.0, 0.94, 0.86, 0.75), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0})
+		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(1.0, 0.95, 0.88, 0.8), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0, "emission_enabled": true, "emission": Color(0.95, 0.88, 0.78), "emission_energy_multiplier": 0.35, "rim_enabled": true, "rim": 0.6})
 		for i in 26:
 			var dn := _dir_lontana([], 0.0)
 			# ogni nuvola: 3 sbuffi schiacciati PARALLELI alla superficie (non all'asse Y del mondo)
@@ -405,7 +405,7 @@ func _build_pianeta(k: int) -> void:
 			var hc := dn * (r + rng.randf_range(2.5, 5.0))
 			for j in 3:
 				var off := fb.x * (float(j) - 1.0) * rng.randf_range(1.2, 1.8) + fb.z * rng.randf_range(-0.6, 0.6)
-				var pf := Forme.mi(n, Forme.sphere(1.0, 12), nm, hc + off, Vector3.ZERO, Vector3.ONE, false)
+				var pf := Forme.mi(n, Forme.sphere(1.0, 18), nm, hc + off, Vector3.ZERO, Vector3.ONE, false)
 				pf.basis = fb * Basis.from_scale(Vector3(rng.randf_range(1.3, 2.0), rng.randf_range(0.45, 0.7), rng.randf_range(1.0, 1.5)))
 	# la stella di lancio
 	var st := Node3D.new()
