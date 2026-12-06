@@ -34,7 +34,7 @@ const PIANETI := [
 	{"nome": "CIELO DELLA LUNA", "r": 9.0, "g": 4.0, "tipo": 0, "tex": "rupe", "tint": Color(0.86, 0.86, 0.9), "atm": Color(0.55, 0.62, 0.85),
 		"chi": "Un'anima", "dice": "Qui stanno quelli che avevano promesso di chiamare. E poi hanno chiamato. Tardi.",
 		"regola": "Gravità bassa: i salti sono lunghissimi"},
-	{"nome": "CIELO DI MERCURIO", "r": 8.0, "g": 8.5, "tipo": 1, "tex": "scoria_vulcanica", "tint": Color(0.78, 0.7, 0.62), "atm": Color(1.0, 0.6, 0.3),
+	{"nome": "CIELO DI MERCURIO", "r": 8.0, "g": 8.5, "tipo": 1, "tex": "rupe", "tint": Color(0.8, 0.7, 0.6), "atm": Color(1.0, 0.6, 0.3),
 		"chi": "Un'anima", "dice": "Io ho chiamato mia madre tutti i giorni per 40 anni. Ora la chiamo da qui. Prende benissimo.",
 		"regola": "Il sole gira intorno al pianeta: la parte illuminata BRUCIA. Cammina nell'ombra"},
 	{"nome": "CIELO DI VENERE", "r": 10.0, "g": 8.5, "tipo": 2, "tex": "marmo", "tint": Color(1.0, 0.8, 0.84), "atm": Color(1.0, 0.55, 0.75),
@@ -359,6 +359,7 @@ func _build_pianeta(k: int) -> void:
 	am.set_shader_parameter("col", P["atm"])
 	am.set_shader_parameter("forza", 1.5 if tipo == 3 else (0.8 if tipo == 2 else 1.3))
 	am.set_shader_parameter("sempre", 1.0 if tipo == 3 else 0.0)
+	am.set_shader_parameter("rr", r * (1.35 if tipo == 3 else 1.08))
 	atm_mats.append(am)
 	var asm := SphereMesh.new()
 	var ar := r * (1.35 if tipo == 3 else 1.08)
@@ -414,12 +415,34 @@ func _build_pianeta(k: int) -> void:
 			rk.add_child(rb)
 	if tipo == 5:
 		# Giove: nuvole che corrono sopra le bande
-		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(0.95, 0.88, 0.78, 0.6), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0, "emission_enabled": true, "emission": Color(0.9, 0.8, 0.68), "emission_energy_multiplier": 0.08})
+		# nuvole morbide: il bordo sfuma (niente palloncini di plastica)
+		var nsh := Shader.new()
+		nsh.code = """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
+uniform vec3 col : source_color = vec3(0.95, 0.88, 0.78);
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x) { vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float e = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float n = n3(wp * 0.9 + vec3(TIME * 0.2, 0.0, 0.0)) * 0.6 + n3(wp * 2.3) * 0.4;
+	ALBEDO = col * mix(0.85, 1.05, n);
+	ALPHA = smoothstep(0.05, 0.75, e) * smoothstep(0.25, 0.6, n + e * 0.4) * 0.7;
+	ROUGHNESS = 1.0;
+	BACKLIGHT = vec3(0.35);
+}
+"""
+		var nm := ShaderMaterial.new()
+		nm.shader = nsh
 		for i in 26:
 			var dn := _dir_lontana([], 0.0)
 			# ogni nuvola: 3 sbuffi schiacciati PARALLELI alla superficie (non all'asse Y del mondo)
 			var fb := _frame(dn, Vector3(rng.randf() - 0.5, rng.randf() - 0.5, rng.randf() - 0.5))
-			var hc := dn * (r + rng.randf_range(2.5, 5.0))
+			var hc := dn * (r + rng.randf_range(4.5, 8.0))
 			for j in 3:
 				var off := fb.x * (float(j) - 1.0) * rng.randf_range(1.2, 1.8) + fb.z * rng.randf_range(-0.6, 0.6)
 				var pf := Forme.mi(n, Forme.sphere(1.0, 18), nm, hc + off, Vector3.ZERO, Vector3.ONE, false)
@@ -638,9 +661,12 @@ func _build_rose() -> void:
 	rose.position = emp_pos
 	rose.visible = false
 	add_child(rose)
-	var petal := Forme.mat("petalo_rosa2", "", {"albedo_color": Color(1.0, 0.95, 0.93), "emission_enabled": true, "emission": Color(1.0, 0.9, 0.86),
-		"emission_energy_multiplier": 0.3, "roughness": 0.45, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.3})
 	for row in 5:
+		# dal centro (oro caldo) al bordo (bianco rosato): la rosa ha profondita'
+		var tr_ := float(row) / 4.0
+		var petal := Forme.mat("petalo_rosa_r%d" % row, "", {"albedo_color": Color(1.0, 0.86, 0.6).lerp(Color(0.98, 0.9, 0.92), tr_),
+			"emission_enabled": true, "emission": Color(1.0, 0.8, 0.55).lerp(Color(0.9, 0.85, 1.0), tr_), "emission_energy_multiplier": 0.06,
+			"roughness": 0.4, "rim_enabled": true, "rim": 0.6, "rim_tint": 0.4, "backlight_enabled": true, "backlight": Color(0.6, 0.45, 0.35)})
 		var n := 10 + row * 4
 		var r := 3.5 + float(row) * 2.6
 		for j in n:
@@ -661,7 +687,7 @@ func _build_rose() -> void:
 	Forme.mi(rose, halo, gold, Vector3(0, 1.85, -0.02), Vector3(15, 0, 0), Vector3.ONE, false)
 	var glow_l := OmniLight3D.new()
 	glow_l.position = Vector3(0, 3.0, 2.0)
-	Forme.put(glow_l, {"light_color": Color(1.0, 0.95, 0.8), "light_energy": 2.5, "omni_range": 12.0})
+	Forme.put(glow_l, {"light_color": Color(1.0, 0.95, 0.8), "light_energy": 1.1, "omni_range": 12.0, "shadow_enabled": true})
 	rose.add_child(glow_l)
 
 
@@ -771,7 +797,7 @@ void fragment() {
 		float d = dot(dir, normalize(sole_dir));
 		float day = smoothstep(0.05, 0.25, d);
 		col = mix(col * 0.6, col * 1.25 + vec3(0.25, 0.12, 0.02), day);
-		emc += (a * 0.5 + vec3(0.06)) * vec3(0.55, 0.5, 0.7) * (1.0 - day);
+		emc += (a * 0.35 + vec3(0.05)) * vec3(0.5, 0.55, 0.85) * (1.0 - day);
 		emc = vec3(1.0, 0.45, 0.12) * day * (0.35 + 0.25 * fbm(dir * 9.0 + TIME * 0.3));
 		emc += vec3(1.0, 0.75, 0.35) * exp(-pow((d - 0.12) * 16.0, 2.0)) * 1.4;
 	} else if (tipo == 2) {
@@ -825,12 +851,16 @@ uniform vec3 col : source_color = vec3(1.0);
 uniform float forza = 1.0;
 uniform vec3 sole = vec3(0.0, 1.0, 0.0);
 uniform float sempre = 0.0;
+uniform float rr = 10.0;
 void fragment() {
+	// da vicino (in piedi sul pianeta) il guscio sarebbe una fascia bianca sull'orizzonte: lo lascio appena accennato
+	float dc = distance(INV_VIEW_MATRIX[3].xyz, MODEL_MATRIX[3].xyz);
+	float vic = mix(0.12, 1.0, smoothstep(rr * 1.25, rr * 2.4, dc));
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	// diffusione: il bordo dalla parte del sole si accende, quello in ombra quasi sparisce
 	float lit = mix(smoothstep(-0.35, 0.6, dot(nw, normalize(sole))), 1.0, sempre);
-	float k = (pow(f, 2.6) * (0.12 + 1.1 * lit) + pow(f, 7.0) * 0.6 * lit) * forza;
+	float k = (pow(f, 2.6) * (0.12 + 1.1 * lit) + pow(f, 7.0) * 0.6 * lit) * forza * vic;
 	vec3 c = mix(col, vec3(1.0, 0.82, 0.62), pow(f, 6.0) * 0.35 * lit);
 	ALBEDO = c * k;
 	ALPHA = clamp(k, 0.0, 1.0);
@@ -1548,9 +1578,12 @@ func _start_empireo() -> void:
 	ui.hint = ""
 	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	Forme.sfx(self, "campana_cielo.wav", -2.0)
-	sky_mat.set_shader_parameter("luce", 1.0)
+	sky_mat.set_shader_parameter("luce", 0.55)
 	env.ambient_light_color = Color(1.0, 0.92, 0.8)
-	env.ambient_light_energy = 0.9
+	env.ambient_light_energy = 0.5
+	# luce da dietro le spalle del figlio, alta: il viso della mamma si legge, la rosa fa ombre
+	luce_dir.global_transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.8, -0.6), Vector3.UP), luce_dir.global_position)
+	luce_dir.light_energy = 1.15
 	cam.fov = 50.0
 	var p := rose.position + Vector3(0, 1.65, 2.6)
 	cam.global_transform = Transform3D(Basis.looking_at(rose.position + Vector3(0, 1.45, 0) - p, Vector3.UP), p)
