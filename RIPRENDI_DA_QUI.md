@@ -203,7 +203,7 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
     (cerchio rosso = dove cade), Giove gravita' forte + vento + fulmini, Saturno schegge di ghiaccio dagli anelli.
     Da Saturno: scala d'oro e volo finale (Stelle Fisse, Primo Mobile) fino all'Empireo con la mamma (interrogatorio).
     Test visivi: $SP/proj/t_par.gd, t_par2.gd, t_par3.gd (copiare paradiso3d.gd in $SP/proj prima).
-  - **IL PROSSIMO ZIP E' IL 32 (31: 1/2/3 rispondono alla mamma nei livelli WASD, `risposte_numeri` in livello_base, false in call3d; 29: fix crash; 30: mano mamma sulla spalla vera, berretto sull'osso Head, polsi di Giulia).**
+  - **IL PROSSIMO ZIP E' IL 33 (32: BOSS FINALE `mamma_boss3d.gd` — la mamma gigante sulla Candida Rosa, 3 fasi, arma = telefono, 7 fastidi da mamma + pollo d'oro, finale col risveglio a letto; il Paradiso ora finisce nell'Empireo e passa al boss; scheda menu 15 BIS; modello fase 3 opzionale `mamma_mostro` da importare con tools/modelli_glb/tool_rig.gd; 31: 1/2/3 rispondono alla mamma nei livelli WASD).**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.

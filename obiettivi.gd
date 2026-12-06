@@ -39,7 +39,7 @@ const LISTA := [
 	["ACH_LV12", "Apra di più", "Sopravvivi al DENTISTA.", false, "", 0],
 	["ACH_LV13", "Lasciate ogni spunta blu", "Esci vivo dall'INFERNO.", false, "", 0],
 	["ACH_LV14", "Fronte pulita", "Cancella le 7 P del PURGATORIO.", false, "", 0],
-	["ACH_LV15", "La Divina Chiamata", "Arriva dalla mamma in PARADISO. Hai finito il gioco.", false, "", 0],
+	["ACH_LV15", "La Divina Chiamata", "Sconfiggi la mamma in PARADISO. Hai finito il gioco.", false, "", 0],
 	["ACH_TUTTI", "Rispondi alla mamma", "Completa tutti i 15 livelli.", false, "livelli_vinti", 15],
 	["ACH_PRIMO_KO", "Mamma, ti richiamo", "Perdi un livello per la prima volta.", false, "", 0],
 	["ACH_TESTARDO", "Testardo come tuo padre", "Perdi lo stesso livello 5 volte.", false, "", 0],
@@ -147,6 +147,8 @@ func fine_livello(scena: String, vinto: bool, errori: int, ansia: float) -> void
 		scena = "inferno3d"          # il boss e' la fine del livello 13
 	elif scena == "archivista3d":
 		scena = "purgatorio3d"       # l'Archivista e' la fine del livello 14
+	elif scena == "mamma_boss3d":
+		scena = "paradiso3d"         # la mamma e' la fine del livello 15 (e del gioco)
 	var i := LIVELLI.find(scena)
 	if i < 0:
 		return

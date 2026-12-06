@@ -2202,3 +2202,103 @@ Fulmine di Giove! Ti ha preso!	Jupiter's lightning! It got you!
 La mamma ha aspettato. Ha aspettato tanto.\nPoi ha chiuso la Candida Rosa e se n'è andata a messa.\n\"Ti ho lasciato il piatto nel forno. Dell'Empireo.\"	Mom waited. She waited a long time.\nThen she closed the Celestial Rose and went to mass.\n\"I left your plate in the oven. The Empyrean's.\"
 cammini (destra: guardi)	walk (right: look)
 salti / lancio dalla stella	jump / launch from the star
+# --- 15: il boss finale, LA MAMMA (mamma_boss3d.gd)
+LE SCARPE INFANGATE	THE MUDDY SHOES
+Prendi le scarpe e tirale sul TAPPETO	Grab the shoes and throw them on the RUG
+IL TAPPETO!!! HO APPENA PULITO PER TERRA!!!	THE RUG!!! I JUST CLEANED THE FLOOR!!!
+IL PALLONE	THE BALL
+Prendi il pallone e tiralo sul VASO	Grab the ball and throw it at the VASE
+IL VASO DELLA NONNA!!! IN CASA NO, TE L'HO DETTO MILLE VOLTE!!!	GRANDMA'S VASE!!! NOT IN THE HOUSE, I'VE TOLD YOU A THOUSAND TIMES!!!
+IL FRIGO APERTO	THE OPEN FRIDGE
+Apri il frigo (E) e lascialo aperto	Open the fridge (E) and leave it open
+CHIUDI QUEL FRIGO!!! NON DOBBIAMO RINFRESCARE IL PARADISO!!!	CLOSE THAT FRIDGE!!! WE'RE NOT AIR-CONDITIONING HEAVEN!!!
+LE LUCI ACCESE	THE LIGHTS LEFT ON
+Accendi tutte e 3 le lampade (E)	Turn on all 3 lamps (E)
+TUTTE ACCESE?! E LA BOLLETTA CHI LA PAGA, SAN PIETRO?!	ALL ON?! AND WHO PAYS THE BILL, SAINT PETER?!
+L'ASCIUGAMANO BAGNATO	THE WET TOWEL
+Prendi l'asciugamano bagnato e tiralo sul LETTO	Grab the wet towel and throw it on the BED
+L'ASCIUGAMANO BAGNATO SUL LETTO?! SUL LETTO?!	A WET TOWEL ON THE BED?! ON THE BED?!
+LE BRICIOLE	THE CRUMBS
+Siediti sul divano e mangia i biscotti (tieni E)	Sit on the sofa and eat the cookies (hold E)
+SUL DIVANO NO!!! LE BRICIOLE!!! HO APPENA PASSATO L'ASPIRAPOLVERE!!!	NOT ON THE SOFA!!! THE CRUMBS!!! I JUST VACUUMED!!!
+LA PORTA APERTA	THE OPEN DOOR
+Apri la porta (E) e lasciala aperta	Open the door (E) and leave it open
+CHIUDI LA PORTA!!! MA SEI NATO IN UNA STALLA?!	CLOSE THE DOOR!!! WERE YOU BORN IN A BARN?!
+Eccoti. Finalmente. Novecento chiamate. NOVECENTO.	There you are. Finally. Nine hundred calls. NINE HUNDRED.
+Ah, adesso vieni? Guarda che faccia. Non mangi.	Oh, NOW you show up? Look at that face. You're not eating.
+Adesso mi arrabbio sul serio. Conto fino a tre. UNO...	Now I'm really getting angry. I'm counting to three. ONE...
+Ah, cosi'? COSI'?! Va bene. Va benissimo.	Oh, is that how it is? IS IT?! Fine. Just fine.
+ADESSO... MI... HAI... STUFATO!!!	NOW... I'VE... HAD... ENOUGH!!!
+Il telefono?! Lo usi per TIRARMELO e non per CHIAMARMI?!	The phone?! You use it to THROW at me but not to CALL me?!
+Ahia! Ma l'hai pagato tu? No. L'ho pagato IO.	Ouch! Did you pay for that? No. I DID.
+Almeno adesso lo vedo, il telefono.	Well, at least now I get to see that phone.
+Guarda che schermo rotto. Come la mia pazienza.	Look at that cracked screen. Just like my patience.
+Ah, quindi FUNZIONA. E perche' non mi rispondevi?	Oh, so it WORKS. Then why weren't you answering?
+E chiudi 'sto frigo! Che ci vuole?!	Close this fridge! How hard is it?!
+Sempre io devo fare tutto. SEMPRE IO.	Always me doing everything. ALWAYS ME.
+La porta. Chiusa. Visto? Non e' difficile.	The door. Closed. See? It's not hard.
+UN POLLO?! D'ORO?! MA DOVE L'HAI PRESO?!	A CHICKEN?! A GOLDEN ONE?! WHERE DID YOU EVEN GET THAT?!
+...va bene. Hai vinto tu. Pero'... hai mangiato?	...fine. You win. But... have you eaten?
+METTITI LA MAGLIA!	PUT ON A SWEATER!
+RISPONDI QUANDO TI CHIAMO!	ANSWER WHEN I CALL YOU!
+CON CHI ESCI?!	WHO ARE YOU GOING OUT WITH?!
+QUANDO TI SPOSI?!	WHEN ARE YOU GETTING MARRIED?!
+GUARDAMI QUANDO TI PARLO!	LOOK AT ME WHEN I'M TALKING TO YOU!
+LA MAMMA	MOM
+LA MAMMA FURIOSA	FURIOUS MOM
+FASE 1	PHASE 1
+FASE 2: SI E' ARRABBIATA	PHASE 2: SHE'S ANGRY
+FASE 3: FURIA	PHASE 3: FURY
+STA SBOTTANDO: COLPISCILA! (danno doppio)	SHE'S LOSING IT: HIT HER! (double damage)
+IN MANO: 	IN HAND: 
+In cima al Paradiso, sulla Candida Rosa, c'e' LEI. Di persona. Niente telefonate: ce l'hai davanti.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli      SHIFT  scatto\nCLIC / F  tiri il TELEFONO (fa pochissimo: poi corri a riprenderlo)\nE  usi le cose (frigo, luci, porta, divano...)\n\nSull'arena compaiono le COSE CHE FANNO IMPAZZIRE LE MAMME: falle e le togli un sacco di vita.\nE se vedi il POLLO D'ORO... un colpo solo. Usalo bene.	At the top of Heaven, on the Celestial Rose, there's HER. In person. No phone calls: she's right in front of you.\n\nW A S D  move      MOUSE  look and aim      SPACE  roll      SHIFT  sprint\nCLICK / F  throw the PHONE (barely hurts: then run and pick it up)\nE  use things (fridge, lights, door, sofa...)\n\nTHINGS THAT DRIVE MOMS CRAZY appear in the arena: do them and she loses a ton of health.\nAnd if you see the GOLDEN CHICKEN... one shot only. Use it well.
+Hai sconfitto la mamma.\nO forse era solo un sogno.\n\nGrazie per aver giocato!	You defeated Mom.\nOr maybe it was just a dream.\n\nThanks for playing!
+RIMPROVERI	SCOLDINGS
+CLIC tira il telefono   ·   E usa le cose   ·   SPAZIO rotola   ·   SHIFT scatto	CLICK throw the phone   ·   E use things   ·   SPACE roll   ·   SHIFT sprint
+Il telefono e' per terra: vai a riprenderlo!	Your phone is on the ground: go pick it up!
+Troppi rimproveri.\nSei in punizione. Per l'eternita'.\nSenza telefono.	Too many scoldings.\nYou're grounded. For all eternity.\nNo phone.
+in mano	in hand
+in volo...	flying...
+per terra: riprendilo!	on the ground: pick it up!
+SCARPE INFANGATE	MUDDY SHOES
+PALLONE	BALL
+ASCIUGAMANO BAGNATO	WET TOWEL
+POLLO D'ORO	GOLDEN CHICKEN
+POLLO D'ORO! Un colpo solo: mira bene!	GOLDEN CHICKEN! One shot only: aim well!
+Mancata! Il pollo d'oro e' tornato in cielo.	Missed! The golden chicken flew back to the sky.
+TELEFONATA IN TESTA!	PHONE TO THE HEAD!
+TELEFONATA!	PHONE HIT!
+POLLATA LEGGENDARIA!!!	LEGENDARY CHICKEN STRIKE!!!
+E  apri il frigo	E  open the fridge
+E  apri la porta	E  open the door
+E  accendi la lampada	E  turn on the lamp
+E  siediti e mangia i biscotti	E  sit down and eat the cookies
+Ti sei alzato: le briciole non bastano!	You got up: not enough crumbs!
+Mangia...	Eating...
+Lascialo aperto!	Leave it open!
+Troppo tardi: la mamma ha rimesso a posto.	Too late: Mom tidied it up.
+E' COMPARSO: 	IT APPEARED: 
+ODDIO! 	OH MY GOD! 
+E' COMPARSO IL POLLO D'ORO!	THE GOLDEN CHICKEN HAS APPEARED!
+CHI HA APERTO?! Chiudi subito!	WHO OPENED THAT?! Close it right now!
+Travolto dalla mamma furiosa!	Run over by furious Mom!
+Fiuu... aspetta... un attimo... la pressione...	Phew... wait... one second... my blood pressure...
+LA MAMMA SI E' ARRABBIATA!	MOM IS ANGRY!
+LA MAMMA E' DIVENTATA UN MOSTRO! E' PIU' LENTA... MA FA MALISSIMO	MOM TURNED INTO A MONSTER! SHE'S SLOWER... BUT SHE HITS REALLY HARD
+MESTOLATA!	LADLE SMASH!
+Ti ha tirato un pezzo di Paradiso!	She threw a piece of Heaven at you!
+L'onda d'urto!	The shockwave!
+Ci hai messo troppo.\nLa mamma si e' stancata di aspettare\ne ha chiamato la nonna. Anche lei e' in Paradiso.	You took too long.\nMom got tired of waiting\nand called Grandma. She's in Heaven too.
+Ti resta 1 tentativo contro la mamma.	You have 1 try left against Mom.
+Ti restano %d tentativi contro la mamma.	You have %d tries left against Mom.
+Tentativi finiti: si riprova la mamma, con 3 tentativi.	Out of tries: back to Mom, with 3 tries.
+ALZATI CHE E' TARDI!!! SONO LE SETTE E MEZZA!!! E HAI LA SVEGLIA CHE SUONA DA UN'ORA!!!	GET UP, YOU'RE LATE!!! IT'S HALF PAST SEVEN!!! AND YOUR ALARM HAS BEEN RINGING FOR AN HOUR!!!
+ALZATI CHE E' TARDI!!!	GET UP, YOU'RE LATE!!!
+tiri il telefono	throw the phone
+usi le cose (tieni premuto sul divano)	use things (hold on the sofa)
+15 BIS - LA MAMMA	15 BIS - MOM
+Livello extra: il boss finale. Lei. Di persona. Sulla Candida Rosa.	Extra level: the final boss. Her. In person. On the Celestial Rose.
+Livello extra: si sblocca arrivando al Paradiso (livello 15).	Extra level: unlocks when you reach Heaven (level 15).
+Eccoti. Finalmente. Novecento chiamate. Adesso facciamo i conti. DI PERSONA.	There you are. Finally. Nine hundred calls. Now we settle this. IN PERSON.
+Sconfiggi la mamma in PARADISO. Hai finito il gioco.	Defeat Mom in HEAVEN. You finished the game.
+Era tutto un sogno.\nAlzati, che e' tardi.	It was all a dream.\nGet up, you're late.

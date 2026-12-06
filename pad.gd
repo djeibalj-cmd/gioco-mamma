@@ -53,6 +53,7 @@ const MAPPE := {
 	"lucifero3d": {"RT": KEY_F, "RB": KEY_SHIFT},
 	# l'Archivista (boss del Purgatorio): stessi comandi di Lucifero
 	"archivista3d": {"RT": KEY_F, "RB": KEY_SHIFT},
+	"mamma_boss3d": {"RT": KEY_F, "RB": KEY_SHIFT, "X": KEY_E},
 	# Purgatorio (parkour): RT si aggrappa, RB corre, LB lumino
 	"purgatorio3d": {"RT": KEY_E, "RB": KEY_SHIFT, "LB": KEY_Q},
 }
@@ -76,6 +77,7 @@ const LEGENDE := {
 	"paradiso3d": [[["STICK"], "cammini (destra: guardi)"], [["A"], "salti / lancio dalla stella"], [["RB"], "corri"], [["X", "Y", "B"], "la mamma"]],
 	"lucifero3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
 	"archivista3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
+	"mamma_boss3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri il telefono"], [["X"], "usi le cose (tieni premuto sul divano)"]],
 }
 
 const COLORI := {

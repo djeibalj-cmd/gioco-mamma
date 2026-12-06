@@ -34,12 +34,14 @@ const LEVELS := [
 	["PARADISO", "La Divina Chiamata, III. Lassu' ti aspetta lei.", "3D"],
 	["13 BIS - LUCIFERO", "Livello extra: il boss dell'Inferno, subito, senza rifare la caduta.", "3D"],
 	["14 BIS - L'ARCHIVISTA", "Livello extra: il boss del Purgatorio, subito, senza rifare la salita.", "3D"],
+	["15 BIS - LA MAMMA", "Livello extra: il boss finale. Lei. Di persona. Sulla Candida Rosa.", "3D"],
 ]
 const BIS := 15                    # indice della scheda "13 bis" (Lucifero diretto): si sblocca col livello 13
 const BIS2 := 16                   # indice della scheda "14 bis" (l'Archivista diretto): si sblocca col livello 14
+const BIS3 := 17                   # indice della scheda "15 bis" (la mamma, boss finale): si sblocca col livello 15
 const SCENES := ["res://cameriere3d.tscn", "res://appuntamento3d.tscn", "res://fuga3d.tscn", "res://colloquio3d.tscn", "res://mamma3d.tscn",
 	"res://funambolo3d.tscn", "res://funerale3d.tscn", "res://call3d.tscn", "res://patente3d.tscn", "res://eredita3d.tscn",
-	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn", "res://lucifero3d.tscn", "res://archivista3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
+	"res://aldila3d.tscn", "res://dentista3d.tscn", "res://inferno3d.tscn", "res://purgatorio3d.tscn", "res://paradiso3d.tscn", "res://lucifero3d.tscn", "res://archivista3d.tscn", "res://mamma_boss3d.tscn"]         # "" = livello segnaposto (scheda "IN ARRIVO")
 const SHOUTS := ["RISPONDI!!!", "HAI MANGIATO?!", "PRONTO?!?", "TI SEI COPERTO?!", "CHIAMA LA ZIA!", "MADONNA MIA!"]
 const ORANGE := Color(1.0, 0.6, 0.26)
 const BOMB_O := Vector3(-500.0, 0.0, 0.0)
@@ -85,7 +87,7 @@ var bomb_off := Vector3.ZERO
 var shout2d: Label
 const PER_PAGE := 5
 const CartaLivello := preload("res://carta_livello.gd")
-const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila", "dentista", "inferno", "purgatorio", "paradiso", "inferno", "purgatorio"]
+const TEMI_LIVELLI := ["cameriere", "appuntamento", "fuga", "colloquio", "mamma", "funambolo", "funerale", "call", "patente", "eredita", "aldila", "dentista", "inferno", "purgatorio", "paradiso", "inferno", "purgatorio", "paradiso"]
 var desc_lbl: Label
 var level_pages: Array[Control] = []
 var page_idx := 0
@@ -634,7 +636,7 @@ func _build_ui() -> void:
 func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var data: Array = LEVELS[i]
 	var soon := str(SCENES[i]) == ""
-	var locked := (i >= unlocked and not (i == BIS and unlocked >= 13) and not (i == BIS2 and unlocked >= 14)) or soon
+	var locked := (i >= unlocked and not (i == BIS and unlocked >= 13) and not (i == BIS2 and unlocked >= 14) and not (i == BIS3 and unlocked >= 15)) or soon
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
 	for st in ["normal", "hover", "pressed", "disabled"]:
@@ -649,9 +651,11 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 		card.etichetta = "13b"
 	elif i == BIS2:
 		card.etichetta = "14b"
+	elif i == BIS3:
+		card.etichetta = "15b"
 	card.title = str(data[0])
 	card.tema = TEMI_LIVELLI[i] if i < TEMI_LIVELLI.size() else ""
-	card.boss = i == 4 or i == 9 or i == 14 or i == BIS or i == BIS2
+	card.boss = i == 4 or i == 9 or i == 14 or i == BIS or i == BIS2 or i == BIS3
 	card.locked = locked
 	card.soon = soon
 	card.size = sz
@@ -680,7 +684,9 @@ func _show_desc(i: int) -> void:
 		desc_lbl.text = tr("Livello extra: si sblocca arrivando all'Inferno (livello 13).")
 	elif i == BIS2 and unlocked < 14:
 		desc_lbl.text = tr("Livello extra: si sblocca arrivando al Purgatorio (livello 14).")
-	elif i >= unlocked and i != BIS and i != BIS2:
+	elif i == BIS3 and unlocked < 15:
+		desc_lbl.text = tr("Livello extra: si sblocca arrivando al Paradiso (livello 15).")
+	elif i >= unlocked and i != BIS and i != BIS2 and i != BIS3:
 		desc_lbl.text = tr("Livello %d: bloccato. Vinci il livello %d per sbloccarlo.") % [i + 1, i]
 	else:
 		desc_lbl.text = str(LEVELS[i][1])
@@ -911,6 +917,8 @@ func _start_level(i: int) -> void:
 	elif i == BIS2:
 		# l'Archivista diretto: finiti i tentativi si riprova lui (non si torna a meta' salita)
 		Commedia.salva({"tentativi": 3, "bis": 2})
+	elif i == BIS3:
+		Commedia.salva({"tentativi": 3, "bis": 3})
 	elif i >= 12 and i <= 14:
 		Commedia.salva({"bis": 0, "meta": 0})
 	var tw := create_tween()

@@ -33,7 +33,7 @@ const WIN_LINES := {
 	"dentista": "Zero carie.\n380 euro.",
 	"inferno": "Uscito dall'Inferno.\nOdore di fumo: 100%",
 	"purgatorio": "7 P cancellate.\nLa fronte e' pulita.",
-	"paradiso": "La mamma ti abbraccia.\nFINE.",
+	"paradiso": "Era tutto un sogno.\nAlzati, che e' tardi.",
 }
 const LOSE_LINES := {
 	"cameriere": "Il panino e' caduto.\nCome i tuoi sogni.",

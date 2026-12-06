@@ -1587,15 +1587,12 @@ func _start_empireo() -> void:
 	cam.fov = 50.0
 	var p := rose.position + Vector3(0, 1.65, 2.6)
 	cam.global_transform = Transform3D(Basis.looking_at(rose.position + Vector3(0, 1.45, 0) - p, Vector3.UP), p)
-	# l'interrogatorio finale: solo domande sue, piu' veloci
+	# niente piu' telefonate: la mamma e' li', di persona. Due parole e poi... lo scontro finale (mamma_boss3d)
 	waiting = false
 	hud.clear_question()
-	gap_timer = 2.5
-	q_slow = 4.6
-	q_fast = 4.0
-	gap_min = 0.7
-	gap_max = 1.2
-	hud.say("Mamma", "Eccoti. Finalmente. Siediti. No, stai in piedi. Rispondimi.", Color(1, 0.82, 0.9))
+	gap_timer = 999.0
+	call_enabled = false
+	hud.say("Mamma", "Eccoti. Finalmente. Novecento chiamate. Adesso facciamo i conti. DI PERSONA.", Color(1, 0.82, 0.9))
 
 
 func _on_mom_bad(_timeout: bool) -> void:
@@ -1613,12 +1610,16 @@ func _update_empireo(delta: float) -> void:
 	luce = minf(100.0, luce + delta * 20.0)
 	hud.set_meter(luce)
 	hud.set_stress(ansia / 100.0)
-	# finite le domande: l'abbraccio
-	if final_deck.is_empty() and not waiting and end_t < 0.0 and state == S.PLAY:
-		_begin_ending()
-		end_t = 0.0
-		Forme.sfx(self, "abbraccio.wav", 0.0)
-		hud.say("Mamma", "Vieni qua.", Color(1, 0.82, 0.9))
+	# dopo il saluto: bianco e si passa al boss finale (la mamma sulla Candida Rosa)
+	if emp_t > 4.5 and ui != null:
+		ui.white = minf(1.0, (emp_t - 4.5) / 1.5)
+	if emp_t > 6.2 and state == S.PLAY:
+		state = S.OVER
+		var c := Commedia.carica()
+		Commedia.salva({"sbagli": int(c.get("sbagli", 0)) + sbagli, "tentativi": 3})
+		if music != null:
+			music.stop()
+		get_tree().change_scene_to_file("res://mamma_boss3d.tscn")
 
 
 func _time_up() -> void:
@@ -1637,6 +1638,8 @@ func _animate(delta: float) -> void:
 		ui.hurt = maxf(0.0, ui.hurt - delta * 1.6)
 		if end_t >= 0.0:
 			ui.white = minf(1.0, end_t / 3.5)
+		elif empireo and emp_t > 4.5:
+			pass
 		elif volo.is_empty() or int(volo.get("to", 0)) >= 0:
 			ui.white = maxf(0.0, ui.white - delta * 0.8)
 	if env != null:

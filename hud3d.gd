@@ -890,6 +890,8 @@ func _level_theme() -> String:
 		var f: String = (p.get_script() as Script).resource_path.get_file().get_basename().replace("3d", "")
 		if f == "lucifero":
 			f = "inferno"
+		elif f == "mamma_boss":
+			f = "paradiso"
 		if TEMI.has(f):
 			return f
 	return "mamma"
