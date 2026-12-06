@@ -196,7 +196,14 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
   - zip 27: i personaggi erano "storpiati": riduzione dei poligoni troppo forte (500k -> 50k) rompeva faccia e
     cuciture delle texture. Rifatti con `TRIS=170000` (= LOD da ~93-136k triangoli, identico all'originale a vista).
     NON scendere sotto ~90k triangoli con questi modelli. Sorgenti GLB: chiedere all'utente (non sono nel repo).
-  - **IL PROSSIMO ZIP E' IL 28.**
+  - zip 28: PARADISO RIFATTO (paradiso3d.gd). Niente piu' cerchi: i 7 cieli sono PIANETI veri con la loro gravita'
+    (prima persona, cammini tutto intorno anche a testa in giu'). Su ogni pianeta tocchi 3 anime -> si accende la
+    stella di lancio -> ci sali e premi SPAZIO -> voli (curva di bezier) al pianeta dopo. Regole: Luna gravita' bassa,
+    Mercurio sole che gira (la parte illuminata brucia), Venere coppie che volano basse, Sole eruzioni, Marte meteore
+    (cerchio rosso = dove cade), Giove gravita' forte + vento + fulmini, Saturno schegge di ghiaccio dagli anelli.
+    Da Saturno: scala d'oro e volo finale (Stelle Fisse, Primo Mobile) fino all'Empireo con la mamma (interrogatorio).
+    Test visivi: $SP/proj/t_par.gd, t_par2.gd, t_par3.gd (copiare paradiso3d.gd in $SP/proj prima).
+  - **IL PROSSIMO ZIP E' IL 29.**
 
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.
