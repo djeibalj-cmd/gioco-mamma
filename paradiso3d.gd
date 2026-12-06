@@ -570,8 +570,8 @@ func _build_rose() -> void:
 	rose.position = emp_pos
 	rose.visible = false
 	add_child(rose)
-	var petal := Forme.mat("petalo_rosa", "raso", {"albedo_color": Color(1.0, 0.97, 0.95), "emission_enabled": true, "emission": Color(1.0, 0.95, 0.9),
-		"emission_energy_multiplier": 0.4, "roughness": 0.5})
+	var petal := Forme.mat("petalo_rosa2", "", {"albedo_color": Color(1.0, 0.95, 0.93), "emission_enabled": true, "emission": Color(1.0, 0.9, 0.86),
+		"emission_energy_multiplier": 0.3, "roughness": 0.45, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.3})
 	for row in 5:
 		var n := 10 + row * 4
 		var r := 3.5 + float(row) * 2.6
