@@ -347,7 +347,7 @@ func _build_pianeta(k: int) -> void:
 	var am := ShaderMaterial.new()
 	am.shader = _atm_shader()
 	am.set_shader_parameter("col", P["atm"])
-	am.set_shader_parameter("forza", 2.6 if tipo == 3 else (0.8 if tipo == 2 else 1.2))
+	am.set_shader_parameter("forza", 1.5 if tipo == 3 else (0.8 if tipo == 2 else 1.2))
 	var asm := SphereMesh.new()
 	var ar := r * (1.35 if tipo == 3 else 1.08)
 	Forme.put(asm, {"radius": ar, "height": ar * 2.0, "radial_segments": 64, "rings": 32})
@@ -706,8 +706,8 @@ void fragment() {
 		vec3 hot = mix(vec3(1.0, 0.32, 0.04), vec3(1.0, 0.86, 0.45), s1);
 		// crosta piu' scura dove si cammina (granuli), plasma acceso nelle crepe
 		float crosta = smoothstep(0.42, 0.62, fbm(dir * 6.0 + 2.0));
-		col = mix(hot * 0.5, a * vec3(0.32, 0.18, 0.1), crosta);
-		emc = hot * (1.6 + 2.2 * g2) * mix(1.0, 0.18, crosta);
+		col = mix(hot * 0.35, a * vec3(0.26, 0.14, 0.08), crosta);
+		emc = hot * (0.55 + 1.1 * g2) * mix(1.0, 0.08, crosta);
 	} else if (tipo == 4) {
 		float c = crateri(dir * 4.0);
 		col *= clamp(1.0 + c * 0.6, 0.5, 1.3);
