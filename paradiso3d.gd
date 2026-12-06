@@ -577,12 +577,12 @@ func _build_rose() -> void:
 		var r := 3.5 + float(row) * 2.6
 		for j in n:
 			var a := float(j) / float(n) * TAU + float(row) * 0.2
-			Forme.mi(rose, Forme.sphere(1.0, 14), petal, Vector3(cos(a) * r, float(row) * 1.2 - 0.3, sin(a) * r), Vector3(0, -rad_to_deg(a), 25.0 + float(row) * 8.0),
+			Forme.mi(rose, Forme.sphere(1.0, 32), petal, Vector3(cos(a) * r, float(row) * 1.2 - 0.3, sin(a) * r), Vector3(0, -rad_to_deg(a), 25.0 + float(row) * 8.0),
 				Vector3(1.4, 0.18, 0.9 + float(row) * 0.15))
 	var cloud := Forme.mat("nuvola_angelo", "", {"albedo_color": Color(1, 1, 1), "roughness": 1.0, "emission_enabled": true, "emission": Color(0.9, 0.92, 1.0), "emission_energy_multiplier": 0.35})
 	for k in 8:
 		var a := float(k) / 8.0 * TAU
-		Forme.mi(rose, Forme.sphere(0.6, 12), cloud, Vector3(cos(a) * 0.9, -0.1, sin(a) * 0.9))
+		Forme.mi(rose, Forme.sphere(0.6, 24), cloud, Vector3(cos(a) * 0.9, -0.1, sin(a) * 0.9))
 	mamma = Corpo.new("mamma")
 	mamma.modello = "mamma"
 	mamma.position = Vector3(0, 0.15, 0)
