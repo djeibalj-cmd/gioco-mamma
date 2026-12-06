@@ -102,8 +102,10 @@ class Cielo extends Control:
 			_vignetta(Color(0.8, 0.05, 0.05, 0.6 * hurt))
 		if banner_t > 0.0:
 			var a := clampf(banner_t, 0.0, 1.0) * clampf((5.0 - banner_t) * 2.0, 0.0, 1.0)
+			draw_string_outline(font_b, Vector2(0, 262), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, 8, Color(0.08, 0.04, 0.12, a * 0.55))
 			draw_string(font_b, Vector2(0, 262), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, Color(1, 0.96, 0.82, a))
 			if banner_sub != "":
+				draw_multiline_string_outline(font_m, Vector2(300, 302), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, 6, Color(0.08, 0.04, 0.12, a * 0.55))
 				draw_multiline_string(font_m, Vector2(300, 302), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, Color(1, 0.9, 0.7, a * 0.95))
 		if anime_on:
 			# le tre anime del pianeta: tre luci (piene = prese), poi la stella
@@ -629,7 +631,7 @@ void sky() {
 	col += vec3(stelle(d, 160.0, 0.982)) + vec3(1.0, 0.9, 0.8) * stelle(d, 420.0, 0.965) * 0.5 * (0.6 + band);
 	// in alto, lontanissima, la luce dell'Empireo: cresce salendo
 	float emp = pow(max(d.y, 0.0), 5.0);
-	col += vec3(1.0, 0.88, 0.6) * emp * (0.25 + luce * 2.2);
+	col += vec3(1.0, 0.88, 0.6) * emp * (0.25 + luce * 1.2);
 	col = mix(col, vec3(1.0, 0.95, 0.85), luce * luce * 0.6 * smoothstep(-0.2, 0.6, d.y));
 	COLOR = col;
 }
@@ -1117,7 +1119,7 @@ func _update_volo(delta: float) -> void:
 	cam.fov = lerpf(75.0, float(volo["fov"]), sin(k * PI))
 	if to < 0:
 		# le Stelle Fisse, il Primo Mobile, poi la luce
-		sky_mat.set_shader_parameter("luce", s)
+		sky_mat.set_shader_parameter("luce", pow(smoothstep(0.3, 1.0, k), 2.0))
 		if k > 0.28 and ui.banner != "CIELO DELLE STELLE" and k < 0.6:
 			ui.banner = "CIELO DELLE STELLE"
 			ui.banner_sub = "Nonno Virgilio, da lontano: \"Salutala da parte mia!\""
