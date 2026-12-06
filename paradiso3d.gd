@@ -500,6 +500,24 @@ func _anima(parent: Node3D, dn: Vector3, r: float) -> Dictionary:
 	halo.material_override = hm
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	n.add_child(halo)
+	# scintille che salgono dall'anima (in coordinate locali: "su" e' la normale del pianeta)
+	var pt := CPUParticles3D.new()
+	var pq := QuadMesh.new()
+	pq.size = Vector2(0.16, 0.16)
+	pt.mesh = pq
+	var pm := StandardMaterial3D.new()
+	Forme.put(pm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+		"billboard_mode": BaseMaterial3D.BILLBOARD_PARTICLES, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": Color(1.0, 0.9, 0.6), "vertex_color_use_as_albedo": true})
+	pt.material_override = pm
+	Forme.put(pt, {"amount": 16, "lifetime": 1.8, "local_coords": true, "emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.35,
+		"direction": Vector3.UP, "spread": 25.0, "initial_velocity_min": 0.3, "initial_velocity_max": 0.8, "gravity": Vector3.ZERO,
+		"scale_amount_min": 0.5, "scale_amount_max": 1.2})
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 0.95, 0.75, 1))
+	grad.set_color(1, Color(1, 0.7, 0.3, 0))
+	pt.color_ramp = grad
+	pt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(pt)
 	var lt := OmniLight3D.new()
 	Forme.put(lt, {"light_color": Color(1.0, 0.88, 0.6), "light_energy": 1.4, "omni_range": 5.0})
 	n.add_child(lt)
