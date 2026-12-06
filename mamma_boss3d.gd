@@ -6,7 +6,7 @@ extends "res://lucifero3d.gd"
 # Sull'arena compaiono le COSE CHE FANNO IMPAZZIRE LE MAMME: fatte = ~10% della sua vita e lei "sbotta"
 # (resta ferma a urlare: i colpi fanno il doppio). Scarpe infangate sul TAPPETO, pallone sul VASO, frigo aperto,
 # luci accese, asciugamano bagnato sul letto, briciole sul divano, porta aperta.
-# POLLO D'ORO: arma leggendaria, un colpo solo (centrata o no, sparisce).
+# POLLO DI GOMMA: arma leggendaria, un colpo solo (centrata o no, sparisce).
 # Fasi: 1 normale (100-66%), 2 difficile (66-33%), 3 MAMMA FURIOSA (mezza mostro: lenta, ma picchia forte).
 # Fine: schermo nero, apri gli occhi nel tuo letto e la mamma urla che e' tardi.
 # Modello della fase 3: se c'e' assets/modelli/mamma_mostro_* (tools/modelli_glb/tool_rig.gd) usa quello,
@@ -21,6 +21,7 @@ const DMG_TEL := 1.6
 const DMG_TEL_TESTA := 2.6
 const DMG_EVENTO := 10.0
 const DMG_POLLO := 15.0
+const APRI_T := 3.2          # quanto deve restare aperto il frigo / la porta
 const EV_DURATA := 42.0
 const MOM_COL := Color(1.0, 0.62, 0.78)
 const FURIA_COL := Color(1.0, 0.4, 0.32)
@@ -54,7 +55,7 @@ const M_TELEFONO := [
 	"Ah, quindi FUNZIONA. E perche' non mi rispondevi?",
 ]
 const M_CHIUDE := ["E chiudi 'sto frigo! Che ci vuole?!", "Sempre io devo fare tutto. SEMPRE IO.", "La porta. Chiusa. Visto? Non e' difficile."]
-const M_POLLO := "UN POLLO?! D'ORO?! MA DOVE L'HAI PRESO?!"
+const M_POLLO := "UN POLLO DI GOMMA?! MA DOVE L'HAI PRESO?! E SMETTILA DI FARLO STRILLARE!"
 const M_FINE := "...va bene. Hai vinto tu. Pero'... hai mangiato?"
 const URLI := ["HAI MANGIATO?!", "METTITI LA MAGLIA!", "RISPONDI QUANDO TI CHIAMO!", "CON CHI ESCI?!", "QUANDO TI SPOSI?!", "GUARDAMI QUANDO TI PARLO!"]
 
@@ -66,9 +67,17 @@ var sky_mat: ShaderMaterial
 var tele_sh: Shader
 var onda_sh: Shader
 var raggio_sh: Shader
+var volanti: Array = []            # le cose della casa che galleggiano in cielo: {"n", "p", "ph", "rot"}
+var lenzuola_sh: Shader
+var suolo_onda_sh: Shader
 var onda_mesh: ArrayMesh
 var bt := 0.0                     # tempo nello stato del boss
 var bspd := 0.0
+var gira_snd := 0.0
+var hit_gira := 0.0
+var salto_da := Vector3.ZERO
+var salto_a := Vector3.ZERO
+var salto_mark: Node3D = null
 var scala := S_M
 var stun_mul := 1.0
 var lanciata := false
@@ -267,7 +276,7 @@ func _init() -> void:
 	music_db = -9.0
 	call_enabled = false
 	risposte_numeri = false
-	intro_text = "In cima al Paradiso, sulla Candida Rosa, c'e' LEI. Di persona. Niente telefonate: ce l'hai davanti.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli      SHIFT  scatto\nCLIC / F  tiri il TELEFONO (fa pochissimo: poi corri a riprenderlo)\nE  usi le cose (frigo, luci, porta, divano...)\n\nSull'arena compaiono le COSE CHE FANNO IMPAZZIRE LE MAMME: falle e le togli un sacco di vita.\nE se vedi il POLLO D'ORO... un colpo solo. Usalo bene."
+	intro_text = "In cima al Paradiso, sulla Candida Rosa, c'e' LEI. Di persona. Niente telefonate: ce l'hai davanti.\n\nW A S D  ti muovi      MOUSE  guardi e miri      SPAZIO  rotoli      SHIFT  scatto\nCLIC / F  tiri il TELEFONO (fa pochissimo: poi corri a riprenderlo)\nE  usi le cose (frigo, luci, porta, divano...)\n\nSull'arena compaiono le COSE CHE FANNO IMPAZZIRE LE MAMME: falle e le togli un sacco di vita.\nE se vedi il POLLO DI GOMMA... un colpo solo. Usalo bene."
 	win_text = "Hai sconfitto la mamma.\nO forse era solo un sogno.\n\nGrazie per aver giocato!"
 	mom_questions = []
 
@@ -296,6 +305,7 @@ func _build_level() -> void:
 	_build_rosa()
 	_build_nuvole_mare()
 	_build_polline()
+	_build_arredi()
 	# la mamma
 	mom = Corpo.new("mamma")
 	mom.modello = "mamma"
@@ -333,13 +343,27 @@ func _build_level() -> void:
 
 
 func _build_hand() -> void:
-	super._build_hand()
-	# in mano il telefono (al posto della ciabatta)
-	for ch in hand_slipper.get_children():
-		hand_slipper.remove_child(ch)
-		ch.queue_free()
-	# lungo l'asse del pugno (come la ciabatta), stretto per gli ultimi 3-4 cm in basso
-	_tel_mesh(hand_slipper, 1.0).transform = Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3(0, 0.0, -0.04))
+	# la tua mano destra: palmo aperto verso di te, il telefono appoggiato nel palmo (schermo verso gli occhi),
+	# come quando lo guardi. Le dita stanno dietro il telefono, il pollice di lato sul bordo.
+	var skin := Forme.mat("pelle_io", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "normal_scale": 0.5})
+	var hoodie := Forme.mat("felpa", "velluto", {"albedo_color": Color(0.42, 0.43, 0.46), "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9), "normal_scale": 0.5})
+	var rib := Forme.mat("felpa_polsino", "persiana", {"albedo_color": Color(1.1, 1.1, 1.15) * 0.4, "uv1_scale": Vector3(1, 6, 1)})
+	var rig := Node3D.new()
+	cam.add_child(rig)
+	hand = Node3D.new()                 # Y = verso le dita, Z = fuori dal palmo
+	rig.add_child(hand)
+	var mi := MeshInstance3D.new()
+	mi.mesh = Ragazza._mesh(GD.MANO_RILASSATA, false)
+	mi.material_override = skin
+	mi.position = -Ragazza.GRIP
+	hand.add_child(mi)
+	hand_slipper = Node3D.new()         # quello che tieni: davanti al palmo
+	hand.add_child(hand_slipper)
+	hand_slipper.position = Vector3(-0.004, 0.028, 0.026)
+	fore = Forme.mi(rig, A.avambraccio(0.3, 0.049, 0.041, 0.9, 0.8), hoodie)
+	cuff = Forme.mi(rig, Forme.cyl(0.042, 0.042, 0.04, 20), rib)
+	_tel_mesh(hand_slipper, 1.0)
+	_no_shadow(rig)
 
 
 func _after_hud() -> void:
@@ -416,6 +440,8 @@ func _release() -> void:
 		(o["n"] as Node3D).visible = true
 		(o["n"] as Node3D).global_position = start
 		Forme.sfx(self, "lancio.wav", -3.0, 0.9)
+		if o["tipo"] == "pollo":
+			_squit(-1.0)
 	else:
 		tel["stato"] = "volo"
 		tel["pos"] = start
@@ -552,7 +578,7 @@ func _aggiorna_ui() -> void:
 	mui.tel_txt = tr("in mano") if st == "mano" else (tr("in volo...") if st == "volo" or st == "rimbalzo" else tr("per terra: riprendilo!"))
 	mui.mano_txt = ""
 	if not tenuto.is_empty():
-		mui.mano_txt = tr({"scarpe": "SCARPE INFANGATE", "pallone": "PALLONE", "asciugamano": "ASCIUGAMANO BAGNATO", "pollo": "POLLO D'ORO"}.get(tenuto["tipo"], ""))
+		mui.mano_txt = tr({"scarpe": "SCARPE INFANGATE", "pallone": "PALLONE", "asciugamano": "ASCIUGAMANO BAGNATO", "pollo": "POLLO DI GOMMA"}.get(tenuto["tipo"], ""))
 	mui.hp = hp / BOSS_HP
 	mui.fase = phase
 	mui.tries = tries
@@ -620,7 +646,8 @@ func _update_cose(delta: float) -> void:
 					Forme.sfx(self, "fruscio.wav", -2.0, 1.2)
 					if o["tipo"] == "pollo":
 						Forme.sfx(self, "coro.ogg", -6.0)
-						hud.notice(tr("POLLO D'ORO! Un colpo solo: mira bene!"))
+						_squit(0.0)
+						hud.notice(tr("POLLO DI GOMMA! Un colpo solo: mira bene!"))
 					_aggiorna_mano()
 			"volo":
 				var p0: Vector3 = o["pos"]
@@ -656,7 +683,8 @@ func _update_cose(delta: float) -> void:
 					if o["tipo"] == "pollo":
 						# un colpo solo: se manca, torna in cielo
 						_scintille(p1, Color(1.0, 0.85, 0.3), 1.2)
-						hud.notice(tr("Mancata! Il pollo d'oro e' tornato in cielo."))
+						hud.notice(tr("Mancato! Il pollo di gomma e' tornato in cielo."))
+						_squit(-6.0)
 						Forme.sfx(self, "trombone_triste.wav", -10.0, 1.4)
 						pollo_on = false
 						pollo_cd = 40.0
@@ -732,7 +760,9 @@ func _colpo_pollo(at: Vector3) -> void:
 	pollo_cd = 55.0
 	_danno(DMG_POLLO)
 	_scintille(at, Color(1.0, 0.85, 0.3), 3.0)
-	Forme.sfx(self, "quack.wav", 2.0, 0.7)
+	_squit(3.0)
+	get_tree().create_timer(0.18).timeout.connect(_squit.bind(1.0))
+	get_tree().create_timer(0.4).timeout.connect(_squit.bind(-2.0))
 	Forme.sfx(self, "coro.ogg", -2.0)
 	Forme.sfx(self, "tuono.wav", -6.0, 1.4)
 	shake = 1.0
@@ -802,7 +832,7 @@ func _update_eventi(delta: float) -> void:
 						(it["fx"] as CPUParticles3D).emitting = aperto
 					if aperto:
 						it["t"] = float(it["t"]) + delta
-						if float(it["t"]) >= 4.5:
+						if float(it["t"]) >= APRI_T:
 							_evento_fatto(ev)
 			if tipo == "briciole" and mangia >= 0.0:
 				var it2: Dictionary = ev["inter"][0]
@@ -825,7 +855,7 @@ func _update_eventi(delta: float) -> void:
 				testo = tr("Mangia...") + " %d%%" % int(mangia / 3.0 * 100.0)
 			for it3 in ev["inter"]:
 				if it3["kind"] == "apri" and it3["stato"] == "aperto":
-					testo = tr("Lascialo aperto!") + " %d%%" % int(float(it3["t"]) / 4.5 * 100.0)
+					testo = tr("Lascialo aperto!") + " %d%%" % int(float(it3["t"]) / APRI_T * 100.0)
 			obs.append([tr(EVENTI[tipo][0]), testo, frac])
 			if float(ev["t"]) >= EV_DURATA:
 				hud.notice(tr("Troppo tardi: la mamma ha rimesso a posto."))
@@ -894,17 +924,19 @@ func _spawn_evento(tipo: String) -> void:
 			if tipo == "scarpe":
 				_scarpe(cosa, 1.0)
 				_scarpe(mano, 0.35)
-				mano.position = Vector3(0, 0.02, 0.06)
+				mano.position = Vector3(0, -0.01, 0.03)
+				mano.rotation = Vector3(PI * 0.5, 0, 0)
 				y0 = 0.02
 			elif tipo == "pallone":
 				_pallone(cosa, 1.0)
 				_pallone(mano, 0.5)
-				mano.position = Vector3(0, 0.03, 0.09)
+				mano.position = Vector3(0, 0.0, 0.09)
 				y0 = 0.22
 			else:
 				_asciugamano(cosa, 1.0)
 				_asciugamano(mano, 0.35)
-				mano.position = Vector3(0, 0.02, 0.06)
+				mano.position = Vector3(0, 0.0, 0.0)
+				mano.rotation = Vector3(PI * 0.5, 0, 0)
 				y0 = 0.04
 			cosa.global_position = p + Vector3(0, y0, 0)
 			var beam := _raggio(p, Color(1.0, 0.85, 0.35))
@@ -1023,7 +1055,7 @@ func _evento_fatto(ev: Dictionary) -> void:
 		var o: Dictionary = ev["cosa"]
 		if is_instance_valid(o["n"]):
 			_scintille((o["n"] as Node3D).global_position, Color(0.6, 0.8, 1.0), 0.8)
-	if bstate in ["cammina", "va", "lancio", "ventaglio", "urlo", "mestolo", "masso", "pugno"]:
+	if bstate in ["cammina", "va", "lancio", "ventaglio", "urlo", "mestolo", "masso", "pugno", "boomerang", "giravolta"]:
 		_set_b("sbotta")
 	if va_inter != {} and va_inter.get("ev") == ev:
 		va_inter = {}
@@ -1040,18 +1072,23 @@ func _spawn_pollo() -> void:
 	var mano := Node3D.new()
 	hand_slipper.add_child(mano)
 	mano.visible = false
-	_pollo(mano, 0.4)
-	mano.position = Vector3(0, 0.04, 0.08)
+	_pollo(mano, 0.27)
+	# in piedi nel palmo, testa in su, di profilo (si vede il becco spalancato)
+	mano.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), Vector3(0.0, 0.0, 0.05))
 	var beam := _raggio(p, Color(1.0, 0.78, 0.2), null, 2.2)
 	cose.append({"n": n, "pos": p + Vector3(0, 0.35, 0), "vel": Vector3.ZERO, "spin": Vector3.ZERO, "stato": "terra", "tipo": "pollo", "ev": null, "beam": beam, "mano_n": mano, "y0": 0.35})
 	_scintille(p + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.3), 2.0)
 	Forme.sfx(self, "coro.ogg", -4.0)
-	hud.notice(tr("E' COMPARSO IL POLLO D'ORO!"))
+	hud.notice(tr("E' COMPARSO IL POLLO DI GOMMA LEGGENDARIO!"))
+	_squit(0.0)
 
 
 # ------------------------------------------------------------ la mamma
 
 func _set_b(s: String) -> void:
+	if s != "salto" and is_instance_valid(salto_mark):
+		salto_mark.queue_free()
+		salto_mark = null
 	bstate = s
 	bt = 0.0
 	lanciata = false
@@ -1061,8 +1098,10 @@ func _set_b(s: String) -> void:
 	match s:
 		"cammina":
 			corpo.get("rag").set_mode("corsa")
-		"lancio", "ventaglio":
+		"lancio", "ventaglio", "boomerang":
 			corpo.get("rag").set_mode("lancia")
+		"giravolta", "salto":
+			corpo.get("rag").set_mode("minaccia")
 		"urlo", "sbotta":
 			corpo.get("rag").set_mode("urla")
 		"mestolo", "pugno", "masso", "trasforma":
@@ -1113,7 +1152,8 @@ func _update_boss(delta: float) -> void:
 			# frigo o porta aperti: va a chiuderli
 			for ev in eventi:
 				for it in ev["inter"]:
-					if it["kind"] == "apri" and it["stato"] == "aperto" and phase < 3:
+					# se ne accorge dopo un attimo (prima deve finire di brontolare)
+					if it["kind"] == "apri" and it["stato"] == "aperto" and phase < 3 and float(it["t"]) >= 1.3:
 						va_inter = it
 			if not va_inter.is_empty():
 				_set_b("va")
@@ -1129,8 +1169,8 @@ func _update_boss(delta: float) -> void:
 				var tv := Vector3(vp.x - bpos.x, 0, vp.z - bpos.z)
 				look = tv
 				mv = tv.normalized()
-				spd = _vel() * 1.35
-				if tv.length() < 2.6:
+				spd = _vel() * 0.9
+				if tv.length() < 1.9:
 					va_inter["stato"] = "chiuso"
 					va_inter["t"] = 0.0
 					Forme.sfx(self, "porta.wav", 0.0, 0.8)
@@ -1155,7 +1195,87 @@ func _update_boss(delta: float) -> void:
 						_lancia_ciabatta(bpos + dd.rotated(Vector3.UP, float(k) * 0.26))
 			if bt >= 0.85:
 				_set_b("cammina")
-				bcool = [rng.randf_range(2.4, 3.2), rng.randf_range(1.4, 2.0), 2.4][phase - 1]
+				bcool = _pausa()
+		"boomerang":
+			# la ciabatta boomerang: fa il giro e torna da lei (passa due volte!)
+			look = to_p
+			if corpo.get("hand_slipper") != null:
+				(corpo.get("hand_slipper") as Node3D).visible = not lanciata
+			if not lanciata and bt >= 0.47:
+				lanciata = true
+				_lancia_boomerang(ppos + pvel * 0.5, 1.0 if rng.randf() < 0.5 else -1.0)
+				if phase >= 2:
+					_lancia_boomerang(ppos + pvel * 0.5, -1.0, 0.55)
+			if bt >= 0.85:
+				_set_b("cammina")
+				bcool = _pausa()
+		"giravolta":
+			# col battipanni: carica, poi gira come una trottola e ti viene addosso
+			if bt < 0.7:
+				look = to_p
+				if bt - delta < 0.01:
+					hud.say(tr("Mamma"), tr("Adesso ti sbatto come un tappeto!"), MOM_COL)
+					Forme.sfx(self, "mamma_arrabbiata_3.wav", -2.0, 1.1)
+			elif bt < 2.5:
+				corpo.get("rag").set_mode("urla")
+				look = Vector3.ZERO
+				byaw += delta * 17.0
+				mv = to_p.normalized() if dist > 0.1 else mv
+				spd = 5.2 if phase < 3 else 6.5
+				gira_snd -= delta
+				if gira_snd <= 0.0:
+					gira_snd = 0.22
+					Forme.sfx(self, "fruscio.wav", -4.0, rng.randf_range(0.7, 0.9))
+					_polvere(bpos, 1.0)
+				if dist < 1.15 * scala and hit_gira <= 0.0:
+					hit_gira = 0.8
+					_hurt(15.0, "BATTIPANNATA!", bpos)
+					shake = maxf(shake, 0.6)
+			else:
+				look = to_p
+				if bt >= 3.2:
+					_set_b("fiatone" if rng.randf() < 0.35 else "cammina")
+					bcool = _pausa()
+		"salto":
+			# si accuccia, salta altissima e ti ricade addosso
+			if bt < 0.55:
+				look = to_p
+				salto_da = bpos
+				salto_a = ppos + pvel * 0.9
+				var fl2 := Vector2(salto_a.x, salto_a.z)
+				if fl2.length() > MB_R - 1.5:
+					fl2 = fl2.normalized() * (MB_R - 1.5)
+				salto_a = Vector3(fl2.x, 0, fl2.y)
+			elif bt < 1.75:
+				if salto_mark == null:
+					salto_mark = _cerchio(salto_a, 3.2)
+					Forme.sfx(self, "lancio.wav", 0.0, 0.5)
+					hud.say(tr("Mamma"), tr("ARRIVOOO!"), FURIA_COL if phase >= 3 else MOM_COL)
+				var k := (bt - 0.55) / 1.2
+				look = Vector3(salto_a.x - salto_da.x, 0, salto_a.z - salto_da.z)
+				var pp := salto_da.lerp(salto_a, k)
+				bpos = Vector3(pp.x, 4.0 * 3.2 * k * (1.0 - k) * (1.0 + 0.5 * float(phase >= 3)), pp.z)
+				mv = Vector3.ZERO
+				if is_instance_valid(salto_mark):
+					_tele_fill(salto_mark, k)
+			elif not lanciata:
+				lanciata = true
+				bpos = salto_a
+				if is_instance_valid(salto_mark):
+					salto_mark.queue_free()
+				salto_mark = null
+				corpo.get("rag").set_mode("urla")
+				if Vector2(ppos.x - bpos.x, ppos.z - bpos.z).length() < 3.2:
+					_hurt(26.0, "SCHIACCIATO DALLA MAMMA!", bpos)
+				_onda(bpos, 11.0, 16.0, 12.0, 1.1, Color(1.0, 0.5, 0.35), "")
+				_polvere(bpos, 3.5)
+				Forme.sfx(self, "tuono.wav", 0.0, 0.8)
+				Forme.sfx(self, "urto.wav", 0.0, 0.5)
+				shake = 1.0
+				Pad.vibra(0.8, 1.0, 0.4)
+			elif bt >= 2.6:
+				_set_b("cammina")
+				bcool = _pausa()
 		"urlo":
 			if bt >= 0.7 and not lanciata:
 				lanciata = true
@@ -1168,7 +1288,7 @@ func _update_boss(delta: float) -> void:
 				_onda(bpos, 10.0, 22.0, 10.0, 1.3, Color(1.0, 0.45, 0.7), "")
 			if bt >= 1.9:
 				_set_b("cammina")
-				bcool = [rng.randf_range(2.4, 3.2), rng.randf_range(1.4, 2.0), 2.4][phase - 1]
+				bcool = _pausa()
 		"mestolo":
 			if not lanciata and bt >= 0.25:
 				lanciata = true
@@ -1178,7 +1298,7 @@ func _update_boss(delta: float) -> void:
 					_mestolo(ppos + pvel * 0.6 + off, 1.1 + float(k) * 0.35)
 			if bt >= 1.3:
 				_set_b("cammina")
-				bcool = rng.randf_range(1.4, 2.0)
+				bcool = _pausa()
 		"sbotta":
 			look = to_p
 			if bt >= 2.6:
@@ -1200,7 +1320,7 @@ func _update_boss(delta: float) -> void:
 				Pad.vibra(0.8, 1.0, 0.5)
 			if bt >= 2.1:
 				_set_b("cammina")
-				bcool = rng.randf_range(2.0, 2.8)
+				bcool = _pausa()
 		"carica":
 			if bt < 1.15:
 				carica_dir = to_p.normalized() if dist > 0.1 else carica_dir
@@ -1232,9 +1352,12 @@ func _update_boss(delta: float) -> void:
 				_lancia_masso(ppos + pvel * 0.9)
 			if bt >= 1.6:
 				_set_b("cammina")
-				bcool = rng.randf_range(1.8, 2.6)
+				bcool = _pausa()
 		"morto":
 			_morte_mamma(delta)
+	hit_gira = maxf(0.0, hit_gira - delta)
+	if bstate != "salto":
+		bpos.y = 0.0
 	bspd = lerpf(bspd, spd, minf(1.0, delta * 6.0))
 	if bstate == "carica":
 		bspd = spd
@@ -1242,7 +1365,7 @@ func _update_boss(delta: float) -> void:
 	var fl := Vector2(bpos.x, bpos.z)
 	if fl.length() > MB_R - 1.0:
 		fl = fl.normalized() * (MB_R - 1.0)
-		bpos = Vector3(fl.x, 0, fl.y)
+		bpos = Vector3(fl.x, bpos.y, fl.y)
 	if look.length() > 0.05 and bstate != "morto":
 		byaw = lerp_angle(byaw, atan2(look.x, look.z), minf(1.0, delta * (9.0 if bstate == "carica" else 5.0)))
 	corpo.position = bpos
@@ -1262,30 +1385,47 @@ func _update_boss(delta: float) -> void:
 	sky_mat.set_shader_parameter("rabbia", rabbia)
 
 
+func _pausa() -> float:
+	# quanto aspetta tra un attacco e l'altro (piu' corta di prima: la mamma non ti lascia respirare)
+	return [rng.randf_range(1.5, 2.1), rng.randf_range(0.9, 1.4), rng.randf_range(1.1, 1.7)][phase - 1]
+
+
 func _scegli_attacco(dist: float) -> void:
 	var r := rng.randf()
 	match phase:
 		1:
-			if dist > 9.0:
-				_set_b("lancio" if r < 0.65 else "urlo")
-			else:
-				_set_b("urlo" if r < 0.5 else "lancio")
-		2:
-			if r < 0.35:
-				_set_b("ventaglio")
+			if r < 0.4:
+				_set_b("lancio")
 			elif r < 0.65:
-				_set_b("mestolo")
-			elif r < 0.85:
+				_set_b("boomerang")
+			elif r < 0.85 or dist < 6.0:
 				_set_b("urlo")
 			else:
-				_set_b("lancio")
+				_set_b("ventaglio")
+		2:
+			if r < 0.22:
+				_set_b("ventaglio")
+			elif r < 0.42:
+				_set_b("mestolo")
+			elif r < 0.62:
+				_set_b("giravolta")
+			elif r < 0.8:
+				_set_b("boomerang")
+			elif r < 0.92:
+				_set_b("urlo")
+			else:
+				_set_b("salto")
 		_:
-			if dist < 8.0 and r < 0.55:
+			if dist < 8.0 and r < 0.35:
 				_set_b("pugno")
-			elif dist > 6.0 and r < 0.6:
+			elif r < 0.55:
+				_set_b("salto")
+			elif dist > 6.0 and r < 0.75:
 				carica_fatta = 0.0
 				carica_dir = Vector3(ppos.x - bpos.x, 0, ppos.z - bpos.z).normalized()
 				_set_b("carica")
+			elif r < 0.88:
+				_set_b("giravolta")
 			else:
 				_set_b("masso")
 
@@ -1420,6 +1560,22 @@ func _lancia_ciabatta(target: Vector3) -> void:
 	Forme.sfx(self, "lancio.wav", -2.0, 0.7)
 
 
+func _lancia_boomerang(target: Vector3, lato: float, ritardo: float = 0.0) -> void:
+	var corpo := _corpo()
+	var hs: Node3D = corpo.get("hand_slipper")
+	var start: Vector3 = hs.global_position if hs != null else bpos + Vector3(0, 1.6 * scala, 0)
+	var n := Corpo.make_slipper()
+	n.scale = Vector3.ONE * 4.5
+	add_child(n)
+	n.global_position = start
+	n.visible = ritardo <= 0.0
+	var d := Vector3(target.x - bpos.x, 0, target.z - bpos.z)
+	var lung := clampf(d.length() + 4.0, 8.0, 24.0)
+	colpi.append({"n": n, "pos": start, "vel": Vector3.ZERO, "tipo": "boomerang", "t": -ritardo, "da": start, "dir": d.normalized() if d.length() > 0.1 else Vector3.FORWARD,
+		"lung": lung, "lato": lato, "hit": false, "durata": 2.4 + lung * 0.03})
+	Forme.sfx(self, "lancio.wav", -2.0, 0.6)
+
+
 func _mestolo(target: Vector3, ritardo: float) -> void:
 	var fl := Vector2(target.x, target.z)
 	if fl.length() > MB_R - 1.0:
@@ -1481,6 +1637,35 @@ func _update_colpi(delta: float) -> void:
 				elif p1.y < 0.05 or float(o["t"]) > 4.0:
 					_polvere(Vector3(p1.x, 0, p1.z), 0.6)
 					tieni = false
+			"boomerang":
+				var tt: float = o["t"]
+				if tt < 0.0:
+					pass
+				else:
+					n.visible = true
+					var u := clampf(tt / float(o["durata"]), 0.0, 1.0)
+					var dr: Vector3 = o["dir"]
+					var side := Vector3(-dr.z, 0, dr.x) * float(o["lato"])
+					var da: Vector3 = o["da"]
+					# torna verso dove e' la mamma adesso
+					var casa := Vector3(bpos.x, 1.6 * scala, bpos.z)
+					var base := da.lerp(casa, smoothstep(0.5, 1.0, u))
+					var p0b: Vector3 = o["pos"]
+					var p1b := base + dr * float(o["lung"]) * sin(PI * u) + side * 4.5 * sin(TAU * u) * 0.5
+					p1b.y = lerpf(base.y, 1.1, sin(PI * u))
+					n.global_position = p1b
+					n.rotation = Vector3(0, tt * 22.0, 0.3)
+					o["pos"] = p1b
+					if int(tt * 6.0) != int((tt - delta) * 6.0):
+						Forme.sfx(self, "fruscio.wav", -12.0, 1.6)
+					var meb := Vector3(ppos.x, 1.0, ppos.z)
+					if not bool(o["hit"]) and _seg_dist(p0b, p1b, meb) < 0.8:
+						o["hit"] = true
+						_hurt(11.0, "CIABATTA BOOMERANG!", p0b)
+					elif bool(o["hit"]) and _seg_dist(p0b, p1b, meb) > 2.5:
+						o["hit"] = false
+					if u >= 1.0:
+						tieni = false
 			"mestolo":
 				var rit: float = o["ritardo"]
 				var mk = o["mark"]
@@ -1544,7 +1729,61 @@ func _onda(c: Vector3, v: float, max_r: float, dmg: float, h: float, col: Color,
 	add_child(n)
 	n.global_position = Vector3(c.x, 0.02, c.z)
 	n.scale = Vector3(0.5, h, 0.5)
-	onde.append({"n": n, "c": Vector3(c.x, 0, c.z), "r": 0.5, "v": v, "max": max_r, "dmg": dmg, "hit": false, "m": m, "h": h, "msg": msg})
+	m.set_shader_parameter("fumo", Forme.tex("fumo.png"))
+	# a terra: il fronte di polvere e la scia
+	var g := MeshInstance3D.new()
+	g.mesh = Forme.plane(2.0, 2.0)
+	var gm := ShaderMaterial.new()
+	gm.shader = suolo_onda_sh
+	gm.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
+	gm.set_shader_parameter("fumo", Forme.tex("fumo.png"))
+	g.material_override = gm
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+	g.global_position = Vector3(c.x, 0.04, c.z)
+	g.scale = Vector3(0.5, 1.0, 0.5)
+	# polvere che rotola con il fronte
+	var dust := CPUParticles3D.new()
+	var dm := StandardMaterial3D.new()
+	Forme.put(dm, {"albedo_color": Color(0.86, 0.76, 0.78).lerp(col, 0.15), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED,
+		"billboard_mode": BaseMaterial3D.BILLBOARD_PARTICLES, "albedo_texture": Forme.tex("fumo.png"), "vertex_color_use_as_albedo": true, "disable_receive_shadows": true})
+	var dq := QuadMesh.new()
+	dq.size = Vector2(1.8, 1.8) * clampf(h, 0.8, 2.5)
+	dq.material = dm
+	dust.mesh = dq
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 0.0))
+	grad.add_point(0.15, Color(1, 1, 1, 0.75))
+	grad.set_color(grad.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	Forme.put(dust, {"amount": 70, "lifetime": 0.9, "local_coords": false, "emission_shape": CPUParticles3D.EMISSION_SHAPE_RING, "emission_ring_axis": Vector3.UP,
+		"emission_ring_height": 0.1, "emission_ring_radius": 0.5, "emission_ring_inner_radius": 0.3, "direction": Vector3.UP, "spread": 40.0,
+		"initial_velocity_min": 0.6, "initial_velocity_max": 2.2, "radial_accel_min": 3.0, "radial_accel_max": 7.0, "gravity": Vector3(0, -0.6, 0),
+		"damping_min": 0.5, "damping_max": 1.5, "angle_min": 0.0, "angle_max": 360.0, "scale_amount_min": 0.6, "scale_amount_max": 1.5, "color_ramp": grad})
+	add_child(dust)
+	dust.global_position = Vector3(c.x, 0.25, c.z)
+	dust.emitting = true
+	# petali strappati e schegge che volano via
+	var pet := CPUParticles3D.new()
+	var pm := StandardMaterial3D.new()
+	Forme.put(pm, {"albedo_color": Color(1.0, 0.8, 0.86), "roughness": 0.7, "cull_mode": BaseMaterial3D.CULL_DISABLED, "subsurf_scatter_enabled": false,
+		"vertex_color_use_as_albedo": true})
+	var pq := SphereMesh.new()
+	Forme.put(pq, {"radius": 0.07, "height": 0.03, "radial_segments": 8, "rings": 3})
+	pq.material = pm
+	pet.mesh = pq
+	Forme.put(pet, {"amount": 40, "lifetime": 1.3, "local_coords": false, "emission_shape": CPUParticles3D.EMISSION_SHAPE_RING, "emission_ring_axis": Vector3.UP,
+		"emission_ring_height": 0.05, "emission_ring_radius": 0.5, "emission_ring_inner_radius": 0.4, "direction": Vector3.UP, "spread": 30.0,
+		"initial_velocity_min": 2.5, "initial_velocity_max": 5.5, "radial_accel_min": 4.0, "radial_accel_max": 9.0, "gravity": Vector3(0, -9.0, 0),
+		"angular_velocity_min": -400.0, "angular_velocity_max": 400.0, "scale_amount_min": 0.6, "scale_amount_max": 1.6,
+		"color": Color(1.0, 0.85, 0.9), "hue_variation_min": -0.03, "hue_variation_max": 0.03})
+	pet.particle_flag_rotate_y = true
+	add_child(pet)
+	pet.global_position = Vector3(c.x, 0.1, c.z)
+	pet.emitting = true
+	# il colpo al centro
+	_polvere(Vector3(c.x, 0, c.z), clampf(h * 1.5, 1.0, 3.5))
+	onde.append({"n": n, "c": Vector3(c.x, 0, c.z), "r": 0.5, "v": v, "max": max_r, "dmg": dmg, "hit": false, "m": m, "h": h, "msg": msg,
+		"g": g, "gm": gm, "dust": dust, "pet": pet})
 
 
 func _update_onde(delta: float) -> void:
@@ -1554,7 +1793,15 @@ func _update_onde(delta: float) -> void:
 		w["r"] = r
 		var n: MeshInstance3D = w["n"]
 		n.scale = Vector3(r, float(w["h"]), r)
-		(w["m"] as ShaderMaterial).set_shader_parameter("forza", 1.0 - smoothstep(float(w["max"]) * 0.7, float(w["max"]), r))
+		var fz := 1.0 - smoothstep(float(w["max"]) * 0.7, float(w["max"]), r)
+		(w["m"] as ShaderMaterial).set_shader_parameter("forza", fz)
+		(w["g"] as Node3D).scale = Vector3(r * 1.05, 1.0, r * 1.05)
+		(w["gm"] as ShaderMaterial).set_shader_parameter("forza", fz)
+		for k in ["dust", "pet"]:
+			var pe: CPUParticles3D = w[k]
+			pe.emission_ring_radius = r
+			pe.emission_ring_inner_radius = maxf(0.0, r - 0.5)
+			pe.emitting = fz > 0.25
 		var c: Vector3 = w["c"]
 		var dp := Vector2(ppos.x - c.x, ppos.z - c.z).length()
 		if not bool(w["hit"]) and absf(dp - r) < 0.65:
@@ -1563,6 +1810,11 @@ func _update_onde(delta: float) -> void:
 			_hurt(float(w["dmg"]), msg, c)
 		if r >= float(w["max"]):
 			n.queue_free()
+			(w["g"] as Node3D).queue_free()
+			for k in ["dust", "pet"]:
+				var pe2: CPUParticles3D = w[k]
+				pe2.emitting = false
+				get_tree().create_timer(1.6).timeout.connect(pe2.queue_free)
 		else:
 			keep.append(w)
 	onde = keep
@@ -1640,7 +1892,17 @@ func _scintille(p: Vector3, col: Color, size: float) -> void:
 
 # ================================================================ camera, mano, animazione
 
+func _anima_volanti(delta: float) -> void:
+	for v in volanti:
+		var n: Node3D = v["n"]
+		var p: Vector3 = v["p"]
+		n.position = p + Vector3(0, sin(t_play * 0.6 + float(v["ph"])) * float(v["giu"]), 0)
+		if float(v["rot"]) > 0.0:
+			n.rotate_y(delta * float(v["rot"]))
+
+
 func _animate(delta: float) -> void:
+	_anima_volanti(delta)
 	if camera_letto:
 		_anima_letto(delta)
 		return
@@ -1664,9 +1926,46 @@ func _animate(delta: float) -> void:
 
 
 func _place_hand(delta: float) -> void:
-	super._place_hand(delta)
-	# il telefono (o la cosa in mano) si vede solo mentre e' in mano
+	# mano in basso a destra col telefono davanti agli occhi. Lancio: porta indietro sopra la spalla, poi frusta in avanti.
+	var low := 0.0
+	var swing := 0.0
+	if throw_t >= 0.0:
+		throw_t += delta / 0.42
+		var f := clampf(throw_t, 0.0, 1.0)
+		swing = -0.7 * sin(clampf(f / 0.3, 0.0, 1.0) * PI * 0.5) * (1.0 - smoothstep(0.3, 0.45, f)) + 1.2 * smoothstep(0.3, 0.5, f) * (1.0 - smoothstep(0.55, 1.0, f))
+		if f > 0.5:
+			low = smoothstep(0.5, 0.75, f) * 0.45 * (1.0 - smoothstep(0.8, 1.0, f) * (1.0 if carry > 0 else 0.0))
+		if throw_pending and f >= 0.38:
+			_release()
+		if throw_t >= 1.0:
+			throw_t = -1.0
+	if throw_t < 0.0 and carry <= 0:
+		low = 0.6
+	if roll_t >= 0.0:
+		low = maxf(low, 0.35 * sin(clampf(roll_t / ROLL_T, 0.0, 1.0) * PI))
+	var sw := sin(step_t * PI) * 0.6
+	var g := Vector3(0.2, -0.17, -0.42) + Vector3(sw * 0.01, -absf(sw) * 0.012 - low, 0.0)
+	# palmo verso di te (un po' girato verso il centro), dita in su e un filo in avanti
+	var ya := Vector3(-0.18, 1.0, -0.32).normalized()
+	var za := Vector3(-0.3, 0.15, 1.0)
+	za = (za - ya * za.dot(ya)).normalized()
+	var b := Basis(ya.cross(za).normalized(), ya, za)
+	# avambraccio: dal basso a destra fino al polso (il polso piegato indietro, come quando guardi il telefono)
+	var wrist0 := g + b * Vector3(0.0, -0.085, -0.01)
+	var fa := Vector3(-0.42, 0.55, -0.72).normalized()
+	var elbow := wrist0 - fa * 0.3
+	var rot := Basis(Vector3.RIGHT, -swing)
+	g = elbow + rot * (g - elbow)
+	b = rot * b
+	hand.transform = Transform3D(b, g)
 	hand_slipper.visible = throw_pending or (carry > 0 and (throw_t < 0.0 or throw_t > 0.8))
+	var wrist := elbow + rot * (wrist0 - elbow)
+	_place_between(fore, elbow, wrist, 0.3)
+	_place_between(cuff, wrist - (rot * fa) * 0.03, wrist + (rot * fa) * 0.01, 0.04)
+	var vis := low < 0.55
+	hand.visible = vis
+	fore.visible = vis
+	cuff.visible = vis
 
 
 # ================================================================ fine
@@ -1880,14 +2179,43 @@ void fragment() {
 	onda_sh = Shader.new()
 	onda_sh.code = """
 shader_type spatial;
-render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec3 col = vec3(1.0, 0.45, 0.7);
 uniform float forza = 1.0;
+uniform sampler2D fumo : source_color, repeat_enable, filter_linear_mipmap;
 void fragment() {
 	float v = UV.y;
-	float onde = 0.65 + 0.35 * sin(UV.x * 260.0 - TIME * 18.0) * sin(UV.x * 70.0 + TIME * 7.0);
-	float a = pow(1.0 - v, 1.6) * onde + smoothstep(0.12, 0.0, v) * 0.9;
-	ALBEDO = col * a * forza * 2.2;
+	// un muro di polvere e aria che ribolle: denso in basso, si strappa in alto
+	float n1 = texture(fumo, vec2(UV.x * 9.0 + TIME * 0.12, v * 0.8 - TIME * 0.7)).a;
+	float n2 = texture(fumo, vec2(UV.x * 17.0 - TIME * 0.2, v * 1.5 - TIME * 1.3)).a;
+	float n = clamp(n1 * 1.3 + n2 * 0.9, 0.0, 1.0);
+	float dens = pow(1.0 - v, 1.3) * (0.25 + 0.75 * n) + smoothstep(0.18, 0.0, v) * 0.5;
+	// volume: in basso scuro (ombra), in alto chiaro (luce del sole), il colore della rabbia dentro
+	vec3 chiaro = vec3(1.0, 0.95, 0.92);
+	vec3 scuro = mix(vec3(0.62, 0.5, 0.52), col * 0.7, 0.6);
+	ALBEDO = mix(scuro, chiaro, clamp(v * 0.9 + n * 0.35, 0.0, 1.0));
+	ALPHA = clamp(dens * forza * 1.15, 0.0, 0.95);
+}
+"""
+	suolo_onda_sh = Shader.new()
+	suolo_onda_sh.code = """
+shader_type spatial;
+render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec3 col = vec3(1.0, 0.45, 0.7);
+uniform float forza = 1.0;
+uniform sampler2D fumo : source_color, repeat_enable, filter_linear_mipmap;
+void fragment() {
+	vec2 q = UV * 2.0 - 1.0;
+	float d = length(q);
+	float a = atan(q.y, q.x);
+	float n = texture(fumo, vec2(a * 1.5, d * 1.5 - TIME * 0.5)).a;
+	float n2 = texture(fumo, q * 2.3 + vec2(TIME * 0.03, 0.0)).a;
+	// il fronte: un rotolo di polvere chiara, frastagliato; la scia: petali schiacciati e polvere che si posa
+	float fronte = smoothstep(0.78 - 0.12 * n, 0.94, d) * smoothstep(1.0, 0.94, d);
+	float scia = smoothstep(0.2, 0.92, d) * smoothstep(1.0, 0.9, d) * (0.3 + 0.7 * n2);
+	vec3 c = mix(vec3(0.97, 0.9, 0.88), col, 0.25);
+	ALBEDO = mix(c * 0.7, c, fronte);
+	ALPHA = clamp((fronte * (0.5 + 0.5 * n) * 0.95 + scia * 0.35) * forza, 0.0, 0.95);
 }
 """
 	raggio_sh = Shader.new()
@@ -1904,7 +2232,11 @@ void fragment() {
 	float c = pow(abs(dot(NORMAL, VIEW)), 2.0);
 	float h = pow(1.0 - clamp(ly, 0.0, 1.0), 2.2);
 	float pulse = 0.8 + 0.2 * sin(TIME * 4.0 + UV.y * 10.0);
-	ALBEDO = col * c * h * pulse * forza * 0.9;
+	// da lontano si vede (ti dice dov'e' la cosa), da vicino sparisce (non acceca)
+	vec3 base = NODE_POSITION_WORLD;
+	float d = length(CAMERA_POSITION_WORLD.xz - base.xz);
+	float vicino = smoothstep(2.5, 9.0, d);
+	ALBEDO = col * c * h * pulse * forza * 0.75 * vicino;
 }
 """
 	# l'anello delle onde: una fascia verticale di raggio 1 e altezza 1 (si scala)
@@ -2067,6 +2399,158 @@ void fragment() {
 		b.position = Vector3(cos(a2) * 140.0, 20.0, sin(a2) * 140.0)
 
 
+func _build_arredi() -> void:
+	# il Paradiso della mamma: arredato da lei. Quadri di famiglia, bucato steso, la moka, il ferro da stiro...
+	var oro := Forme.mat("cornice_oro", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
+	# 1) quadri di famiglia che galleggiano intorno all'arena, girati verso il centro
+	for k in 7:
+		var a := float(k) / 7.0 * TAU + 0.45
+		var rr := 23.0 + float(k % 3) * 3.0
+		var q := Node3D.new()
+		add_child(q)
+		var w := 2.6 + float(k % 2) * 0.8
+		var h := w * 1.3
+		Forme.mi(q, Forme.rbox(w + 0.35, h + 0.35, 0.16, 0.05), oro)
+		var foto := Forme.mat("foto_famiglia_%d" % (k % 3), "quadro%d" % (1 + k % 3), {"roughness": 0.35, "emission_enabled": true, "emission": Color(1, 1, 1), "emission_energy_multiplier": 0.12})
+		foto.emission_texture = foto.albedo_texture
+		Forme.mi(q, Forme.box(w, h, 0.02), foto, Vector3(0, 0, 0.08))
+		var p := Vector3(cos(a) * rr, 5.0 + float(k % 3) * 2.2, sin(a) * rr)
+		q.position = p
+		q.look_at(Vector3(0, p.y - 1.5, 0), Vector3.UP)
+		q.rotate_object_local(Vector3.UP, PI)
+		volanti.append({"n": q, "p": p, "ph": float(k) * 1.7, "rot": 0.0, "giu": 0.25})
+	# 2) i fili del bucato tra due pali (sul primo giro di petali), lenzuola e calzini al vento
+	lenzuola_sh = Shader.new()
+	lenzuola_sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec3 tinta = vec3(1.0);
+uniform float fase = 0.0;
+void vertex() {
+	// appeso in alto (UV.y = 0), il vento lo gonfia sempre di piu' verso il basso
+	float k = UV.y;
+	VERTEX.z += sin(TIME * 2.2 + fase + VERTEX.x * 1.7) * 0.22 * k + 0.18 * k * k;
+	VERTEX.x += sin(TIME * 1.6 + fase) * 0.04 * k;
+}
+void fragment() {
+	ALBEDO = texture(tex, UV * vec2(2.0, 2.0)).rgb * tinta;
+	ROUGHNESS = 0.95;
+	BACKLIGHT = vec3(0.35);
+}
+"""
+	var legno := Forme.mat("palo_bucato", "rovere", {"albedo_color": Color(1.1, 1.0, 0.9), "uv1_triplanar": true})
+	var filo := Forme.mat("filo_bucato", "", {"albedo_color": Color(0.9, 0.9, 0.92), "roughness": 0.6})
+	var colori := [Color(1, 1, 1), Color(0.75, 0.85, 1.0), Color(1.0, 0.8, 0.85), Color(1.0, 0.95, 0.7), Color(0.8, 1.0, 0.85)]
+	for k in 3:
+		var a := float(k) / 3.0 * TAU + 1.1
+		var r := MB_R + 3.0
+		var a2 := a + 0.42
+		var p1 := Vector3(cos(a) * r, 0, sin(a) * r)
+		var p2 := Vector3(cos(a2) * r, 0, sin(a2) * r)
+		for pp in [p1, p2]:
+			Forme.mi(self, Forme.cyl(0.08, 0.1, 4.6, 10), legno, pp + Vector3(0, 1.8, 0))
+			Forme.mi(self, Forme.cyl(0.05, 0.05, 0.9, 8), legno, pp + Vector3(0, 4.0, 0), Vector3(0, 0, 90))
+		var a_ := p1 + Vector3(0, 4.05, 0)
+		var b_ := p2 + Vector3(0, 4.05, 0)
+		var path := []
+		for i in 11:
+			var t := float(i) / 10.0
+			path.append(a_.lerp(b_, t) + Vector3(0, -0.45 * sin(t * PI), 0))
+		Forme.mi(self, Forme.tube("", path, 0.015, 6), filo)
+		# panni appesi
+		var lungo := a_.distance_to(b_)
+		var dirx := (b_ - a_).normalized()
+		var x := 0.6
+		var j := 0
+		while x < lungo - 0.8:
+			var calza := (j % 3 == 2)
+			var pw := 0.25 if calza else rng.randf_range(1.0, 1.8)
+			var ph := 0.6 if calza else rng.randf_range(1.3, 2.0)
+			var t2 := (x + pw * 0.5) / lungo
+			var top := a_.lerp(b_, t2) + Vector3(0, -0.45 * sin(t2 * PI), 0)
+			var qm := PlaneMesh.new()
+			Forme.put(qm, {"size": Vector2(pw, ph), "subdivide_width": 6, "subdivide_depth": 10, "orientation": PlaneMesh.FACE_Z})
+			var sm := ShaderMaterial.new()
+			sm.shader = lenzuola_sh
+			sm.set_shader_parameter("tex", Forme.tex("lino_a.jpg"))
+			var col: Color = colori[(j + k) % colori.size()]
+			sm.set_shader_parameter("tinta", Vector3(col.r, col.g, col.b))
+			sm.set_shader_parameter("fase", float(j) * 1.3)
+			var mi := MeshInstance3D.new()
+			mi.mesh = qm
+			mi.material_override = sm
+			add_child(mi)
+			mi.global_transform = Transform3D(Basis(dirx, Vector3.UP, dirx.cross(Vector3.UP)), top + Vector3(0, -ph * 0.5, 0))
+			# mollette
+			for m in [-0.4, 0.4]:
+				Forme.mi(self, Forme.box(0.03, 0.08, 0.025), Forme.mat("molletta", "", {"albedo_color": Color(0.3, 0.75, 1.0), "roughness": 0.4}), top + dirx * pw * float(m) + Vector3(0, 0.0, 0))
+			x += pw + 0.25
+			j += 1
+	# 3) la casa che vola: moka, ferro da stiro, mestolo, scolapasta, giganti, lontani nel cielo
+	var acciaio := Forme.mat("moka_acciaio", "acciaio", {"albedo_color": Color(0.78, 0.78, 0.8), "metallic": 1.0, "roughness": 0.28, "uv1_triplanar": true})
+	var nero := Forme.mat("moka_manico", "", {"albedo_color": Color(0.05, 0.05, 0.05), "roughness": 0.5})
+	var plastica := Forme.mat("ferro_plastica", "", {"albedo_color": Color(0.35, 0.65, 0.95), "roughness": 0.35})
+	var rovere := Forme.mat("mestolo_legno", "rovere", {"albedo_color": Color(1.15, 1.0, 0.85), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
+	var rosso := Forme.mat("scolapasta", "", {"albedo_color": Color(0.9, 0.15, 0.12), "roughness": 0.3, "metallic": 0.1})
+	for k in 5:
+		var o := Node3D.new()
+		add_child(o)
+		match k:
+			0, 4:
+				# moka (ottagonale), 3 m
+				Forme.mi(o, Forme.cyl(0.75, 0.95, 1.2, 8), acciaio, Vector3(0, 0.6, 0))
+				Forme.mi(o, Forme.cyl(0.55, 0.55, 0.15, 8), acciaio, Vector3(0, 1.27, 0))
+				Forme.mi(o, Forme.cyl(0.95, 0.7, 1.4, 8), acciaio, Vector3(0, 2.05, 0))
+				Forme.mi(o, Forme.cyl(0.1, 0.75, 0.35, 8), acciaio, Vector3(0, 2.9, 0))
+				Forme.mi(o, Forme.sphere(0.14, 10), nero, Vector3(0, 3.1, 0))
+				Forme.mi(o, Forme.rbox(0.25, 1.3, 0.3, 0.1), nero, Vector3(-1.15, 2.0, 0), Vector3(0, 0, -8))
+				Forme.mi(o, Forme.cyl(0.04, 0.22, 0.55, 8), acciaio, Vector3(0.95, 2.55, 0), Vector3(0, 0, -50))
+			1:
+				# ferro da stiro
+				Forme.mi(o, Forme.rbox(1.4, 0.35, 2.6, 0.12), acciaio, Vector3(0, 0.17, 0))
+				Forme.mi(o, Forme.rbox(1.2, 0.7, 2.2, 0.3), plastica, Vector3(0, 0.6, -0.1))
+				Forme.mi(o, Forme.rbox(0.3, 0.9, 1.6, 0.14), plastica, Vector3(0, 1.3, -0.3))
+			2:
+				# mestolo di legno
+				Forme.mi(o, Forme.cyl(0.12, 0.16, 4.0, 12), rovere, Vector3(0, 2.2, 0))
+				Forme.mi(o, Forme.sphere(0.7, 18), rovere, Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(1.0, 0.45, 1.25))
+			3:
+				# scolapasta rosso coi buchi (i buchi sono pallini scuri)
+				var sc := Forme.sphere(1.0, 20)
+				Forme.mi(o, sc, rosso, Vector3(0, 0, 0), Vector3.ZERO, Vector3(1.3, 0.8, 1.3))
+				Forme.mi(o, Forme.cyl(1.35, 1.35, 0.12, 24), rosso, Vector3(0, 0.0, 0))
+				for i in 14:
+					var aa := float(i) / 14.0 * TAU
+					Forme.mi(o, Forme.sphere(0.07, 6), nero, Vector3(cos(aa) * 1.12, -0.35, sin(aa) * 1.12), Vector3.ZERO, Vector3(1, 0.4, 1), false)
+		var ang := float(k) / 5.0 * TAU + 0.2
+		var dist := 42.0 + float(k % 2) * 10.0
+		var pos := Vector3(cos(ang) * dist, 10.0 + float(k) * 2.5, sin(ang) * dist)
+		o.position = pos
+		o.scale = Vector3.ONE * (1.6 + float(k % 3) * 0.4)
+		o.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.5, 0.5))
+		volanti.append({"n": o, "p": pos, "ph": float(k) * 2.1, "rot": 0.08 + 0.04 * float(k % 2), "giu": 0.9})
+	# 4) petali staccati sparsi sul pavimento
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var pm := SphereMesh.new()
+	Forme.put(pm, {"radius": 0.5, "height": 1.0, "radial_segments": 10, "rings": 4})
+	mm.mesh = pm
+	mm.instance_count = 260
+	for i in mm.instance_count:
+		var rr2 := sqrt(rng.randf()) * (MB_R - 0.6)
+		var aa2 := rng.randf() * TAU
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.14, 0.26), 0.018, rng.randf_range(0.09, 0.15)))
+		mm.set_instance_transform(i, Transform3D(b, Vector3(cos(aa2) * rr2, 0.008, sin(aa2) * rr2)))
+		mm.set_instance_color(i, Color(1.0, 0.78, 0.84).lerp(Color(1.0, 0.97, 0.95), rng.randf()))
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.material_override = Forme.mat("petali_sparsi", "", {"albedo_color": Color(1, 1, 1), "vertex_color_use_as_albedo": true, "roughness": 0.65, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.3})
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mmi)
+
+
 func _build_nuvole_mare() -> void:
 	# il mare di nuvole rosa sotto la rosa
 	var m := ShaderMaterial.new()
@@ -2184,7 +2668,7 @@ func _raggio(p: Vector3, col: Color, parent: Node = null, larghezza: float = 1.0
 	b.position = Vector3(0, 7.0, 0)
 	n.add_child(b)
 	var l := OmniLight3D.new()
-	Forme.put(l, {"light_color": col.lerp(Color.WHITE, 0.5), "light_energy": 0.5, "omni_range": 3.0, "shadow_enabled": false})
+	Forme.put(l, {"light_color": col.lerp(Color.WHITE, 0.5), "light_energy": 0.3, "omni_range": 2.5, "shadow_enabled": false})
 	l.position = Vector3(0, 1.0, 0)
 	n.add_child(l)
 	return n
@@ -2258,30 +2742,59 @@ func _asciugamano(n: Node3D, s: float) -> void:
 
 
 func _pollo(n: Node3D, s: float) -> void:
-	var oro := Forme.mat("pollo_oro", "", {"albedo_color": Color(1.0, 0.78, 0.3), "metallic": 1.0, "roughness": 0.22, "emission_enabled": true, "emission": Color(1.0, 0.7, 0.25), "emission_energy_multiplier": 0.6})
-	var cresta := Forme.mat("pollo_cresta", "", {"albedo_color": Color(1.0, 0.3, 0.2), "metallic": 0.6, "roughness": 0.3, "emission_enabled": true, "emission": Color(1.0, 0.2, 0.1), "emission_energy_multiplier": 0.5})
+	# il pollo di gomma degli scherzi: magro, lungo, spennato, becco spalancato, zampe a penzoloni. Se lo stringi strilla.
+	# Questo e' quello leggendario: gomma gialla con riflessi d'oro.
+	var gomma := Forme.mat("pollo_gomma", "gomma", {"albedo_color": Color(1.0, 0.84, 0.22), "roughness": 0.32, "metallic": 0.25, "uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6),
+		"normal_scale": 0.4, "emission_enabled": true, "emission": Color(1.0, 0.72, 0.2), "emission_energy_multiplier": 0.25, "rim_enabled": true, "rim": 0.4, "rim_tint": 0.6})
+	var becco := Forme.mat("pollo_becco", "gomma", {"albedo_color": Color(1.0, 0.45, 0.06), "roughness": 0.35, "uv1_triplanar": true, "uv1_scale": Vector3(8, 8, 8)})
+	var rosso := Forme.mat("pollo_cresta", "gomma", {"albedo_color": Color(0.95, 0.12, 0.08), "roughness": 0.35, "uv1_triplanar": true, "uv1_scale": Vector3(8, 8, 8)})
+	var bocca := Forme.mat("pollo_bocca", "", {"albedo_color": Color(0.35, 0.03, 0.03), "roughness": 0.6})
 	var nero := Forme.mat("pollo_occhio", "", {"albedo_color": Color(0.02, 0.02, 0.02), "roughness": 0.1})
 	var r := Node3D.new()
 	n.add_child(r)
 	r.scale = Vector3.ONE * s
-	Forme.mi(r, Forme.sphere(1.0, 24), oro, Vector3(0, 0.0, 0), Vector3(-10, 0, 0), Vector3(0.2, 0.18, 0.28))
-	Forme.mi(r, Forme.sphere(1.0, 16), oro, Vector3(0, 0.2, 0.2), Vector3.ZERO, Vector3(0.1, 0.11, 0.1))
-	Forme.mi(r, Forme.cyl(0.0, 0.035, 0.08, 10), oro, Vector3(0, 0.2, 0.32), Vector3(90, 0, 0))
-	for k in 3:
-		Forme.mi(r, Forme.sphere(0.035, 10), cresta, Vector3(0, 0.3 + float(k % 2) * 0.01, 0.15 + float(k) * 0.045))
-	Forme.mi(r, Forme.sphere(0.03, 8), cresta, Vector3(0, 0.15, 0.27), Vector3.ZERO, Vector3(0.7, 1.4, 0.7))
-	for x in [-1.0, 1.0]:
-		Forme.mi(r, Forme.sphere(0.018, 8), nero, Vector3(x * 0.075, 0.23, 0.27))
-		Forme.mi(r, Forme.sphere(1.0, 12), oro, Vector3(x * 0.17, 0.02, -0.02), Vector3(0, 0, x * 15), Vector3(0.05, 0.12, 0.2))
-		Forme.mi(r, Forme.cyl(0.012, 0.012, 0.2, 6), oro, Vector3(x * 0.07, -0.2, 0.0))
-	# coda a ventaglio
+	# corpo magro e lungo (la pancia spennata un po' afflosciata)
+	Forme.mi(r, Forme.sphere(1.0, 20), gomma, Vector3(0, 0, 0), Vector3(-8, 0, 0), Vector3(0.085, 0.075, 0.2))
+	Forme.mi(r, Forme.sphere(1.0, 14), gomma, Vector3(0, -0.035, -0.03), Vector3.ZERO, Vector3(0.07, 0.055, 0.13))
+	# collo lunghissimo, piegato in avanti
+	var collo := [Vector3(0, 0.03, 0.15), Vector3(0, 0.08, 0.24), Vector3(0, 0.14, 0.32), Vector3(0, 0.17, 0.4), Vector3(0, 0.175, 0.46)]
+	Forme.mi(r, Forme.tube("pollo_collo", collo, 0.03, 10), gomma)
+	# testa
+	Forme.mi(r, Forme.sphere(1.0, 16), gomma, Vector3(0, 0.18, 0.48), Vector3.ZERO, Vector3(0.045, 0.05, 0.055))
+	# becco SPALANCATO: sopra e sotto divaricati, dentro la gola scura
+	Forme.mi(r, Forme.cyl(0.0, 0.026, 0.085, 10), becco, Vector3(0, 0.195, 0.555), Vector3(90 - 18, 0, 0), Vector3(1.0, 1.0, 0.7))
+	Forme.mi(r, Forme.cyl(0.0, 0.022, 0.07, 10), becco, Vector3(0, 0.158, 0.545), Vector3(90 + 22, 0, 0), Vector3(1.0, 1.0, 0.7))
+	Forme.mi(r, Forme.sphere(1.0, 10), bocca, Vector3(0, 0.177, 0.525), Vector3.ZERO, Vector3(0.02, 0.022, 0.012))
+	# cresta e bargigli
 	for k in 4:
-		Forme.mi(r, Forme.sphere(1.0, 10), oro, Vector3((float(k) - 1.5) * 0.04, 0.15, -0.3), Vector3(-40, (float(k) - 1.5) * 15.0, 0), Vector3(0.04, 0.16, 0.03))
+		Forme.mi(r, Forme.sphere(1.0, 10), rosso, Vector3(0, 0.235 + float(k % 2) * 0.008, 0.45 + float(k) * 0.022), Vector3(0, 0, 0), Vector3(0.012, 0.026, 0.016))
+	Forme.mi(r, Forme.sphere(1.0, 8), rosso, Vector3(0, 0.12, 0.51), Vector3.ZERO, Vector3(0.012, 0.028, 0.014))
+	# occhi a X (e' di gomma, e' gia' esausto)
+	for x in [-1.0, 1.0]:
+		for d in [-1.0, 1.0]:
+			Forme.mi(r, Forme.box(0.003, 0.02, 0.003), nero, Vector3(x * 0.043, 0.195, 0.49), Vector3(0, x * 70.0, d * 40.0), Vector3.ONE, false)
+	# alette spennate attaccate al corpo
+	for x in [-1.0, 1.0]:
+		Forme.mi(r, Forme.sphere(1.0, 12), gomma, Vector3(x * 0.08, 0.015, -0.01), Vector3(-10, x * 10.0, x * 25.0), Vector3(0.022, 0.045, 0.11))
+	# zampe lunghe e secche, a penzoloni, con le dita
+	for x in [-1.0, 1.0]:
+		var zampa := [Vector3(x * 0.04, -0.05, -0.1), Vector3(x * 0.045, -0.13, -0.16), Vector3(x * 0.05, -0.2, -0.24), Vector3(x * 0.05, -0.24, -0.33)]
+		Forme.mi(r, Forme.tube("pollo_zampa_%d" % int(x), zampa, 0.011, 8), becco)
+		Forme.mi(r, Forme.sphere(0.02, 8), gomma, Vector3(x * 0.04, -0.05, -0.1))
+		for dd in [-1.0, 0.0, 1.0]:
+			Forme.mi(r, Forme.cyl(0.004, 0.007, 0.06, 6), becco, Vector3(x * 0.05 + dd * 0.014, -0.245, -0.36), Vector3(-80, dd * 25.0, 0))
+	# codino
+	Forme.mi(r, Forme.sphere(1.0, 10), gomma, Vector3(0, 0.06, -0.2), Vector3(-30, 0, 0), Vector3(0.04, 0.03, 0.05))
 	# mini aureola: e' un pollo benedetto
 	var halo := TorusMesh.new()
-	Forme.put(halo, {"inner_radius": 0.07, "outer_radius": 0.085, "rings": 24, "ring_segments": 6})
+	Forme.put(halo, {"inner_radius": 0.05, "outer_radius": 0.062, "rings": 24, "ring_segments": 6})
 	var hl := Forme.mat("pollo_aureola", "", {"albedo_color": Color(1, 0.95, 0.7), "emission_enabled": true, "emission": Color(1.0, 0.9, 0.5), "emission_energy_multiplier": 3.0})
-	Forme.mi(r, halo, hl, Vector3(0, 0.42, 0.2), Vector3.ZERO, Vector3.ONE, false)
+	Forme.mi(r, halo, hl, Vector3(0, 0.29, 0.47), Vector3.ZERO, Vector3.ONE, false)
+
+
+func _squit(db: float = -2.0) -> void:
+	# lo strillo del pollo di gomma
+	Forme.sfx(self, "quack.wav", db, rng.randf_range(1.7, 2.1))
 
 
 func _tappeto(b: Node3D) -> void:

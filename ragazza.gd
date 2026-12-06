@@ -569,13 +569,16 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["brow"] = -1.0
 			p["open"] = 0.3 + 0.6 * rel
 			p["smile"] = 0.0
-			p["twist"] = 0.38 * wind - 0.7 * rel + 0.2 * fol
-			p["lean"] = 0.05 - 0.08 * wind + 0.3 * rel
-			var up := Vector3(-0.3, 1.32, -0.18)
-			var out := Vector3(-0.08, 1.05, 0.6)
-			var down := Vector3(0.02, 0.8, 0.45)
+			# busto: gira poco (prima si girava di lato e sembrava storta)
+			p["twist"] = 0.16 * wind - 0.3 * rel + 0.14 * fol
+			p["lean"] = 0.05 - 0.06 * wind + 0.22 * rel
+			# carica: mano alzata DI LATO sopra la spalla (non dietro la testa: l'avambraccio spariva)
+			var up := Vector3(-0.4, 1.36, -0.04)
+			var out := Vector3(-0.12, 1.08, 0.58)
+			var down := Vector3(-0.04, 0.84, 0.45)
 			var rp := Vector3(-0.22, 0.75, 0.2).lerp(up, wind).lerp(out, rel).lerp(down, fol)
-			p["r"] = [rp, Vector3(0.0, 1.0, 0.2).lerp(Vector3(0.0, 0.3, 1.0), rel), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			var gomito := Vector3(-0.15, 1.0, -0.15).lerp(Vector3(0.0, 0.3, 1.0), rel)
+			p["r"] = [rp, gomito.normalized(), Vector3(1.0, 0.0, 0.0), "PRESA"]
 			p["l"] = [Vector3(0.24, 0.85, 0.3).lerp(Vector3(0.28, 0.95, 0.45), wind), Vector3(-0.2, 0.4, 1.0), Vector3(-0.6, -0.6, 0.0), "PIATTA"]
 		"minaccia":
 			# la ciabatta alzata in aria, l'altra mano sul fianco: "VIENI QUA!"
