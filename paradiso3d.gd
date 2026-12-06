@@ -1524,6 +1524,10 @@ func _animate(delta: float) -> void:
 		if bool(Q["on"]):
 			(Q["stella_mesh"] as Node3D).rotate_y(delta * 2.4)
 			(Q["stella_mesh"] as Node3D).position.y = 0.15 + sin(t * 3.0) * 0.08
+			# il fascio si spegne quando ci sei dentro, sennò acceca
+			var bmn := Q["beam"] as MeshInstance3D
+			var dd := cam.global_position.distance_to(bmn.get_parent().global_position) if cam != null else 99.0
+			(bmn.material_override as ShaderMaterial).set_shader_parameter("forza", 1.4 * smoothstep(2.0, 7.0, dd))
 	if empireo:
 		var p := rose.position + Vector3(sin(t * 0.3) * 0.15, 1.65, 2.6 - minf(emp_t, 30.0) * 0.025)
 		if end_t >= 0.0:
