@@ -1302,6 +1302,7 @@ func _update_level(delta: float, diff: float) -> void:
 	var up := (pl.global_position - c).normalized()
 	# le anime
 	var prese := 0
+	var nuova := false
 	for a in Q["anime"]:
 		if bool(a["preso"]):
 			prese += 1
@@ -1316,10 +1317,14 @@ func _update_level(delta: float, diff: float) -> void:
 			tw.tween_property(n, "global_position", cam.global_position + (-cam.global_transform.basis.z) * 0.6, 0.35).set_ease(Tween.EASE_IN)
 			tw.parallel().tween_property(n, "scale", Vector3.ONE * 0.1, 0.35)
 			tw.tween_callback(n.queue_free)
-			if prese >= ANIME:
+			nuova = true
+	# la stella si controlla DOPO aver contato tutte le anime (si possono prendere in qualsiasi ordine)
+	if nuova:
+		if prese >= ANIME:
+			if not bool(Q["on"]):
 				_accendi_stella(Q)
-			else:
-				hud.notice(tr("Anima %d di 3") % prese)
+		else:
+			hud.notice(tr("Anima %d di 3") % prese)
 	ui.anime = prese
 	# la stella
 	var sp: Vector3 = (Q["stella"] as Node3D).global_position
