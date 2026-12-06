@@ -102,11 +102,11 @@ class Cielo extends Control:
 			_vignetta(Color(0.8, 0.05, 0.05, 0.6 * hurt))
 		if banner_t > 0.0:
 			var a := clampf(banner_t, 0.0, 1.0) * clampf((5.0 - banner_t) * 2.0, 0.0, 1.0)
-			draw_string_outline(font_b, Vector2(0, 262), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, 8, Color(0.08, 0.04, 0.12, a * 0.55))
-			draw_string(font_b, Vector2(0, 262), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, Color(1, 0.96, 0.82, a))
+			draw_string_outline(font_b, Vector2(0, 238), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, 5, Color(0.08, 0.04, 0.12, a * 0.4))
+			draw_string(font_b, Vector2(0, 238), tr(banner), HORIZONTAL_ALIGNMENT_CENTER, W, 46, Color(1, 0.96, 0.82, a))
 			if banner_sub != "":
-				draw_multiline_string_outline(font_m, Vector2(300, 302), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, 6, Color(0.08, 0.04, 0.12, a * 0.55))
-				draw_multiline_string(font_m, Vector2(300, 302), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, Color(1, 0.9, 0.7, a * 0.95))
+				draw_multiline_string_outline(font_m, Vector2(300, 274), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, 4, Color(0.08, 0.04, 0.12, a * 0.4))
+				draw_multiline_string(font_m, Vector2(300, 274), tr(banner_sub), HORIZONTAL_ALIGNMENT_CENTER, 570, 22, -1, Color(1, 0.9, 0.7, a * 0.95))
 		if anime_on:
 			# le tre anime del pianeta: tre luci (piene = prese), poi la stella
 			var sb := StyleBoxFlat.new()
@@ -399,7 +399,7 @@ func _build_pianeta(k: int) -> void:
 			rk.add_child(rb)
 	if tipo == 5:
 		# Giove: nuvole che corrono sopra le bande
-		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(1.0, 0.95, 0.88, 0.8), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0, "emission_enabled": true, "emission": Color(0.95, 0.88, 0.78), "emission_energy_multiplier": 0.35, "rim_enabled": true, "rim": 0.6})
+		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(0.95, 0.88, 0.78, 0.6), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0, "emission_enabled": true, "emission": Color(0.9, 0.8, 0.68), "emission_energy_multiplier": 0.08})
 		for i in 26:
 			var dn := _dir_lontana([], 0.0)
 			# ogni nuvola: 3 sbuffi schiacciati PARALLELI alla superficie (non all'asse Y del mondo)
@@ -694,7 +694,7 @@ void fragment() {
 		float d = dot(dir, normalize(sole_dir));
 		float day = smoothstep(0.05, 0.25, d);
 		col = mix(col * 0.6, col * 1.25 + vec3(0.25, 0.12, 0.02), day);
-		emc += col * vec3(0.16, 0.18, 0.26) * (1.0 - day);
+		emc += (a * 0.5 + vec3(0.06)) * vec3(0.55, 0.5, 0.7) * (1.0 - day);
 		emc = vec3(1.0, 0.45, 0.12) * day * (0.35 + 0.25 * fbm(dir * 9.0 + TIME * 0.3));
 		emc += vec3(1.0, 0.75, 0.35) * exp(-pow((d - 0.12) * 16.0, 2.0)) * 1.4;
 	} else if (tipo == 2) {
