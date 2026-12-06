@@ -557,31 +557,35 @@ func _build_fork() -> void:
 	# i due laterali che si aprono e risalgono) con le punte a freccia, e uno spuntone in fondo all'asta
 	fork = Node3D.new()
 	torso.add_child(fork)
+	_fork_geo(fork, FORK_GRIP)
+
+
+func _fork_geo(root: Node3D, grip: float) -> void:
 	var nero := Forme.mat("ferro_forcone", "", {"albedo_color": Color(0.09, 0.08, 0.08), "metallic": 0.85, "roughness": 0.38})
 	var cuoio := Forme.mat("cuoio_forcone", "pelle", {"albedo_color": Color(0.32, 0.05, 0.03), "roughness": 0.7, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
-	_mi(fork, Forme.cyl(0.02, 0.024, FORK_LEN, 14), nero, Vector3(0, FORK_LEN * 0.5, 0))
+	_mi(root, Forme.cyl(0.02, 0.024, FORK_LEN, 14), nero, Vector3(0, FORK_LEN * 0.5, 0))
 	# fascia di cuoio dove la impugna, con gli anelli d'oro ai bordi
-	_mi(fork, Forme.cyl(0.03, 0.03, 0.3, 14), cuoio, Vector3(0, FORK_GRIP, 0))
-	for y in [FORK_GRIP - 0.16, FORK_GRIP + 0.16, FORK_LEN - 0.04]:
-		_mi(fork, Forme.cyl(0.034, 0.034, 0.03, 14), mats["oro"], Vector3(0, y, 0))
+	_mi(root, Forme.cyl(0.03, 0.03, 0.3, 14), cuoio, Vector3(0, grip, 0))
+	for y in [grip - 0.16, grip + 0.16, FORK_LEN - 0.04]:
+		_mi(root, Forme.cyl(0.034, 0.034, 0.03, 14), mats["oro"], Vector3(0, y, 0))
 	# spuntone in fondo
-	_mi(fork, Forme.cyl(0.0, 0.026, 0.12, 10), nero, Vector3(0, -0.06, 0), Vector3(180, 0, 0))
+	_mi(root, Forme.cyl(0.0, 0.026, 0.12, 10), nero, Vector3(0, -0.06, 0), Vector3(180, 0, 0))
 	var h := FORK_LEN
 	fork_glow = Forme.mat("rebbi_forcone", "", {"albedo_color": Color(0.14, 0.12, 0.12), "metallic": 0.9, "roughness": 0.3,
 		"emission_enabled": true, "emission": Color(1.0, 0.3, 0.05), "emission_energy_multiplier": 0.0})
 	# collare che regge i rebbi
-	_mi(fork, Forme.sphere(0.045, 14), nero, Vector3(0, h + 0.01, 0), Vector3.ZERO, Vector3(1.0, 0.8, 0.7))
+	_mi(root, Forme.sphere(0.045, 14), nero, Vector3(0, h + 0.01, 0), Vector3.ZERO, Vector3(1.0, 0.8, 0.7))
 	# rebbio centrale dritto
-	_mi(fork, Forme.cyl(0.013, 0.018, 0.36, 10), fork_glow, Vector3(0, h + 0.18, 0))
+	_mi(root, Forme.cyl(0.013, 0.018, 0.36, 10), fork_glow, Vector3(0, h + 0.18, 0))
 	# rebbi laterali: si aprono a "U" e risalgono paralleli
 	for sd in [-1.0, 1.0]:
 		var path := [Vector3(0, h + 0.0, 0), Vector3(sd * 0.05, h + 0.012, 0), Vector3(sd * 0.11, h + 0.045, 0), Vector3(sd * 0.15, h + 0.11, 0),
 			Vector3(sd * 0.165, h + 0.2, 0), Vector3(sd * 0.165, h + 0.3, 0)]
-		_mi(fork, _sweep("rebbio_forcone_%d" % int(sd), path, [0.02, 0.019, 0.017, 0.015, 0.014, 0.012], 10), fork_glow)
+		_mi(root, _sweep("rebbio_forcone_%d" % int(sd), path, [0.02, 0.019, 0.017, 0.015, 0.014, 0.012], 10), fork_glow)
 	# punte a freccia (rombo piatto con le alette): sono quelle "da diavolo"
 	for x in [-0.165, 0.0, 0.165]:
 		var top := 0.3 if x != 0.0 else 0.36
-		_mi(fork, _arrow_mesh(0.11, 0.05, 0.016), fork_glow, Vector3(x, h + top - 0.01, 0))
+		_mi(root, _arrow_mesh(0.11, 0.05, 0.016), fork_glow, Vector3(x, h + top - 0.01, 0))
 	tines_tip = Vector3(0, h + 0.47, 0)
 
 
@@ -1203,6 +1207,8 @@ var _rest_g: Array[Transform3D] = []
 var _glob: Array[Transform3D] = []
 var _bn := {}
 var _fork_ax := Vector3.UP
+var fork_mod: Node3D
+var _fork_rest := Transform3D.IDENTITY
 var _pelle_fuoco: ShaderMaterial
 var _aura_em: Array = []          # [CPUParticles3D, osso, osso figlio]
 var _aura_braci: CPUParticles3D
@@ -1280,6 +1286,17 @@ func _build_modello() -> void:
 	skel.add_child(mod_mi)
 	mod_mi.skin = sk
 	mod_mi.skeleton = NodePath("..")
+	# il tridente del modello era rovinato (triangoli lunghi e sparsi): e' stato tolto dalla mesh e qui
+	# c'e' quello fatto a mano, attaccato all'osso della mano destra lungo l'asse del vecchio manico
+	fork_mod = Node3D.new()
+	skel.add_child(fork_mod)
+	var asse := FORK_TOP_REST - FORK_BOT_REST
+	var k := asse.length() / (FORK_LEN + 0.47)
+	_fork_geo(fork_mod, 0.5 * (FORK_LEN + 0.47))
+	var ya := asse.normalized()
+	var xa := (Vector3.RIGHT - ya * ya.x).normalized()
+	var za := xa.cross(ya).normalized()
+	_fork_rest = Transform3D(Basis(xa, ya, za).scaled(Vector3.ONE * k), FORK_BOT_REST)
 	# seconda fase: fiamme vere che escono dal corpo (seguono le ossa) e lingue di fuoco sulla pelle
 	_pelle_fuoco = Fuoco.pelle_in_fiamme()
 	mod_mat.next_pass = _pelle_fuoco
@@ -1403,6 +1420,8 @@ func _place_modello() -> void:
 		skel.set_bone_pose_position(i, loc.origin)
 		skel.set_bone_pose_rotation(i, loc.basis.get_rotation_quaternion())
 	_glob = g
+	if fork_mod != null:
+		fork_mod.transform = g[B_RHAND] * _bind[B_RHAND] * _fork_rest
 	var on := fase2 > 0.3
 	var sg := skel.global_transform
 	for e in _aura_em:

@@ -572,12 +572,13 @@ func _targets(m: String, mt: float) -> Dictionary:
 			# busto: gira poco (prima si girava di lato e sembrava storta)
 			p["twist"] = 0.16 * wind - 0.3 * rel + 0.14 * fol
 			p["lean"] = 0.05 - 0.06 * wind + 0.22 * rel
-			# carica: mano alzata DI LATO sopra la spalla (non dietro la testa: l'avambraccio spariva)
-			var up := Vector3(-0.4, 1.36, -0.04)
-			var out := Vector3(-0.12, 1.08, 0.58)
-			var down := Vector3(-0.04, 0.84, 0.45)
+			# lancio di taglio: braccio DRITTO teso di lato e un po' indietro all'altezza della spalla, poi frusta in avanti.
+			# (niente gomito piegato: prima sembrava che cercasse qualcosa dietro l'orecchio)
+			var up := Vector3(-0.56, 1.04, -0.27)
+			var out := Vector3(-0.14, 1.03, 0.47)
+			var down := Vector3(0.02, 0.86, 0.4)
 			var rp := Vector3(-0.22, 0.75, 0.2).lerp(up, wind).lerp(out, rel).lerp(down, fol)
-			var gomito := Vector3(-0.15, 1.0, -0.15).lerp(Vector3(0.0, 0.3, 1.0), rel)
+			var gomito := Vector3(-1.0, 0.1, -0.35).lerp(Vector3(-0.1, 0.1, 1.0), rel)
 			p["r"] = [rp, gomito.normalized(), Vector3(1.0, 0.0, 0.0), "PRESA"]
 			p["l"] = [Vector3(0.24, 0.85, 0.3).lerp(Vector3(0.28, 0.95, 0.45), wind), Vector3(-0.2, 0.4, 1.0), Vector3(-0.6, -0.6, 0.0), "PIATTA"]
 		"minaccia":
@@ -589,6 +590,17 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["smile"] = 0.0
 			p["lean"] = 0.1
 			p["r"] = [Vector3(-0.27 + 0.03 * shake, 1.34, 0.12), Vector3(0.1, 1.0, 0.2), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			p["l"] = [Vector3(0.21, 0.62, 0.0), Vector3(-0.6, -0.6, 0.4), Vector3(-1.0, 0.0, -0.2), "PIATTA"]
+		"spazza":
+			# scopa / aspirapolvere: la destra stringe il manico davanti al fianco, all'altezza della vita,
+			# e va avanti e indietro; la sinistra sul fianco
+			var va := sin(mt * 5.0)
+			p["look"] = 1.0
+			p["brow"] = -0.8
+			p["open"] = 0.2 + 0.3 * absf(sin(mt * 4.0))
+			p["smile"] = 0.0
+			p["lean"] = 0.18
+			p["r"] = [Vector3(-0.13, 0.97, 0.3 + 0.07 * va), Vector3(0.15, -0.35, 1.0).normalized(), Vector3(1.0, 0.0, 0.0), "PRESA"]
 			p["l"] = [Vector3(0.21, 0.62, 0.0), Vector3(-0.6, -0.6, 0.4), Vector3(-1.0, 0.0, -0.2), "PIATTA"]
 		"colpito":
 			# ciabattata in testa: si tocca la nuca, testa giu'
