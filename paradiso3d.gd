@@ -161,6 +161,8 @@ var ui: Cielo
 var env: Environment
 var sky_mat: ShaderMaterial
 var luce_dir: DirectionalLight3D
+var atm_mats: Array = []
+var _rocce: Array = []
 var pl: CharacterBody3D
 var pb := Basis.IDENTITY          # il corpo: y = testa (verso fuori dal pianeta), -z = avanti
 var pitch := -0.28
@@ -270,7 +272,7 @@ func _build_level() -> void:
 	var d := Commedia.carica()
 	peso = clampi(int(d["p_rimaste"]), 0, 5)
 	gmul = 1.0 + 0.07 * float(peso)
-	env = make_env({"ambient_light_source": Environment.AMBIENT_SOURCE_COLOR, "ambient_light_color": Color(0.42, 0.42, 0.58), "ambient_light_energy": 0.55,
+	env = make_env({"ambient_light_source": Environment.AMBIENT_SOURCE_COLOR, "ambient_light_color": Color(0.42, 0.42, 0.58), "ambient_light_energy": 0.45,
 		"reflected_light_source": Environment.REFLECTION_SOURCE_DISABLED,
 		"tonemap_exposure": 1.0, "glow_intensity": 1.0, "glow_bloom": 0.12, "glow_hdr_threshold": 0.9, "adjustment_contrast": 1.1, "adjustment_saturation": 1.1}, {})
 	sky_mat = ShaderMaterial.new()
@@ -279,8 +281,14 @@ func _build_level() -> void:
 	luce_dir = DirectionalLight3D.new()
 	luce_dir.rotation_degrees = Vector3(-50, 35, 0)
 	Forme.put(luce_dir, {"light_color": Color(1.0, 0.95, 0.86), "light_energy": 1.35, "shadow_enabled": true,
-		"directional_shadow_max_distance": 70.0, "directional_shadow_mode": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS})
+		"directional_shadow_max_distance": 70.0, "directional_shadow_mode": DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS,
+		"light_angular_distance": 0.6, "shadow_blur": 1.4, "shadow_bias": 0.04, "shadow_normal_bias": 1.2})
 	add_child(luce_dir)
+	# riempimento: la luce che rimbalza dalle nebulose, fredda e senza ombre (il lato notte non e' piatto)
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(40, 35 + 180, 0)
+	Forme.put(fill, {"light_color": Color(0.5, 0.55, 0.9), "light_energy": 0.22, "shadow_enabled": false, "light_specular": 0.2})
+	luce_dir.add_child(fill)
 	_mark_sh = _marker_shader()
 	_pill_sh = _pillar_shader()
 	# i pianeti salgono a spirale: da ognuno si vede il prossimo, grande, nel cielo
@@ -349,7 +357,9 @@ func _build_pianeta(k: int) -> void:
 	var am := ShaderMaterial.new()
 	am.shader = _atm_shader()
 	am.set_shader_parameter("col", P["atm"])
-	am.set_shader_parameter("forza", 1.5 if tipo == 3 else (0.8 if tipo == 2 else 1.2))
+	am.set_shader_parameter("forza", 1.5 if tipo == 3 else (0.8 if tipo == 2 else 1.3))
+	am.set_shader_parameter("sempre", 1.0 if tipo == 3 else 0.0)
+	atm_mats.append(am)
 	var asm := SphereMesh.new()
 	var ar := r * (1.35 if tipo == 3 else 1.08)
 	Forme.put(asm, {"radius": ar, "height": ar * 2.0, "radial_segments": 64, "rings": 32})
@@ -389,7 +399,12 @@ func _build_pianeta(k: int) -> void:
 					Forme.mi(rk, Forme.cyl(0.0, 0.22 * s, 1.6 * s, 6), cr, Vector3(rng.randf_range(-0.3, 0.3) * s, 0.7 * s, rng.randf_range(-0.3, 0.3) * s),
 						Vector3(rng.randf_range(-20, 20), rng.randf_range(0, 60), rng.randf_range(-20, 20)))
 			else:
-				Forme.mi(rk, Forme.sphere(1.0, 14), mat, Vector3.ZERO, Vector3(0, rng.randf() * 360.0, 0), Vector3(s * rng.randf_range(0.9, 1.4), s * 0.7, s))
+				var rmi := Forme.mi(rk, _rock_mesh(i % 5), mat, Vector3.ZERO, Vector3(0, rng.randf() * 360.0, 0), Vector3(s * rng.randf_range(0.9, 1.4), s * 0.75, s))
+				rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				# sassolini attorno
+				for q in 3:
+					var ang := rng.randf() * TAU
+					Forme.mi(rk, _rock_mesh((i + q + 2) % 5), mat, Vector3(cos(ang), 0.0, sin(ang)) * s * rng.randf_range(1.3, 2.0), Vector3(0, rng.randf() * 360.0, 0), Vector3.ONE * s * rng.randf_range(0.12, 0.25))
 			var rb := StaticBody3D.new()
 			var rc := CollisionShape3D.new()
 			var rs := SphereShape3D.new()
@@ -431,6 +446,41 @@ func _build_pianeta(k: int) -> void:
 	Q["stella_mesh"] = star
 	Q["stella_mat"] = smat
 	Q["beam"] = beam
+
+
+func _rock_mesh(v: int) -> Mesh:
+	# una roccia: sfera schiacciata sotto e deformata dal rumore, normali ricalcolate (5 varianti in cache)
+	while _rocce.size() <= v:
+		_rocce.append(null)
+	if _rocce[v] != null:
+		return _rocce[v]
+	var sm := SphereMesh.new()
+	Forme.put(sm, {"radius": 1.0, "height": 2.0, "radial_segments": 32, "rings": 16})
+	var arr := sm.get_mesh_arrays()
+	var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nz := FastNoiseLite.new()
+	nz.seed = 71 + v * 13
+	nz.frequency = 0.9
+	nz.fractal_octaves = 4
+	var nz2 := FastNoiseLite.new()
+	nz2.seed = 5 + v
+	nz2.noise_type = FastNoiseLite.TYPE_CELLULAR
+	nz2.frequency = 1.4
+	for i in vv.size():
+		var p: Vector3 = vv[i]
+		var d := 1.0 + 0.32 * nz.get_noise_3dv(p * 1.3) - 0.12 * absf(nz2.get_noise_3dv(p * 1.1))
+		p *= d
+		if p.y < -0.25:
+			p.y = lerpf(p.y, -0.25, 0.75)
+		vv[i] = p
+	arr[Mesh.ARRAY_VERTEX] = vv
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.generate_normals()
+	st.generate_tangents()
+	var m := st.commit()
+	_rocce[v] = m
+	return m
 
 
 func _anima(parent: Node3D, dn: Vector3, r: float) -> Dictionary:
@@ -679,14 +729,23 @@ void fragment() {
 	vec3 a = (texture(ta, p.zy) * w.x + texture(ta, p.xz) * w.y + texture(ta, p.xy) * w.z).rgb;
 	vec3 a2 = (texture(ta, p.zy * 0.31) * w.x + texture(ta, p.xz * 0.31) * w.y + texture(ta, p.xy * 0.31) * w.z).rgb;
 	vec3 nm = (texture(tn, p.zy) * w.x + texture(tn, p.xz) * w.y + texture(tn, p.xy) * w.z).rgb;
+	// dettaglio fine: si vede solo da vicino (sotto i piedi), da lontano sparisce
+	vec3 p3 = p * 4.3;
+	vec3 a3 = (texture(ta, p3.zy) * w.x + texture(ta, p3.xz) * w.y + texture(ta, p3.xy) * w.z).rgb;
+	vec3 n3 = (texture(tn, p3.zy) * w.x + texture(tn, p3.xz) * w.y + texture(tn, p3.xy) * w.z).rgb;
+	float vic = 1.0 - smoothstep(4.0, 22.0, length(VERTEX));
+	nm = normalize(mix(nm, n3, 0.45 * vic) * 2.0 - 1.0) * 0.5 + 0.5;
 	vec3 dir = normalize(op);
 	float big = fbm(dir * 3.0);
 	vec3 col = mix(a, a2, 0.4) * tint * mix(0.72, 1.18, big);
+	col *= mix(1.0, mix(0.8, 1.22, dot(a3, vec3(0.333))), 0.55 * vic);
+	float occ = 1.0;
 	vec3 emc = vec3(0.0);
 	float rough = 0.92;
 	if (tipo == 0) {
 		float c = crateri(dir * 5.0) + 0.6 * crateri(dir * 11.0 + 3.0);
 		col *= clamp(1.0 + c, 0.35, 1.45);
+		occ = clamp(1.0 + c * 0.8, 0.45, 1.0);
 		col *= mix(1.0, 0.55, smoothstep(0.52, 0.62, fbm(dir * 1.7 + 7.0)));
 	} else if (tipo == 1) {
 		float c = crateri(dir * 6.0);
@@ -713,6 +772,7 @@ void fragment() {
 	} else if (tipo == 4) {
 		float c = crateri(dir * 4.0);
 		col *= clamp(1.0 + c * 0.6, 0.5, 1.3);
+		occ = clamp(1.0 + c * 0.7, 0.5, 1.0);
 		col *= mix(vec3(1.0), vec3(1.15, 0.72, 0.55), 0.5);
 		col = mix(col, vec3(0.95, 0.9, 0.88), smoothstep(0.82, 0.9, abs(dir.y)));
 	} else if (tipo == 5) {
@@ -728,8 +788,11 @@ void fragment() {
 	ALBEDO = col;
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = 1.0;
-	ROUGHNESS = rough;
+	ROUGHNESS = clamp(rough + (dot(a3, vec3(0.333)) - 0.5) * 0.2, 0.05, 1.0);
 	EMISSION = emc;
+	AO = occ;
+	AO_LIGHT_AFFECT = 0.35;
+	SPECULAR = 0.35;
 }
 """
 	return s
@@ -742,10 +805,16 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
 uniform vec3 col : source_color = vec3(1.0);
 uniform float forza = 1.0;
+uniform vec3 sole = vec3(0.0, 1.0, 0.0);
+uniform float sempre = 0.0;
 void fragment() {
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	float k = pow(f, 2.6) * forza;
-	ALBEDO = col * k;
+	// diffusione: il bordo dalla parte del sole si accende, quello in ombra quasi sparisce
+	float lit = mix(smoothstep(-0.35, 0.6, dot(nw, normalize(sole))), 1.0, sempre);
+	float k = (pow(f, 2.6) * (0.12 + 1.1 * lit) + pow(f, 7.0) * 0.6 * lit) * forza;
+	vec3 c = mix(col, vec3(1.0, 0.82, 0.62), pow(f, 6.0) * 0.35 * lit);
+	ALBEDO = c * k;
 	ALPHA = clamp(k, 0.0, 1.0);
 }
 """
@@ -1508,6 +1577,10 @@ func _time_up() -> void:
 
 
 func _animate(delta: float) -> void:
+	if luce_dir != null:
+		var sd := luce_dir.global_basis.z
+		for am in atm_mats:
+			(am as ShaderMaterial).set_shader_parameter("sole", sd)
 	shake = maxf(0.0, shake - delta * 1.8)
 	if ui != null:
 		ui.hurt = maxf(0.0, ui.hurt - delta * 1.6)
