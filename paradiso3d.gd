@@ -347,7 +347,7 @@ func _build_pianeta(k: int) -> void:
 	var am := ShaderMaterial.new()
 	am.shader = _atm_shader()
 	am.set_shader_parameter("col", P["atm"])
-	am.set_shader_parameter("forza", 2.6 if tipo == 3 else 1.2)
+	am.set_shader_parameter("forza", 2.6 if tipo == 3 else (0.8 if tipo == 2 else 1.2))
 	var asm := SphereMesh.new()
 	var ar := r * (1.35 if tipo == 3 else 1.08)
 	Forme.put(asm, {"radius": ar, "height": ar * 2.0, "radial_segments": 64, "rings": 32})
@@ -400,7 +400,13 @@ func _build_pianeta(k: int) -> void:
 		var nm := Forme.mat("nube_giove", "", {"albedo_color": Color(1.0, 0.94, 0.86, 0.75), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 1.0})
 		for i in 26:
 			var dn := _dir_lontana([], 0.0)
-			Forme.mi(n, Forme.sphere(1.0, 10), nm, dn * (r + rng.randf_range(2.5, 5.0)), Vector3.ZERO, Vector3(rng.randf_range(1.2, 2.6), 0.4, rng.randf_range(1.2, 2.6)), false)
+			# ogni nuvola: 3 sbuffi schiacciati PARALLELI alla superficie (non all'asse Y del mondo)
+			var fb := _frame(dn, Vector3(rng.randf() - 0.5, rng.randf() - 0.5, rng.randf() - 0.5))
+			var hc := dn * (r + rng.randf_range(2.5, 5.0))
+			for j in 3:
+				var off := fb.x * (float(j) - 1.0) * rng.randf_range(1.2, 1.8) + fb.z * rng.randf_range(-0.6, 0.6)
+				var pf := Forme.mi(n, Forme.sphere(1.0, 12), nm, hc + off, Vector3.ZERO, Vector3.ONE, false)
+				pf.basis = fb * Basis.from_scale(Vector3(rng.randf_range(1.3, 2.0), rng.randf_range(0.45, 0.7), rng.randf_range(1.0, 1.5)))
 	# la stella di lancio
 	var st := Node3D.new()
 	n.add_child(st)
@@ -691,9 +697,9 @@ void fragment() {
 		emc += vec3(1.0, 0.75, 0.35) * exp(-pow((d - 0.12) * 16.0, 2.0)) * 1.4;
 	} else if (tipo == 2) {
 		float sw = fbm(dir * 3.5 + vec3(TIME * 0.02, 0.0, TIME * 0.015));
-		col = mix(col, vec3(1.0, 0.72, 0.82), 0.45 * sw);
-		emc = vec3(1.0, 0.4, 0.65) * 0.05;
-		rough = 0.6;
+		col = mix(col, vec3(1.0, 0.72, 0.82), 0.3 * sw) * 0.85;
+		emc = vec3(1.0, 0.4, 0.65) * 0.03;
+		rough = 0.8;
 	} else if (tipo == 3) {
 		float s1 = fbm(dir * 4.0 + vec3(0.0, TIME * 0.06, 0.0));
 		float g2 = fbm(dir * 13.0 - vec3(TIME * 0.12));
