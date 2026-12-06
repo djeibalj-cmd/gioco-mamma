@@ -664,15 +664,14 @@ func _build_rose() -> void:
 	for row in 5:
 		# dal centro (oro caldo) al bordo (bianco rosato): la rosa ha profondita'
 		var tr_ := float(row) / 4.0
-		var petal := Forme.mat("petalo_rosa_r%d" % row, "", {"albedo_color": Color(1.0, 0.86, 0.6).lerp(Color(0.98, 0.9, 0.92), tr_),
-			"emission_enabled": true, "emission": Color(1.0, 0.8, 0.55).lerp(Color(0.9, 0.85, 1.0), tr_), "emission_energy_multiplier": 0.06,
-			"roughness": 0.4, "rim_enabled": true, "rim": 0.6, "rim_tint": 0.4, "backlight_enabled": true, "backlight": Color(0.6, 0.45, 0.35)})
+		var petal := Forme.mat("petalo_rosa_r%d" % row, "", {"albedo_color": Color(0.95, 0.84, 0.62).lerp(Color(0.95, 0.92, 0.94), sqrt(tr_)),
+			"roughness": 0.65, "rim_enabled": true, "rim": 0.25, "rim_tint": 0.5})
 		var n := 10 + row * 4
 		var r := 3.5 + float(row) * 2.6
 		for j in n:
 			var a := float(j) / float(n) * TAU + float(row) * 0.2
 			Forme.mi(rose, Forme.sphere(1.0, 32), petal, Vector3(cos(a) * r, float(row) * 1.2 - 0.3, sin(a) * r), Vector3(0, -rad_to_deg(a), 25.0 + float(row) * 8.0),
-				Vector3(1.4, 0.18, 0.9 + float(row) * 0.15))
+				Vector3(1.7 + float(row) * 0.25, 0.14, 0.8 + float(row) * 0.06))
 	var cloud := Forme.mat("nuvola_angelo", "", {"albedo_color": Color(1, 1, 1), "roughness": 1.0, "emission_enabled": true, "emission": Color(0.9, 0.92, 1.0), "emission_energy_multiplier": 0.35})
 	for k in 8:
 		var a := float(k) / 8.0 * TAU
@@ -1580,7 +1579,8 @@ func _start_empireo() -> void:
 	Forme.sfx(self, "campana_cielo.wav", -2.0)
 	sky_mat.set_shader_parameter("luce", 0.55)
 	env.ambient_light_color = Color(1.0, 0.92, 0.8)
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.35
+	env.glow_hdr_threshold = 1.3
 	# luce da dietro le spalle del figlio, alta: il viso della mamma si legge, la rosa fa ombre
 	luce_dir.global_transform = Transform3D(Basis.looking_at(Vector3(-0.35, -0.8, -0.6), Vector3.UP), luce_dir.global_position)
 	luce_dir.light_energy = 1.15
