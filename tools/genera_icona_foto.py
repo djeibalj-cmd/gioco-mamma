@@ -53,7 +53,9 @@ def sfondo(n):
         bd.ellipse((x - r, y - r, x + r, y + r), fill=c + (random.randint(40, 110),))
     im = im.convert("RGBA"); im.alpha_composite(b)
     return im.filter(ImageFilter.GaussianBlur(n * 0.025))
-ic = sfondo(N)
+# sfondo a tinta unita che stacca la mamma (rosa/pelle): colore in SFONDO="r,g,b"
+col = tuple(int(c) for c in os.environ.get("SFONDO", "255,196,0").split(","))
+ic = Image.new("RGBA", (N, N), col + (255,))
 # la mamma un po' piu' piccola, appoggiata al bordo di sotto: mano e ciabatta con margine dai lati
 S = float(os.environ.get("SCALA", "1.35"))   # >1 = zoom: la mano tesa esce a sinistra, testa e ciabatta restano dentro
 w = int(N * S); h = int(mamma.size[1] * w / mamma.size[0])
@@ -63,10 +65,6 @@ y = int(os.environ.get("OFFY", str(N - h) if S <= 1.0 else "10"))
 sh = Image.new("RGBA", mm.size, (0, 0, 0, 0)); sh.putalpha(mm.getchannel("A").point(lambda v: int(v * 0.4)))
 ic.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)), (x + 14, y + 10))
 ic.alpha_composite(mm, (x, y))
-v = Image.new("L", (N, N), 0)
-ImageDraw.Draw(v).ellipse((-N * 0.25, -N * 0.25, N * 1.25, N * 1.25), fill=255)
-v = v.filter(ImageFilter.GaussianBlur(N * 0.12))
-ic = Image.composite(ic, Image.new("RGBA", (N, N), (20, 12, 8, 255)), v.point(lambda q: int(140 + q * 115 / 255)))
 mk = Image.new("L", (N * 4, N * 4), 0)
 ImageDraw.Draw(mk).rounded_rectangle((0, 0, N * 4 - 1, N * 4 - 1), radius=int(N * 0.18) * 4, fill=255)
 ic.putalpha(mk.resize((N, N), Image.LANCZOS))
