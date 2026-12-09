@@ -913,7 +913,7 @@ func _place_shout() -> void:
 # ================================================================ crediti
 
 # nome di chi firma il gioco (vuoto = la riga non compare)
-const AUTORE := ""
+const AUTORE := "FIGLIO UNICO STUDIOS"
 var crediti: Control = null
 var crediti_testo: Label = null
 

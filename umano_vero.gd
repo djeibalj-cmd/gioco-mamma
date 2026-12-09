@@ -56,6 +56,9 @@ static func _tex(path: String) -> Texture2D:
 				img.resize(lato, lato * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
 			img.generate_mipmaps()
 			return ImageTexture.create_from_image(img)
+	# nel gioco esportato i png/jpg originali non ci sono: c'e' la versione importata
+	if ResourceLoader.exists(path):
+		return load(path) as Texture2D
 	return null
 
 
