@@ -55,11 +55,11 @@ def sfondo(n):
     return im.filter(ImageFilter.GaussianBlur(n * 0.025))
 ic = sfondo(N)
 # la mamma un po' piu' piccola, appoggiata al bordo di sotto: mano e ciabatta con margine dai lati
-S = float(os.environ.get("SCALA", "0.92"))
+S = float(os.environ.get("SCALA", "1.35"))   # >1 = zoom: la mano tesa esce a sinistra, testa e ciabatta restano dentro
 w = int(N * S); h = int(mamma.size[1] * w / mamma.size[0])
 mm = mamma.resize((w, h), Image.LANCZOS)
-x = int(os.environ.get("OFFX", str((N - w) // 2)))
-y = N - h
+x = int(os.environ.get("OFFX", "-250"))
+y = int(os.environ.get("OFFY", str(N - h) if S <= 1.0 else "40"))
 sh = Image.new("RGBA", mm.size, (0, 0, 0, 0)); sh.putalpha(mm.getchannel("A").point(lambda v: int(v * 0.4)))
 ic.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)), (x + 14, y + 10))
 ic.alpha_composite(mm, (x, y))
