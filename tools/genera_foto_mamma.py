@@ -66,22 +66,5 @@ def arrotonda(im, rad):
 for umore, rnd in UMORI.items():
     arrotonda(foto(rnd, 384), 40).save(os.path.join(ROOT, "assets", "mamma", umore + ".png"))
 
-# ICONA: la mamma arrabbiata, tutto dentro il riquadro, cornetta verde in basso a destra (dentro)
-N = 1024
-ic = foto("piange", N, (0.17, 0.11, 0.89, 0.83))   # mamma un po' a sinistra: la cornetta non copre la faccia
-d = ImageDraw.Draw(ic)
-cx, cy, r = int(N * 0.80), int(N * 0.80), int(N * 0.135)
-sh = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-ImageDraw.Draw(sh).ellipse((cx - r, cy - r + 12, cx + r, cy + r + 12), fill=(0, 0, 0, 120))
-ic.alpha_composite(sh.filter(ImageFilter.GaussianBlur(14)))
-d = ImageDraw.Draw(ic)
-d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(52, 199, 89))
-# cornetta: glifo U+2706 di DejaVu Sans (cornetta dentro un cerchio), bianco
-from PIL import ImageFont
-f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", int(r * 2.0))
-d.text((cx, cy), "\u2706", font=f, fill=(255, 255, 255), anchor="mm")
-ic = arrotonda(ic, int(N * 0.18))
-ic.resize((512, 512), Image.LANCZOS).save(os.path.join(ROOT, "icon.png"))
-ic.save(os.path.join(ROOT, "icon.ico"), sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
-ic.save(os.path.join(ROOT, "steam", "icona_1024.png"))
+# L'icona del gioco NON si fa piu' qui: ora viene dalla foto fatta generare dall'utente (tools/genera_icona_foto.py).
 print("ok")
