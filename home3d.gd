@@ -600,9 +600,8 @@ func _build_ui() -> void:
 		var pl := _label(page, ptxt, Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
 		pl.add_theme_constant_override("outline_size", 6)
-		# lo sfondo di ogni pagina e' l'anteprima di un livello speciale che arrivera' con un aggiornamento gratuito
-		var anteprima: String = ["LA BOMBA", "IL QUIZ DEL MILIONE", "ATTERRAGGIO D'EMERGENZA"][mini(pg, 2)]
-		var al := _label(page, tr("ANTEPRIMA  ·  IN ARRIVO CON UN AGGIORNAMENTO GRATUITO:") + "  " + tr(anteprima), Vector2(0, 114), Vector2(1280, 26), font_bold, 15, Color(1.0, 0.72, 0.36, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+		# lo sfondo di ogni pagina e' l'anteprima di un livello speciale che arrivera' (bomba, quiz, aereo)
+		var al := _label(page, tr("IN ARRIVO"), Vector2(0, 114), Vector2(1280, 26), font_bold, 16, Color(1.0, 0.72, 0.36, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
 		al.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.02, 0.95))
 		al.add_theme_constant_override("outline_size", 6)
 	desc_lbl = _label(levels_root, "", Vector2(140, top - 44), Vector2(1000, 32), font_bold, 19, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)

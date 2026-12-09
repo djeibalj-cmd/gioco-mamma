@@ -179,6 +179,7 @@ var cuff: MeshInstance3D
 # giocatore
 var ppos := Vector3(0, 0, 11)
 var pvel := Vector3.ZERO
+var colpito := false        # preso almeno un danno in questo scontro (obiettivi "senza danni")
 var push := Vector3.ZERO
 var yaw := 0.0
 var pitch := -0.12
@@ -1207,12 +1208,14 @@ func _bordo(delta: float) -> void:
 		ppos.x = flat.x
 		ppos.z = flat.y
 		burn += 9.0 * delta
+		colpito = true
 		ui.flash = maxf(ui.flash, 0.35)
 
 
 func _hurt(amount: float, msg: String, from: Vector3 = Vector3.INF) -> void:
 	if _invulnerable() or state != S.PLAY:
 		return
+	colpito = true
 	burn += amount
 	inv_t = 0.8
 	shake = 0.9
@@ -1427,6 +1430,8 @@ func _update_boss(delta: float) -> void:
 			luc.walk = 0.0
 			if dead_t > 4.0 and state == S.ENDING:
 				Commedia.salva({"tentativi": 3})
+				if not colpito:
+					Obiettivi.sblocca("ACH_INFERNO_INTATTO")
 				_finish(true, win_text)
 	prev_p = luc.prog()
 	if bstate != "morto" and bstate not in ["jump", "fly", "dive_aim", "dive"]:

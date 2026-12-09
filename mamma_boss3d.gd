@@ -525,6 +525,7 @@ func _bordo(_delta: float) -> void:
 func _hurt(amount: float, msg: String, from: Vector3 = Vector3.INF) -> void:
 	if _invulnerable() or state != S.PLAY:
 		return
+	colpito = true
 	burn += amount
 	inv_t = 0.8
 	shake = maxf(shake, 0.9)
@@ -2452,6 +2453,8 @@ func _anima_letto(delta: float) -> void:
 		mamma_letto.look_target = eye
 	if k >= 7.5 and state != S.OVER:
 		hud.visible = true
+		if not colpito:
+			Obiettivi.sblocca("ACH_PARADISO_INTATTO")
 		_finish(true, win_text)
 
 

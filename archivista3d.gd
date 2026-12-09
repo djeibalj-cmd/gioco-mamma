@@ -581,6 +581,7 @@ func _bordo(delta: float) -> void:
 	if flat.length() > arena_r:
 		if arena_r < ARENA_R - 0.1:
 			burn += 8.0 * delta
+			colpito = true
 			ui.flash = maxf(ui.flash, 0.3)
 			if rng.randf() < delta * 2.0:
 				hud.notice(tr("La luce ti respinge!"))
@@ -602,6 +603,7 @@ func _bordo(delta: float) -> void:
 func _hurt(amount: float, msg: String, from: Vector3 = Vector3.INF) -> void:
 	if _invulnerable() or state != S.PLAY:
 		return
+	colpito = true
 	burn += amount
 	inv_t = 0.8
 	shake = 0.9
@@ -1336,6 +1338,8 @@ func _morte(delta: float) -> void:
 			ui.pop_t = 3.0
 	if dead_t > 7.0 and state == S.ENDING:
 		Commedia.salva({"tentativi": 3, "meta": 0})
+		if not colpito:
+			Obiettivi.sblocca("ACH_PURGATORIO_INTATTO")
 		_finish(true, win_text)
 
 

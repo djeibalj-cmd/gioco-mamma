@@ -2313,4 +2313,10 @@ const EN := {
 	"Nessuna mamma e' stata maltrattata durante lo sviluppo.": "No moms were harmed during development.",
 	"Ha solo chiamato. Tanto.": "She just called. A lot.",
 	"ORA CHIAMALA.": "NOW CALL HER.",
+	"Ciabatta d'oro": "Golden Slipper",
+	"Sconfiggi Lucifero senza prendere nemmeno un danno.": "Defeat Lucifer without taking a single hit.",
+	"Zero tracce": "Zero Traces",
+	"Sconfiggi l'Archivista senza prendere nemmeno un danno.": "Defeat the Archivist without taking a single hit.",
+	"Riflessi effimeri": "Fleeting Reflexes",
+	"Sconfiggi la mamma sulla Candida Rosa senza prendere nemmeno un danno.": "Defeat Mom on the Celestial Rose without taking a single hit.",
 }
