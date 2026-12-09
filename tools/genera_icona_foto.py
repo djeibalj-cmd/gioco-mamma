@@ -59,7 +59,7 @@ S = float(os.environ.get("SCALA", "1.35"))   # >1 = zoom: la mano tesa esce a si
 w = int(N * S); h = int(mamma.size[1] * w / mamma.size[0])
 mm = mamma.resize((w, h), Image.LANCZOS)
 x = int(os.environ.get("OFFX", "-250"))
-y = int(os.environ.get("OFFY", str(N - h) if S <= 1.0 else "90"))
+y = int(os.environ.get("OFFY", str(N - h) if S <= 1.0 else "10"))
 sh = Image.new("RGBA", mm.size, (0, 0, 0, 0)); sh.putalpha(mm.getchannel("A").point(lambda v: int(v * 0.4)))
 ic.alpha_composite(sh.filter(ImageFilter.GaussianBlur(18)), (x + 14, y + 10))
 ic.alpha_composite(mm, (x, y))
