@@ -32,7 +32,7 @@ m = Image.fromarray((fg * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)
 mamma = src.convert("RGBA")
 mamma.putalpha(m)
 mamma = ImageOps.mirror(mamma)
-mamma.save(os.path.join(os.environ.get("DEBUG_DIR", "/tmp"), "scontornata.png"))
+mamma.save(os.path.join(ROOT, "steam", "mamma_scontornata.png"))   # serve anche alle copertine Steam
 
 N = 1024
 # sfondo: la cucina sfocata delle foto delle chiamate
