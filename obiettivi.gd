@@ -77,6 +77,7 @@ var close_btn: Button
 var toast: PanelContainer
 var toast_title: Label
 var toast_name: Label
+var toast_icona: TextureRect
 var ding: AudioStreamPlayer
 var prev_focus: Control
 
@@ -260,9 +261,12 @@ func _build_toast() -> void:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 14)
 	toast.add_child(hb)
-	var cup := Coppa.new()
-	cup.custom_minimum_size = Vector2(44, 44)
-	hb.add_child(cup)
+	toast_icona = TextureRect.new()
+	toast_icona.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	toast_icona.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	toast_icona.custom_minimum_size = Vector2(52, 52)
+	toast_icona.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hb.add_child(toast_icona)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", -2)
 	hb.add_child(vb)
@@ -277,6 +281,7 @@ func _next_toast() -> void:
 	_toast_busy = true
 	var id: String = _coda.pop_front()
 	toast_name.text = tr(_info(id)[1])
+	toast_icona.texture = _tex(id, true)
 	toast.reset_size()
 	toast.size = toast.get_combined_minimum_size()
 	var w := toast.size.x
@@ -459,9 +464,8 @@ func _riga(a: Array, done: bool) -> Control:
 	hb.add_theme_constant_override("separation", 14)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(hb)
-	var cup := Coppa.new()
-	cup.spenta = not done
-	cup.custom_minimum_size = Vector2(44, 44)
+	var cup := _icona(str(a[0]), done, a[3] and not done)
+	cup.custom_minimum_size = Vector2(50, 50)
 	cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hb.add_child(cup)
 	var vb := VBoxContainer.new()
@@ -485,6 +489,30 @@ func _riga(a: Array, done: bool) -> Control:
 		pl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	return b
+
+
+# icona dell'obiettivo (assets/obiettivi, generate da tools/genera_icone_obiettivi.py); se manca, la coppa disegnata
+func _tex(id: String, done: bool) -> Texture2D:
+	var p := "res://assets/obiettivi/%s%s.png" % [id, "" if done else "_off"]
+	if ResourceLoader.exists(p):
+		return load(p) as Texture2D
+	return null
+
+
+func _icona(id: String, done: bool, segreto: bool) -> Control:
+	var t: Texture2D = null if segreto else _tex(id, done)
+	if t == null:
+		var cup := Coppa.new()
+		cup.spenta = not done
+		return cup
+	var tr_ := TextureRect.new()
+	tr_.texture = t
+	tr_.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr_.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not done:
+		tr_.modulate = Color(1, 1, 1, 0.75)
+	return tr_
 
 
 # coppa disegnata (niente immagini esterne)
