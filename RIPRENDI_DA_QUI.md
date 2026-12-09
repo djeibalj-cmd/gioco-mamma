@@ -208,3 +208,13 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 ## 7. Punti aperti / da proporre
 - Livello 11: il riflesso del sole sul bancone di marmo (in basso a sinistra) è un po' forte. Abbassarlo se l'utente lo chiede.
 - L'utente controlla tutto fotogramma per fotogramma. Ogni modifica visiva va guardata da più angolazioni prima di consegnare.
+
+## 8. LISTA "COSA MANCA" (verso Steam) — quando l'utente chiede "cosa manca da fare", leggi questa
+- [ ] **Icona/logo del gioco da rifare**: all'utente l'icona attuale (mamma arrabbiata + cornetta verde, `tools/genera_icona.py`) "fa pena". Da ripensare INSIEME a lui (proporre 2-3 idee prima di farla).
+- [ ] Nome nei crediti: costante `AUTORE` in `home3d.gd` (vuota). L'utente non ha ancora scelto il nome.
+- [ ] Monitor 2K: schermo intero rifatto alla 35, da far provare all'amico dell'utente. Se resta con bande nere ai lati, chiedere se il monitor e' ultrawide (21:9).
+- [ ] Cutscene/cinematiche: l'utente ci sta pensando (vedi consigli dati alla consegna 35).
+- [ ] Grafica per la pagina Steam: capsule (header 920x430, small 462x174, main 1232x706, verticale 748x896), libreria (600x900, hero 3840x1240, logo), 5+ screenshot 1920x1080, icone obiettivi 256x256.
+- [ ] Testi della pagina Steam IT/EN (breve + lunga), tag.
+- [ ] Prova di esportazione vera (Windows/Linux) per vedere che il build parte.
+- [ ] Steam vero (GodotSteam, App ID): solo dopo che l'utente ha aperto l'account Steamworks.
