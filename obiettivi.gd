@@ -52,6 +52,7 @@ const LISTA := [
 	["ACH_MUTO", "La senti lo stesso", "Abbassa il volume generale a zero.", true, "", 0],
 	["ACH_PAD", "Telecomando alla mano", "Vinci un livello col controller.", false, "", 0],
 	["ACH_ORA", "Bolletta telefonica", "Passa un'ora in chiamata con la mamma.", false, "minuti", 60],
+	["ACH_POLLO", "Il pollo leggendario", "Colpisci la mamma col pollo di gomma.", false, "", 0],
 ]
 const LIVELLI := ["cameriere3d", "appuntamento3d", "fuga3d", "colloquio3d", "mamma3d", "funambolo3d", "funerale3d", "call3d", "patente3d", "eredita3d", "aldila3d", "dentista3d", "inferno3d", "purgatorio3d", "paradiso3d"]
 

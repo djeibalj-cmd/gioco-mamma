@@ -564,7 +564,7 @@ func _build_ui() -> void:
 	var opt := _button(menu_root, "IMPOSTAZIONI", Vector2(bx, 462), Vector2(bw, 52), false)
 	opt.pressed.connect(func(): Impostazioni.open())
 	var cred := _button(menu_root, "CREDITI", Vector2(bx, 524), Vector2(bw, 52), false)
-	cred.pressed.connect(func(): _toast("Crediti: in arrivo nella prossima versione"))
+	cred.pressed.connect(_apri_crediti)
 	var quit := _button(menu_root, "ESCI", Vector2(bx, 586), Vector2(bw, 52), false)
 	quit.pressed.connect(func(): get_tree().quit())
 
@@ -600,6 +600,11 @@ func _build_ui() -> void:
 		var pl := _label(page, ptxt, Vector2(0, 84), Vector2(1280, 30), font_bold, 18, Color(1, 0.85, 0.7, 0.9), HORIZONTAL_ALIGNMENT_CENTER)
 		pl.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.03, 0.9))
 		pl.add_theme_constant_override("outline_size", 6)
+		# lo sfondo di ogni pagina e' l'anteprima di un livello speciale che arrivera' con un aggiornamento gratuito
+		var anteprima: String = ["LA BOMBA", "IL QUIZ DEL MILIONE", "ATTERRAGGIO D'EMERGENZA"][mini(pg, 2)]
+		var al := _label(page, tr("ANTEPRIMA  ·  IN ARRIVO CON UN AGGIORNAMENTO GRATUITO:") + "  " + tr(anteprima), Vector2(0, 114), Vector2(1280, 26), font_bold, 15, Color(1.0, 0.72, 0.36, 0.95), HORIZONTAL_ALIGNMENT_CENTER)
+		al.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.02, 0.95))
+		al.add_theme_constant_override("outline_size", 6)
 	desc_lbl = _label(levels_root, "", Vector2(140, top - 44), Vector2(1000, 32), font_bold, 19, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_CENTER)
 	desc_lbl.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.02, 0.95))
 	desc_lbl.add_theme_constant_override("outline_size", 8)
@@ -621,7 +626,7 @@ func _build_ui() -> void:
 	arrow_prev.focus_mode = Control.FOCUS_NONE
 
 	# testi in basso
-	_label(ui, "Demo · v0.4" + (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
+	_label(ui, "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0")) + (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
 	toast = _label(ui, "", Vector2(0, 650), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	toast.add_theme_constant_override("outline_size", 6)
@@ -734,6 +739,11 @@ func _update_page_ui() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if crediti != null:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			_chiudi_crediti()
+		return
 	if busy or Impostazioni.is_open or Obiettivi.is_open or not (event is InputEventKey) or not event.pressed:
 		return
 	var k: int = event.keycode
@@ -899,6 +909,99 @@ func _place_shout() -> void:
 	shout2d.pivot_offset = Vector2(0, shout2d.size.y)
 	shout2d.scale = Vector2.ONE * float(bomb["shout_pop"])
 	shout2d.modulate.a = float(bomb["shout_alpha"])
+
+
+# ================================================================ crediti
+
+# nome di chi firma il gioco (vuoto = la riga non compare)
+const AUTORE := ""
+var crediti: Control = null
+var crediti_testo: Label = null
+
+
+func _apri_crediti() -> void:
+	if crediti != null:
+		return
+	crediti = Control.new()
+	crediti.size = Vector2(1280, 720)
+	crediti.mouse_filter = Control.MOUSE_FILTER_STOP
+	ui.add_child(crediti)
+	var fondo := ColorRect.new()
+	fondo.color = Color(0.04, 0.02, 0.02, 0.97)
+	fondo.size = Vector2(1280, 720)
+	crediti.add_child(fondo)
+	var clip := Control.new()
+	clip.position = Vector2(240, 70)
+	clip.size = Vector2(800, 540)
+	clip.clip_contents = true
+	crediti.add_child(clip)
+	var righe: Array = [
+		"[T]RISPONDI ALLA MAMMA",
+		"",
+		"[S]UN GIOCO DI" if AUTORE != "" else "",
+		AUTORE,
+		"",
+		"[S]IDEA, STORIE E DIREZIONE",
+		AUTORE if AUTORE != "" else tr("Chi ha una mamma che chiama sempre"),
+		"",
+		"[S]PROGRAMMAZIONE, GRAFICA 3D, TEXTURE, MUSICHE E SUONI",
+		tr("Tutto generato col codice, pezzo per pezzo"),
+		"",
+		"[S]LA MAMMA",
+		tr("Interpretata da tutte le mamme del mondo"),
+		"",
+		"[S]RINGRAZIAMENTI",
+		tr("A tutte le mamme che chiamano nel momento sbagliato"),
+		tr("e a tutti i figli che rispondono lo stesso"),
+		"",
+		"",
+		"[S]REALIZZATO CON",
+		"Godot Engine 4.3 - godotengine.org",
+		"Copyright (c) 2014-present Godot Engine contributors",
+		"Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur",
+		tr("Licenza MIT"),
+		"",
+		"[S]CARATTERI",
+		"Poppins - Copyright 2020 The Poppins Project Authors",
+		"SIL Open Font License 1.1",
+		"",
+		"[S]MODELLI 3D",
+		tr("Lucifero, l'Archivista e la mamma (fase 3): Hyper3D Rodin"),
+		"",
+		"",
+		tr("Nessuna mamma e' stata maltrattata durante lo sviluppo."),
+		tr("Ha solo chiamato. Tanto."),
+		"",
+		"",
+		"[T]" + tr("ORA CHIAMALA."),
+	]
+	var testo := ""
+	for r in righe:
+		var riga := String(r).replace("[T]", "").replace("[S]", "")
+		testo += (tr(riga) if riga != "" else "") + "\n"
+	crediti_testo = _label(clip, testo, Vector2(0, 560), Vector2(800, 10), font_bold, 22, Color(1, 0.95, 0.88), HORIZONTAL_ALIGNMENT_CENTER)
+	crediti_testo.add_theme_constant_override("line_spacing", 6)
+	crediti_testo.size = Vector2(800, crediti_testo.get_minimum_size().y)
+	var tw := create_tween().set_loops()
+	var durata := (crediti_testo.size.y + 560.0) / 46.0
+	tw.tween_property(crediti_testo, "position:y", -crediti_testo.size.y, durata).from(560.0)
+	var chiudi := _button(crediti, "CHIUDI", Vector2(640 - 90, 640), Vector2(180, 44), false)
+	chiudi.pressed.connect(_chiudi_crediti)
+	chiudi.grab_focus()
+	crediti.modulate.a = 0.0
+	create_tween().tween_property(crediti, "modulate:a", 1.0, 0.25)
+	for n in [menu_root, title_lbl, sub_lbl]:
+		n.visible = false
+
+
+func _chiudi_crediti() -> void:
+	if crediti == null:
+		return
+	crediti.queue_free()
+	crediti = null
+	for n in [menu_root, title_lbl, sub_lbl]:
+		n.visible = true
+	play_btn.grab_focus()
 
 
 func _toast(txt: String) -> void:

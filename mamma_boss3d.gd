@@ -794,6 +794,7 @@ func _colpo_telefono(head: bool, at: Vector3) -> void:
 func _colpo_pollo(at: Vector3) -> void:
 	pollo_on = false
 	pollo_cd = 55.0
+	Obiettivi.sblocca("ACH_POLLO")
 	_danno(DMG_POLLO)
 	_scintille(at, Color(1.0, 0.85, 0.3), 3.0)
 	_squit(3.0)

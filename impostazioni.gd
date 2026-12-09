@@ -227,6 +227,41 @@ func _headless() -> bool:
 	return DisplayServer.get_name() == "headless"
 
 
+# Schermo intero su qualsiasi monitor (2K, 4K, 1080p...): prima la finestra viene portata a coprire tutto
+# lo schermo, poi passa a schermo intero. Su alcuni PC, partendo dalla finestra 1920x1080, il gioco
+# restava piccolo al centro: dopo qualche fotogramma si controlla e, se serve, si rifa' il passaggio.
+func _schermo_intero(modo: int) -> void:
+	var scr := DisplayServer.window_get_current_screen()
+	var pos := DisplayServer.screen_get_position(scr)
+	var dim := DisplayServer.screen_get_size(scr)
+	if DisplayServer.window_get_mode() != modo:
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+		DisplayServer.window_set_position(pos)
+		DisplayServer.window_set_size(dim)
+		DisplayServer.window_set_mode(modo)
+	_controlla_schermo_intero(modo, 0)
+
+
+func _controlla_schermo_intero(modo: int, tentativo: int) -> void:
+	for i in 4:
+		await get_tree().process_frame
+	if int(gfx["schermo"]) == 0 or tentativo > 2:
+		return
+	var scr := DisplayServer.window_get_current_screen()
+	var dim := DisplayServer.screen_get_size(scr)
+	var win := DisplayServer.window_get_size()
+	if absi(win.x - dim.x) <= 2 and absi(win.y - dim.y) <= 2:
+		return
+	# non copre lo schermo: si torna in finestra a tutto schermo e si riprova
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	DisplayServer.window_set_position(DisplayServer.screen_get_position(scr))
+	DisplayServer.window_set_size(dim)
+	DisplayServer.window_set_mode(modo)
+	_controlla_schermo_intero(modo, tentativo + 1)
+
+
 func _apply_graphics(window_too: bool) -> void:
 	var vp := get_tree().root
 	# FPS e V-Sync
@@ -250,9 +285,9 @@ func _apply_graphics(window_too: bool) -> void:
 				DisplayServer.window_set_size(sz)
 				DisplayServer.window_set_position(usable.position + (usable.size - sz) / 2)
 			1:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+				_schermo_intero(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
 			2:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+				_schermo_intero(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	# risoluzione del 3D: a schermo intero quella scelta (FSR se piu' bassa dello schermo)
 	var q := int(gfx["qualita"])
 	var scale := 1.0
