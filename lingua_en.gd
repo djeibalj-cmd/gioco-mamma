@@ -2423,4 +2423,5 @@ const EN := {
 	"Vieni qua. VIENI QUA SUBITO!": "Come here. COME HERE RIGHT NOW!",
 	"GIOCO": "GAME",
 	"Pausa per i dialoghi": "Pause for dialogues",
+	"SBAGLIATO! Si riparte dall'inizio.": "WRONG! Back to the start.",
 }

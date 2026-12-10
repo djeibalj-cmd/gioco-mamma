@@ -213,6 +213,8 @@ var start_pos := Vector3.ZERO
 var start_yaw := 0.0
 var fade := 0.0
 var sea_t := -1.0
+var sea_vel := 1.0              # 1 = caduta in mare; 2.2 = risposta sbagliata (nero veloce)
+var sea_msg := ""
 
 # progressi
 var quota := 0.0
@@ -1419,6 +1421,8 @@ func _physics_process(delta: float) -> void:
 		pl.global_position.z = hp.y
 	if pl.global_position.y < -1.2 and sea_t < 0.0:
 		sea_t = 0.0
+		sea_vel = 1.0
+		sea_msg = "Ripescato dall'angelo nocchiero. Si riparte dalla spiaggia."
 	quota = maxf(0.0, pl.global_position.y)
 	best_y = maxf(best_y, quota)
 
@@ -1783,20 +1787,13 @@ func _wrong_ledge(bv: Dictionary, lane: int) -> void:
 	hud.notice(tr("SBAGLIATO! La sporgenza si stacca..."))
 	var l: Label3D = bv["labels"][lane]
 	l.modulate = Color(1.0, 0.35, 0.3)
-	# un pezzo del bordo cade con te, e crolla anche il pavimento sotto
-	var chunk := Forme.mi(self, _rock_mesh(lane), mats["masso"], hang_edge, Vector3.ZERO, Vector3(0.7, 0.4, 0.5))
-	var tw := create_tween()
-	tw.tween_property(chunk, "global_position", hang_edge + Vector3(0, -40.0, 0) + hang_n * 3.0, 2.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
-	tw.tween_callback(chunk.queue_free)
-	get_tree().create_timer(0.45, false).timeout.connect(func():
-		if pstate == "appeso":
-			_let_go()
-			pl.velocity = hang_n * 2.5
-		(bv["floor"].get_child(0) as CollisionShape3D).disabled = true
-		bv["down_t"] = 0.0
-		Forme.sfx(self, "urto.wav", 0.0, 0.5)
-		shake = 1.0
-		get_tree().create_timer(2.0, false).timeout.connect(func(): _new_question(bv)))
+	# niente caduta: schermo nero veloce e si riparte dall'inizio
+	get_tree().create_timer(0.35, false).timeout.connect(func():
+		if sea_t < 0.0:
+			sea_t = 0.0
+			sea_vel = 2.2
+			sea_msg = "SBAGLIATO! Si riparte dall'inizio."
+		get_tree().create_timer(1.0, false).timeout.connect(func(): _new_question(bv)))
 
 
 func _bivio_ok(bv: Dictionary) -> void:
@@ -1831,16 +1828,19 @@ func _update_level(delta: float, _diff: float) -> void:
 		ls.sort_custom(func(a, b): return a[0] < b[0])
 		bivio_ui = {"k": bv["k"], "q": bv["q"], "ans": ls.map(func(e): return e[1])}
 	if sea_t >= 0.0:
-		sea_t += delta
+		sea_t += delta * sea_vel
 		fade = clampf(sea_t * 2.0, 0.0, 1.0) if sea_t < 0.8 else clampf(1.0 - (sea_t - 1.2) * 2.0, 0.0, 1.0)
-		if sea_t >= 0.8 and sea_t - delta < 0.8:
+		if sea_t >= 0.8 and sea_t - delta * sea_vel < 0.8:
 			pl.global_position = start_pos
 			last_free = start_pos
 			pl.velocity = Vector3.ZERO
 			yaw = start_yaw
 			pstate = "terra"
-			hud.notice(tr("Ripescato dall'angelo nocchiero. Si riparte dalla spiaggia."))
-			Forme.sfx(self, "splat.wav", -4.0, 0.6)
+			hang_body = null
+			hang_bad = false
+			hud.notice(tr(sea_msg))
+			if sea_vel <= 1.0:
+				Forme.sfx(self, "splat.wav", -4.0, 0.6)
 		if sea_t > 1.8:
 			sea_t = -1.0
 			fade = 0.0
