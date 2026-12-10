@@ -123,23 +123,23 @@ class ParkourUI extends Control:
 		var tsz := font_b.get_string_size(titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
 		var num := str(rimasti)
 		var k := 1.0 + 0.35 * maxf(0.0, 1.0 - pop_t / 0.35)       # il numero si gonfia quando scende
-		var nfs := int(48.0 * k)
+		var nfs := int(38.0 * k)
 		var nsz := font_b.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs)
 		var tot := tsz.x + 16.0 + 60.0
 		var pk_x := Wd * 0.5 - tot * 0.5 + 40.0
 		_panel(Rect2(pk_x - 18, 14, tot + 36, 64), Color(0.04, 0.05, 0.08, 0.6), Color(0.8, 0.16, 0.12, 0.6), 2, 14)
 		draw_string_outline(font_b, Vector2(pk_x, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.5))
-		draw_string(font_b, Vector2(pk_x, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.93, 0.85))
+		draw_string(font_b, Vector2(pk_x, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(0.92, 0.18, 0.13))
 		var nx := pk_x + tsz.x + 16.0 + 30.0 - nsz.x * 0.5
-		var col_n := Color(0.85, 0.18, 0.13) if rimasti > 0 else Color(0.45, 0.95, 0.5)
+		var col_n := Color(1.0, 0.95, 0.88) if rimasti > 0 else Color(0.45, 0.95, 0.5)
 		draw_string_outline(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, 8, Color(0, 0, 0, 0.6))
 		draw_string(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, col_n)
 		# "-1" verde che sale e sparisce
 		if pop_t < 1.6:
 			var pk_a := clampf(1.6 - pop_t, 0.0, 1.0)
-			var py := 100.0 + pop_t * 30.0
-			draw_string_outline(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 7, Color(0, 0, 0, 0.6 * pk_a))
-			draw_string(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.45, 1.0, 0.5, pk_a))
+			var py := 52.0 - pop_t * 18.0
+			draw_string_outline(font_b, Vector2(nx + nsz.x + 22.0, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 7, Color(0, 0, 0, 0.6 * pk_a))
+			draw_string(font_b, Vector2(nx + nsz.x + 22.0, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.45, 1.0, 0.5, pk_a))
 		# quota (barra verticale a sinistra)
 		var bx := 34.0
 		var by := 300.0
@@ -1906,7 +1906,6 @@ func _bivio_ok(bv: Dictionary) -> void:
 	p_tolte = maxi(p_tolte, int(bv["k"]) + 1)
 	(bv["labels"][int(bv["good"])] as Label3D).modulate = Color(0.55, 1.0, 0.55)
 	Forme.sfx(self, "arpa_giusto.wav", -2.0)
-	hud.notice(tr("GIUSTO! Peccati -1"))
 	if p_tolte < bivi.size():
 		get_tree().create_timer(1.5, false).timeout.connect(_place_angel)
 
