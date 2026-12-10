@@ -32,7 +32,7 @@ CIAO. Sono lo sviluppatore indie di **"Rispondi alla Mamma"** (in inglese "Answe
 - **Personaggio principale:** la mamma.
   - Italiana sui 55-60 anni, capelli castano-ramati con i **bigodini**, vestaglia/sottoveste rosa.
   - Espressione furiosa ma comica, **ciabatta in mano**.
-  - Guarda le immagini allegate `mamma_*.png` e `icona_*.png`: deve essere **lei**, riconoscibile.
+  - Guarda le immagini allegate `mamma_*.png` e `icona_gioco.png`: deve essere **lei**, riconoscibile.
 - **Colori del marchio:**
   - giallo caldo `#FFC400` (sfondo dell'icona);
   - arancio `#FF9942`;
@@ -59,7 +59,7 @@ CIAO. Sono lo sviluppatore indie di **"Rispondi alla Mamma"** (in inglese "Answe
 
 ## 2) VIDEO DI 10-15 SECONDI (intro / teaser)
 - **Formato:** 1920x1080, 30 fps.
-- **Misto:** circa **35% gameplay** (usa gli screenshot allegati `gioco_*.png`, anche con zoom e panoramiche veloci) e **65% scene da cutscene/meme**, nello stesso stile della mamma delle immagini.
+- **Misto:** circa **35% gameplay** (usa gli screenshot allegati `gioco_*.jpg`, anche con zoom e panoramiche veloci) e **65% scene da cutscene/meme**, nello stesso stile della mamma delle immagini.
 - **Ritmo veloce, da meme.** Ogni inquadratura dura 0,5-1,5 secondi. Ci sono testi grandi a schermo e un suono di telefono che squilla come filo conduttore.
 - **Scaletta proposta** (sistemala come vuoi):
 
