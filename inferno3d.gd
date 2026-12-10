@@ -301,7 +301,30 @@ func _mat_roccia(key: String, scuro: float) -> StandardMaterial3D:
 			m.uv1_triplanar = true
 			m.uv1_scale = Vector3(1.15, 1.15, 1.15)
 			m.normal_scale = 2.0
+		# i massi che cadono hanno un bordino giallo acceso: si vedono subito contro la parete rossa
+		if key == "masso_inferno":
+			m.next_pass = _mat_bordino()
 	return m
+
+
+func _mat_bordino() -> ShaderMaterial:
+	# contorno "a guscio": la stessa roccia un filo piu' grande, vista solo da dietro, a tinta piena
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled;
+uniform vec4 colore : source_color = vec4(1.0, 0.86, 0.25, 1.0);
+uniform float spessore = 0.07;
+void vertex() {
+	VERTEX += normalize(NORMAL) * spessore;
+}
+void fragment() {
+	ALBEDO = colore.rgb;
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	return mat
 
 
 # masso irregolare: sfera deformata dal rumore, tagliata da qualche faccia piatta (come una roccia spaccata),
