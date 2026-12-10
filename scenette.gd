@@ -150,6 +150,8 @@ var fondo: TextureRect
 var aiuto: Label
 var t := 0.0
 var blip_t := 0.0
+var auto := false               # true: niente pausa, le battute vanno avanti da sole
+var attesa := 0.0
 
 
 static func ha(scena: String) -> bool:
@@ -175,7 +177,12 @@ func _ready() -> void:
 	visible = false
 
 
-func avvia(scena: String) -> void:
+func avvia(scena: String, senza_pausa: bool = false) -> void:
+	auto = senza_pausa
+	attesa = 0.0
+	# senza pausa: un po' piu' piccole, ancorate in basso al centro
+	pivot_offset = Vector2(W * 0.5, H)
+	scale = Vector2(0.82, 0.82) if auto else Vector2.ONE
 	battute = BATTUTE[scena]
 	segna_vista(scena)
 	attiva = true
@@ -204,7 +211,7 @@ func avvia(scena: String) -> void:
 	fondo.modulate.a = 0.0
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo)
-	create_tween().tween_property(fondo, "modulate:a", 1.0, 0.25)
+	create_tween().tween_property(fondo, "modulate:a", 0.55 if auto else 1.0, 0.25)
 	aiuto = Label.new()
 	aiuto.text = tr("INVIO / CLIC  avanti        ESC  salta")
 	aiuto.add_theme_font_override("font", font_b)
@@ -214,7 +221,10 @@ func avvia(scena: String) -> void:
 	aiuto.size = Vector2(W, 24)
 	aiuto.position = Vector2(0, H - 44)
 	add_child(aiuto)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if auto:
+		aiuto.visible = false
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_prossima()
 
 
@@ -262,6 +272,8 @@ func _prossima() -> void:
 		y = dest - 16.0
 		var vecchia := righe.size() - 1 - i
 		var a := 1.0 if vecchia == 0 else (0.5 if vecchia == 1 else (0.22 if vecchia == 2 else 0.0))
+		if auto and vecchia > 0:
+			a = 0.35 if vecchia == 1 else 0.0
 		if i == righe.size() - 1:
 			r.position.y = dest + 40.0
 			r.modulate.a = 0.0
@@ -359,7 +371,17 @@ func _process(delta: float) -> void:
 		if int(lettere) > prima and blip_t <= 0.0:
 			blip_t = 0.06
 			var mamma := str(battute[idx][0]).begins_with("Mamma")
-			Forme.sfx(self, "hover.wav", -17.0, randf_range(1.25, 1.45) if mamma else randf_range(0.85, 1.05))
+			Forme.sfx(self, "hover.wav", -24.0 if auto else -17.0, randf_range(1.25, 1.45) if mamma else randf_range(0.85, 1.05))
+	# senza pausa: tempo per leggere, poi la battuta dopo da sola
+	if auto and lettere >= tot:
+		attesa += delta
+		if attesa >= 1.5 + tot * 0.035:
+			attesa = 0.0
+			if idx >= battute.size() - 1:
+				_chiudi()
+			else:
+				_prossima()
+		return
 	# "avanti" che pulsa quando la frase e' finita
 	aiuto.modulate.a = 0.55 + 0.45 * absf(sin(t * 3.0)) if lettere >= tot else 0.6
 

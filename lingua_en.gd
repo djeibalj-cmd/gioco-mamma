@@ -2421,4 +2421,6 @@ const EN := {
 	"Tranquillo capo. Mano ferma, nervi d'acciaio.": "Relax, boss. Steady hand, nerves of steel.",
 	"Vieni qua. Che ti devo dire una cosa.": "Come here. I need to tell you something.",
 	"Vieni qua. VIENI QUA SUBITO!": "Come here. COME HERE RIGHT NOW!",
+	"GIOCO": "GAME",
+	"Pausa per i dialoghi": "Pause for dialogues",
 }

@@ -39,7 +39,7 @@ const SCHERMI := ["Finestra", "Schermo intero", "Senza bordi"]
 const RISOLUZIONI := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
 const QUALITA := ["Bassa", "Media", "Alta", "Ultra"]
 const FPS := [30, 60, 120, 144, 240, 0]
-const DEF_GRAFICA := {"schermo": 0, "risoluzione": 2, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0}
+const DEF_GRAFICA := {"schermo": 0, "risoluzione": 2, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0, "dialoghi": 1}
 
 # colori (come le variabili CSS del modulo originale)
 const C_BG := Color("14161f")
@@ -366,6 +366,8 @@ func _set_gfx(key: String, v: int) -> void:
 		return
 	gfx[key] = v
 	_save()
+	if key == "dialoghi":
+		return
 	if key == "vibrazione":
 		_apply()
 		if v == 1:
@@ -799,6 +801,8 @@ func _build_ui() -> void:
 	bri_val = _row(left, "Luminosità", bri_slider)
 	bri_slider.value_changed.connect(_on_brightness)
 	_build_lang_row(left)
+	_section(left, "GIOCO")
+	_selector(left, "dialoghi", "Pausa per i dialoghi", ["No", "Sì"])
 
 	# ---- colonna destra: grafica e controller
 	_section(right, "GRAFICA")

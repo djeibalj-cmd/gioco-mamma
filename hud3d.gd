@@ -1105,7 +1105,7 @@ func _input(event: InputEvent) -> void:
 		return
 	var ke := event as InputEventKey
 	var mb := event as InputEventMouseButton
-	if scenetta.attiva:
+	if scenetta.attiva and not scenetta.auto:
 		get_viewport().set_input_as_handled()
 		var premuto := (ke != null and ke.pressed and not ke.echo) or (mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT)
 		if not premuto:
@@ -1124,9 +1124,12 @@ func _input(event: InputEvent) -> void:
 	if ke.pressed and not ke.echo and invio and overlay.visible and overlay_mood == "intro":
 		var sc := _level_scene()
 		if Scenette.ha(sc):
-			get_viewport().set_input_as_handled()
-			hide_overlay()
-			scenetta.avvia(sc)
+			# impostazione "Pausa per i dialoghi": Si' = livello fermo; No = vignette in basso mentre si gioca
+			var ferma := int(Impostazioni.gfx.get("dialoghi", 1)) == 1 and OS.get_environment("SCENETTA_AUTO") == ""
+			if ferma:
+				get_viewport().set_input_as_handled()
+				hide_overlay()
+			scenetta.avvia(sc, not ferma)
 
 
 func _press_key(key: int) -> void:
