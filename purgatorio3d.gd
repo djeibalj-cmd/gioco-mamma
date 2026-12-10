@@ -92,9 +92,12 @@ class ParkourUI extends Control:
 	var font_b: Font
 	var font_m: Font
 	var t := 0.0
+	var ultimi := -1           # peccati mostrati l'ultima volta (per il "-1" che salta fuori)
+	var pop_t := 9.0
 
 	func _process(delta: float) -> void:
 		t += delta
+		pop_t += delta
 		queue_redraw()
 
 	func _panel(r: Rect2, bg: Color, border: Color, w: int = 2, rad: int = 16) -> void:
@@ -111,17 +114,32 @@ class ParkourUI extends Control:
 		var L = level
 		var Wd := size.x
 		var H := size.y
-		# le 7 P sulla fronte
-		var px := 478.0
-		draw_string(font_m, Vector2(px - 6, 28), tr("LE P SULLA TUA FRONTE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.9, 0.92, 1.0, 0.85))
-		for i in CORNICI:
-			var done: bool = i < int(L.p_tolte)
-			var c := Color(0.8, 0.16, 0.12) if not done else Color(0.5, 0.55, 0.6, 0.35)
-			var p := Vector2(px + float(i) * 34.0, 62)
-			draw_string_outline(font_b, p, "P", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 6, Color(0, 0, 0, 0.5))
-			draw_string(font_b, p, "P", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, c)
-			if done:
-				draw_line(p + Vector2(-3, -10), p + Vector2(24, -14), Color(1, 1, 1, 0.85), 3.0)
+		# PECCATI: si parte da 7, ogni risposta giusta fa -1
+		var rimasti: int = maxi(0, CORNICI - int(L.p_tolte))
+		if ultimi >= 0 and rimasti < ultimi:
+			pop_t = 0.0
+		ultimi = rimasti
+		var titolo := tr("PECCATI")
+		var tsz := font_b.get_string_size(titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
+		var num := str(rimasti)
+		var k := 1.0 + 0.35 * maxf(0.0, 1.0 - pop_t / 0.35)       # il numero si gonfia quando scende
+		var nfs := int(48.0 * k)
+		var nsz := font_b.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs)
+		var tot := tsz.x + 16.0 + 60.0
+		var x0 := Wd * 0.5 - tot * 0.5 + 40.0
+		_panel(Rect2(x0 - 18, 14, tot + 36, 64), Color(0.04, 0.05, 0.08, 0.6), Color(0.8, 0.16, 0.12, 0.6), 2, 14)
+		draw_string_outline(font_b, Vector2(x0, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.5))
+		draw_string(font_b, Vector2(x0, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.93, 0.85))
+		var nx := x0 + tsz.x + 16.0 + 30.0 - nsz.x * 0.5
+		var col_n := Color(0.85, 0.18, 0.13) if rimasti > 0 else Color(0.45, 0.95, 0.5)
+		draw_string_outline(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, 8, Color(0, 0, 0, 0.6))
+		draw_string(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, col_n)
+		# "-1" verde che sale e sparisce
+		if pop_t < 1.6:
+			var a := clampf(1.6 - pop_t, 0.0, 1.0)
+			var py := 100.0 + pop_t * 30.0
+			draw_string_outline(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 7, Color(0, 0, 0, 0.6 * a))
+			draw_string(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.45, 1.0, 0.5, a))
 		# quota (barra verticale a sinistra)
 		var bx := 34.0
 		var by := 300.0
@@ -1331,7 +1349,7 @@ func _on_start() -> void:
 	if da_meta:
 		hud.say("Nonno Virgilio", "Almeno meta' strada l'hai gia' fatta. Su, che lassu' ti aspetta ancora.", Commedia.VIRGILIO_COL)
 	else:
-		hud.say("Nonno Virgilio", "Su, figliolo. Si sale. E se cadi... ricominci da dove atterri. Qui non si torna indietro col menu.", Commedia.VIRGILIO_COL)
+		hud.say("Nonno Virgilio", "7 peccati. Ogni risposta giusta, uno in meno. Arriva a zero.", Commedia.VIRGILIO_COL)
 
 
 # ------------------------------------------------------------ comandi
@@ -1891,7 +1909,7 @@ func _bivio_ok(bv: Dictionary) -> void:
 	p_tolte = maxi(p_tolte, int(bv["k"]) + 1)
 	(bv["labels"][int(bv["good"])] as Label3D).modulate = Color(0.55, 1.0, 0.55)
 	Forme.sfx(self, "arpa_giusto.wav", -2.0)
-	hud.notice(tr("GIUSTO! Una P si cancella dalla fronte"))
+	hud.notice(tr("GIUSTO! Peccati -1"))
 	if p_tolte < bivi.size():
 		get_tree().create_timer(1.5, false).timeout.connect(_place_angel)
 

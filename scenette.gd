@@ -107,7 +107,8 @@ const BATTUTE := {
 		["Mamma ", "Amore, se quello li' ti tratta male, ti mando una ciabatta."],
 	],
 	"purgatorio3d": [
-		["Nonno Virgilio", "Su, figliolo. Si sale. E se cadi... ricominci da dove atterri."],
+		["Nonno Virgilio", "Su, figliolo. Si sale. Hai 7 PECCATI: ogni risposta giusta all'angelo, uno in meno."],
+		["Nonno Virgilio", "Sbagli? Schiaffo divino e si ricomincia da capo."],
 		["Tu", "Non c'e' un ascensore?"],
 		["Nonno Virgilio", "C'era. L'hanno chiuso per lavori nel 1300."],
 		["Mamma ", "Amore, sali piano. E gia' che ci sei porta su la spesa."],
