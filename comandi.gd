@@ -21,7 +21,7 @@ const TASTI := {
 	"patente3d": [["sterzi", ["A", "D"], ["SX", "DX"]], ["freni (l'auto accelera da sola)", ["S"], ["SPAZIO"]], ["rispondi alla mamma", IOP]],
 	"eredita3d": [["corri", WASD, FRECCE], ["spintone: le fa mollare quello che porta", ["SHIFT"]], ["molli l'oggetto", ["E"]], ["rispondi alla mamma", IOP, N123]],
 	"aldila3d": [["mandi l'anima in PARADISO", ["A"]], ["mandi l'anima all'INFERNO", ["D"]], ["rispondi alla mamma", IOP]],
-	"dentista3d": [["apri / chiudi la bocca", ["W", "S"]], ["stringi il bracciolo (quando tocca il nervo)", ["A", "D"]], ["rispondi alla mamma", IOP, N123]],
+	"dentista3d": [["apri / chiudi la bocca", ["W", "S"]], ["stringi il bracciolo sul nervo", ["A", "D"]], ["rispondi alla mamma", IOP, N123]],
 	"inferno3d": [["ti sposti mentre cadi", WASD], ["rispondi alla mamma", IOP, N123]],
 	"purgatorio3d": [["cammini", WASD], ["corri", ["SHIFT"]], ["salti", ["SPAZIO"]], ["ti aggrappi al bordo, poi SPAZIO per salire", ["E"]], ["lumino: ti indica la risposta giusta", ["Q"]], ["rispondi alla mamma", IOP, N123]],
 	"paradiso3d": [["cammini", WASD], ["guardi", ["MOUSE"]], ["corri", ["SHIFT"]], ["salti / parti dalla stella", ["SPAZIO"]], ["rispondi alla mamma", IOP, N123]],

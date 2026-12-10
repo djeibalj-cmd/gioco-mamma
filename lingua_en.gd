@@ -2344,7 +2344,7 @@ const EN := {
 	"scatto (consuma il fiato)": "sprint (uses stamina)",
 	"spintone: le fa mollare quello che porta": "shove: she drops what she's carrying",
 	"sposti il peso": "shift your weight",
-	"stringi il bracciolo (quando tocca il nervo)": "grip the armrest (when he hits the nerve)",
+	"stringi il bracciolo sul nervo": "grip the armrest on the nerve",
 	"ti aggrappi al bordo, poi SPAZIO per salire": "grab the ledge, then SPACE to climb",
 	"ti muovi": "move",
 	"tieni premuto: guardi il telefono": "hold: look at the phone",
