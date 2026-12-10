@@ -521,7 +521,7 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 	match kind:
 		"ripiano":
 			var L: float = p[1]
-			_slab(th, _advance(th, y, L), y, 1.4, W, mats["lastra"])
+			_slab_giro(th, _advance(th, y, L), y, 1.4, mats["lastra"])
 			# ogni tanto un'anima penitente appoggiata alla parete
 			if L >= 5.0 and randf() < 0.7:
 				_anima(_advance(th, y, L * 0.6), y, k)
@@ -548,7 +548,7 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 			var h: float = p[1]
 			# il prossimo ripiano e' piu' alto: la sua faccia e' un muro di roccia da scalare
 			var t2 := _advance(th, y + h, 4.5)
-			_slab(th, t2, y + h, h + 1.2, W, mats["roccia"])
+			_slab_giro(th, t2, y + h, h + 1.2, mats["roccia"])
 			return [t2, y + h]
 		"frana":
 			var L: float = p[1]
@@ -572,7 +572,7 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 			var n: int = p[2]
 			var per: float = p[3]
 			var t2 := _advance(th, y, L)
-			_slab(th, t2, y, 1.4, W, mats["lastra"])
+			_slab_giro(th, t2, y, 1.4, mats["lastra"])
 			for i in n:
 				var tt: float = lerpf(th, t2, (float(i) + 0.5) / float(n))
 				_pugno(tt, y, per, float(i) / float(n) * 0.85 + (0.12 if i % 2 == 1 else 0.0))
@@ -801,6 +801,19 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	bivi.append(bv)
 	_new_question(bv)
 	return [t2, y + h]
+
+
+# cornice normale curva (segue la montagna, i pezzi si toccano senza spigoli), con la mensola di roccia sotto
+func _slab_giro(t0: float, t1: float, ytop: float, thick: float, mat: Material) -> StaticBody3D:
+	var ri := _rm(ytop) - INCASSO
+	var ro := _rm(ytop) + W
+	var b := _slab_curva(t0, t1, ytop, thick, ri, ro, mat, mats["roccia_viva"])
+	var tm := (t0 + t1) * 0.5
+	var sotto := Node3D.new()
+	b.add_child(sotto)
+	sotto.transform = Transform3D(_basis(tm), _pt(tm, (ri + ro) * 0.5, ytop - thick * 0.5))
+	_mensola(sotto, ro - ri, thick, (t1 - t0) * _rc(ytop) * 0.9)
+	return b
 
 
 # Lastra curva: settore di anello tra gli angoli t0..t1 e i raggi ri..ro, con il lastricato sopra
