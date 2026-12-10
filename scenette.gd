@@ -191,7 +191,7 @@ func avvia(scena: String) -> void:
 	fondo.color = Color(0.02, 0.015, 0.03, 0.0)
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo)
-	create_tween().tween_property(fondo, "color:a", 0.62, 0.25)
+	create_tween().tween_property(fondo, "color:a", 0.78, 0.25)
 	aiuto = Label.new()
 	aiuto.text = tr("INVIO / CLIC  avanti        ESC  salta")
 	aiuto.add_theme_font_override("font", font_b)
@@ -281,8 +281,8 @@ func _riga(chi: String, testo: String, info: Dictionary) -> Array:
 	lab.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var tw := LARGO - tondo - 22.0 - 44.0
 	lab.size = Vector2(tw, 10)
-	var nr := maxi(1, lab.get_line_count())
-	var th := nr * (font_m.get_height(21) + 2.0)
+	# altezza misurata col font (il Label fuori dalla scena non sa ancora andare a capo)
+	var th := font_m.get_multiline_string_size(testo, HORIZONTAL_ALIGNMENT_LEFT, tw - 6.0, 21).y + 4.0
 	var bh := th + 34.0
 	var alt := maxf(bh + 14.0, tondo + 6.0)
 	r.size = Vector2(W, alt)
