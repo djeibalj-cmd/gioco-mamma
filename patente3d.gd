@@ -286,7 +286,7 @@ func _build_car() -> void:
 	Forme.mi(wheel, Forme.lathe("corona_volante", rim_prof, 64, 0.05), leather)
 	Forme.mi(wheel, Forme.rbox(0.15, 0.05, 0.12, 0.03, 5), col_m, Vector3(0, 0.02, 0.0))
 	Forme.mi(wheel, Forme.cyl(0.012, 0.012, 0.004, 20), Forme.mat("stemma_volante", "", {"albedo_color": Color(0.45, 0.06, 0.05), "roughness": 0.35, "metallic": 0.2}), Vector3(0, 0.046, 0.0), Vector3.ZERO, Vector3.ONE, false)
-	for a in [90.0, 270.0, 180.0]:
+	for a in [90.0, 270.0, 0.0]:            # razze a destra, sinistra e in basso (la terza verso le gambe)
 		var ar := deg_to_rad(a)
 		Forme.mi(wheel, Forme.rbox(0.035, 0.016, 0.12, 0.007), col_m, Vector3(sin(ar) * 0.11, 0.008, cos(ar) * 0.11), Vector3(0, a, 0))
 	# mani vere (le stesse dei personaggi) chiuse a pugno sulla corona, alle dieci e dieci
