@@ -2389,3 +2389,74 @@ tieni premuto: guardi il telefono	hold: look at the phone
 tieni premuto: ti asciughi la fronte	hold: wipe your forehead
 tiri il TELEFONO (poi corri a riprenderlo)	throw the PHONE (then run to get it back)
 tiri una ciabatta	throw a slipper
+# --- scenette a fumetto prima dei livelli (scenette.gd)
+INVIO / CLIC  avanti        ESC  salta	ENTER / CLICK  next        ESC  skip
+Carabiniere	Police officer
+Il capo	The boss
+Il dentista	The dentist
+Il presentatore	The host
+Il titolare	The owner
+L'esaminatore	The examiner
+La selezionatrice	The recruiter
+San Pietro	Saint Peter
+Un collega	A coworker
+(sottovoce) Amore, hai visto il cappello della zia Carmela? Sembra un piccione.	(whispering) Sweetie, did you see Aunt Carmela's hat? It looks like a pigeon.
+...Chi era?	...Who was that?
+...Mamma, ho un vassoio in mano.	...Mom, I'm holding a tray.
+...Scusa.	...Sorry.
+ALT! Fermo! Fermati subito!	HALT! Freeze! Stop right there!
+AMORE! Hai messo la canottiera? Ti ho lasciato la lasagna in frigo!	SWEETIE! Are you wearing your undershirt? I left you lasagna in the fridge!
+AMORE, SONO IN VIVAVOCE? Saluta l'esaminatore! E metti la freccia!	SWEETIE, AM I ON SPEAKER? Say hi to the examiner! And use your blinker!
+Ah si'? E cosa dice?	Oh really? And what does she say?
+Ah. Ottimo inizio.	Ah. Great start.
+All'Inferno, figliolo. Si scende. Schiva le pene e raccogli i lumini.	In Hell, my boy. We go down. Dodge the torments and pick up the candles.
+Amore, chi e' quel signore? Digli che sei un bravo ragazzo.	Sweetie, who's that man? Tell him you're a good boy.
+Amore, copriti. Che laggiu' fa caldo, poi sudi e prendi freddo.	Sweetie, cover up. It's hot down there, then you sweat and catch a cold.
+Amore, gliel'hai detto che sai usare Excel? Diglielo! DIGLIELO!	Sweetie, did you tell her you can use Excel? Tell her! TELL HER!
+Amore, mi hanno detto che sei morto. Ma almeno hai mangiato?	Sweetie, they told me you're dead. But did you at least eat?
+Amore, prendi il servizio di piatti buono! Quello col bordo d'oro!	Sweetie, grab the good dinner set! The one with the gold rim!
+Amore, sali piano. E gia' che ci sei porta su la spesa.	Sweetie, climb slowly. And while you're at it, bring up the groceries.
+Amore, se quello li' ti tratta male, ti mando una ciabatta.	Sweetie, if that one treats you badly, I'll send you a slipper.
+Amore, sei al computer? Gia' che ci sei mi stampi la ricetta della parmigiana?	Sweetie, are you at the computer? While you're there, can you print me the eggplant parmigiana recipe?
+Amore, sei al lavoro? Rispondi un attimo, che ti devo chiedere una cosa importantissima.	Sweetie, are you at work? Answer for a second, I need to ask you something super important.
+Amore, ti disturbo? Ti chiamo solo un attimino.	Sweetie, am I bothering you? I'm just calling for a tiny second.
+Beh, sono uno indipendente. Vivo da solo, ho la mia vita, le mie cose...	Well, I'm very independent. I live alone, I have my own life, my own stuff...
+Benvenuto al Gruppo Vettori. Cerchiamo una persona giovane, dinamica, con quindici anni di esperienza.	Welcome to Vettori Group. We're looking for someone young, dynamic, with fifteen years of experience.
+Benvenuto nell'Aldila'. Sei morto, ma ci manca personale.	Welcome to the Afterlife. You're dead, but we're short on staff.
+Buongiorno a tutti. Oggi una call velocissima. Tre ore, non di piu'.	Good morning everyone. Super quick call today. Three hours, tops.
+Buongiorno! Sua madre viene da me da trent'anni. Mi parla tanto di lei.	Good morning! Your mother has been coming to me for thirty years. She talks about you a lot.
+Buongiorno. Ho bocciato sua madre nel 1989. E suo padre sei volte.	Good morning. I failed your mother in 1989. And your father six times.
+C'era. L'hanno chiuso per lavori nel 1300.	There was. It's been closed for repairs since 1300.
+Chiamate perse della mamma: quattromiladodici. Cominciamo.	Missed calls from Mom: four thousand and twelve. Let's begin.
+Concentrazione. Respiro. Niente puo' distrarmi.	Focus. Breathe. Nothing can distract me.
+E adesso chi mi guida?	So who's guiding me now?
+E non hai chiamato. NEMMENO UNA VOLTA.	And you didn't call. NOT EVEN ONCE.
+Fermo li'. Ho qui il registro delle tue colpe. Volume primo... di trecento.	Stop right there. I have the register of your sins. Volume one... of three hundred.
+Finalmente! Allora... raccontami qualcosa di te.	Finally! So... tell me something about yourself.
+Finalmente. Sei arrivato. In ritardo, come sempre.	Finally. You made it. Late, as always.
+Ha chiesto se qui si mangia. E' l'INFERNO, signora.	She asked if there's food here. It's HELL, ma'am.
+Il... gatto?	The... cat?
+Io, amore. Ti guido io. Come sempre. Ti aspetto in cima.	Me, sweetie. I'll guide you. As always. I'll be waiting at the top.
+Lo zio Gino ha lasciato tutto... a chi arriva prima.	Uncle Gino left everything... to whoever gets there first.
+Mamma, ho attraversato l'Inferno, il Purgatorio e sette pianeti!	Mom, I went through Hell, Purgatory and seven planets!
+NOI NON ABBIAMO UN GATTO.	WE DON'T HAVE A CAT.
+Nel mezzo del cammin di nostra vita... tua madre ha chiamato me. Sono morto nel 1987, ma per lei ci sono sempre.	Midway upon the journey of our life... your mother called me. I died in 1987, but for her I'm always available.
+Non c'e' un ascensore?	Isn't there an elevator?
+Non mi prenderete mai!	You'll never catch me!
+Non ridere. Non ridere. Non ridere.	Don't laugh. Don't laugh. Don't laugh.
+Nonno?! Ma dove siamo?	Grandpa?! Where are we?
+Qui mi fermo, figliolo. In Paradiso non mi fanno entrare: ho ancora delle multe da pagare.	This is where I stop, my boy. They won't let me into Heaven: I still have some parking tickets to pay.
+Quindi... lavoro anche da morto?	So... I have to work even when I'm dead?
+Scusate, non vi sento. Mi sentite? MI SENTITE?	Sorry, I can't hear you. Can you hear me? CAN YOU HEAR ME?
+Siamo qui riuniti per dare l'ultimo saluto al caro zio Gino...	We are gathered here to say our last goodbye to dear Uncle Gino...
+Signore e signori: la traversata piu' pericolosa d'Europa! Ottocento metri di vuoto!	Ladies and gentlemen: the most dangerous crossing in Europe! Eight hundred meters of nothing!
+Sono la persona giusta. Totalmente indipendente.	I'm the right person. Totally independent.
+Sportello Anime. Paradiso a sinistra, Inferno a destra. E leggi bene il decreto.	Soul Desk. Heaven on the left, Hell on the right. And read the decree carefully.
+Spostati, nipote. Io ho la borsetta. E non ho paura di usarla.	Move aside, nephew. I've got my handbag. And I'm not afraid to use it.
+Su, figliolo. Si sale. E se cadi... ricominci da dove atterri.	Come on, my boy. We climb. And if you fall... you start again where you land.
+TRECENTO?!	THREE HUNDRED?!
+Tavolo 12, il panino. Se cade, lo paghi tu. Se cade la mancia, ti licenzio.	Table 12, the sandwich. If it falls, you pay for it. If the tip falls, you're fired.
+Tesoro, sento delle sirene. Dove sei? Hai mangiato?	Honey, I hear sirens. Where are you? Did you eat?
+Tranquillo capo. Mano ferma, nervi d'acciaio.	Relax, boss. Steady hand, nerves of steel.
+Vieni qua. Che ti devo dire una cosa.	Come here. I need to tell you something.
+Vieni qua. VIENI QUA SUBITO!	Come here. COME HERE RIGHT NOW!

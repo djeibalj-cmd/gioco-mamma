@@ -799,7 +799,6 @@ func _after_hud() -> void:
 
 func _on_start() -> void:
 	speed = 4.0
-	hud.say("Esaminatore", "Prego, parta. E che Dio ce la mandi buona.", Color(0.8, 0.9, 1.0))
 	look_ex = 1.8
 
 

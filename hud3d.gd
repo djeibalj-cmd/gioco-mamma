@@ -288,6 +288,10 @@ var storia_label: Label
 var tab_storia: Label
 var tab_comandi: Label
 var comandi_grid: Control
+# scenetta a fumetto dopo INIZIA (scenette.gd)
+const Scenette := preload("res://scenette.gd")
+var scenetta: Control
+var _lascia_invio := false
 const PAD_RISPOSTE := ["X", "Y", "B"]
 const PAD_RISPOSTE2 := ["←", "↑", "→"]
 
@@ -661,6 +665,11 @@ void fragment() {
 	overlay_deco.font_b = font_bold
 	overlay_deco.font_m = font_med
 	overlay.add_child(overlay_deco)
+	scenetta = Scenette.new()
+	scenetta.font_b = font_bold
+	scenetta.font_m = font_med
+	scenetta.photos = photos
+	add_child(scenetta)
 	clear_question()
 	set_mood("normale")
 
@@ -1087,6 +1096,37 @@ func _overlay_button(txt: String, key: int, primary: bool) -> Button:
 	overlay_caps.append([kl, ic])
 	b.pressed.connect(_press_key.bind(key))
 	return b
+
+
+# INIZIA (INVIO, spazio o il bottone) la prima volta: prima la scenetta, poi il livello.
+# Durante la scenetta l'HUD si tiene tutti i tasti; alla fine "preme" INVIO per il livello.
+func _input(event: InputEvent) -> void:
+	if scenetta == null:
+		return
+	var ke := event as InputEventKey
+	var mb := event as InputEventMouseButton
+	if scenetta.attiva:
+		get_viewport().set_input_as_handled()
+		var premuto := (ke != null and ke.pressed and not ke.echo) or (mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT)
+		if not premuto:
+			return
+		if scenetta.tasto(not (ke != null and ke.keycode == KEY_ESCAPE)):
+			_lascia_invio = true
+			_press_key(KEY_ENTER)
+		return
+	if ke == null:
+		return
+	var invio := ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_SPACE
+	if _lascia_invio and invio:
+		if not ke.pressed:
+			_lascia_invio = false
+		return
+	if ke.pressed and not ke.echo and invio and overlay.visible and overlay_mood == "intro":
+		var sc := _level_scene()
+		if Scenette.ha(sc):
+			get_viewport().set_input_as_handled()
+			hide_overlay()
+			scenetta.avvia(sc)
 
 
 func _press_key(key: int) -> void:

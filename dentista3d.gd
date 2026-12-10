@@ -387,7 +387,6 @@ func _after_hud() -> void:
 func _on_start() -> void:
 	drill_snd.play()
 	suck_snd.play()
-	hud.say("Dentista", "Bene. Apra. Di piu'. Ecco. Ora non si muova per un'ora.", Color(0.7, 0.95, 0.9))
 
 
 # ------------------------------------------------------------ gioco
