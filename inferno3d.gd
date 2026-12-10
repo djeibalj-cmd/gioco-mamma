@@ -308,15 +308,16 @@ func _mat_roccia(key: String, scuro: float) -> StandardMaterial3D:
 
 
 func _mat_bordino() -> ShaderMaterial:
-	# contorno "a guscio": la stessa roccia un filo piu' grande, vista solo da dietro, a tinta piena
+	# contorno "a guscio": la stessa roccia un filo piu' grande, a tinta piena, con le facce verso la camera
+	# scartate (la mesh dei massi ha il verso dei triangoli rovesciato: cull_back = si vede solo il guscio dietro)
 	var sh := Shader.new()
 	sh.code = """
 shader_type spatial;
-render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled;
-uniform vec4 colore : source_color = vec4(1.0, 0.86, 0.25, 1.0);
-uniform float spessore = 0.07;
+render_mode unshaded, cull_back, depth_draw_opaque, fog_disabled;
+uniform vec4 colore : source_color = vec4(0.95, 0.62, 0.05, 1.0);
+uniform float spessore = 0.09;
 void vertex() {
-	VERTEX += normalize(NORMAL) * spessore;
+	VERTEX += normalize(VERTEX) * spessore;     // i massi sono centrati: si gonfia verso fuori
 }
 void fragment() {
 	ALBEDO = colore.rgb;
