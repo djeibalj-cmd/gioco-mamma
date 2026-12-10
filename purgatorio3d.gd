@@ -126,20 +126,20 @@ class ParkourUI extends Control:
 		var nfs := int(48.0 * k)
 		var nsz := font_b.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs)
 		var tot := tsz.x + 16.0 + 60.0
-		var x0 := Wd * 0.5 - tot * 0.5 + 40.0
-		_panel(Rect2(x0 - 18, 14, tot + 36, 64), Color(0.04, 0.05, 0.08, 0.6), Color(0.8, 0.16, 0.12, 0.6), 2, 14)
-		draw_string_outline(font_b, Vector2(x0, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.5))
-		draw_string(font_b, Vector2(x0, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.93, 0.85))
-		var nx := x0 + tsz.x + 16.0 + 30.0 - nsz.x * 0.5
+		var pk_x := Wd * 0.5 - tot * 0.5 + 40.0
+		_panel(Rect2(pk_x - 18, 14, tot + 36, 64), Color(0.04, 0.05, 0.08, 0.6), Color(0.8, 0.16, 0.12, 0.6), 2, 14)
+		draw_string_outline(font_b, Vector2(pk_x, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, 6, Color(0, 0, 0, 0.5))
+		draw_string(font_b, Vector2(pk_x, 58), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color(1, 0.93, 0.85))
+		var nx := pk_x + tsz.x + 16.0 + 30.0 - nsz.x * 0.5
 		var col_n := Color(0.85, 0.18, 0.13) if rimasti > 0 else Color(0.45, 0.95, 0.5)
 		draw_string_outline(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, 8, Color(0, 0, 0, 0.6))
 		draw_string(font_b, Vector2(nx, 46 + nsz.y * 0.32), num, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs, col_n)
 		# "-1" verde che sale e sparisce
 		if pop_t < 1.6:
-			var a := clampf(1.6 - pop_t, 0.0, 1.0)
+			var pk_a := clampf(1.6 - pop_t, 0.0, 1.0)
 			var py := 100.0 + pop_t * 30.0
-			draw_string_outline(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 7, Color(0, 0, 0, 0.6 * a))
-			draw_string(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.45, 1.0, 0.5, a))
+			draw_string_outline(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, 7, Color(0, 0, 0, 0.6 * pk_a))
+			draw_string(font_b, Vector2(nx + 4, py), "-1", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, Color(0.45, 1.0, 0.5, pk_a))
 		# quota (barra verticale a sinistra)
 		var bx := 34.0
 		var by := 300.0
