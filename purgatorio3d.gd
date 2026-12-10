@@ -763,7 +763,7 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	var h := 3.0
 	var t2 := _advance(t1, y + h, 5.5)
 	var ri_fl := _rm(y) - INCASSO
-	var ro_fl := _rm(y) + wid
+	var ro_fl := _rm(y + h) + wid      # bordo esterno allineato a quello del muro (righe dritte da terra al muro)
 	# il pavimento parte largo come la cornice (W) e si allarga dolcemente fino a wid
 	var fl := _slab_curva(th - 0.35 / _rc(y), t1, y - 0.004, 0.8, ri_fl, ro_fl, mats["lastra"], mats["corpo"], _rm(y) + W, 3.0 / _rc(y))
 	fl.set_meta("bivio_floor", k)
@@ -787,7 +787,8 @@ func _bivio(k: int, th: float, y: float) -> Array:
 		# ... sul bordo in cima (dove si aggrappano le mani) ...
 		_riga_arco(up, t1 + 0.02 / rx, t1 + 1.4 / rx, rx, y + h + 0.003, wl)
 		# ... e sul pavimento davanti (si capisce da che corsia saltare)
-		_riga_arco(fl, th + 3.0 / _rc(y), t1 - 0.15 / _rc(y), _rm(y) + lane_w * float(e), y + 0.003, wl)
+		# stesso raggio delle righe sul muro (la montagna sotto e' un po' piu' larga: la riga deve continuare dritta)
+		_riga_arco(fl, th + 3.0 / _rc(y), t1 - 0.02 / _rc(y), rx, y + 0.003, wl)
 	var face_bas := _basis(t1) * Basis(Vector3.UP, PI)
 	for j in 3:
 		var l := Label3D.new()
