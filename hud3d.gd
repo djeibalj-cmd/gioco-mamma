@@ -934,23 +934,27 @@ func _layout_intro(body: String, _unused: float) -> void:
 		var lh := font_med.get_height(18) + 3.0
 		var sh := maxf(1, storia_label.get_line_count()) * lh
 		storia_label.size.y = sh
-		var y := 128.0
+		var y := 124.0
 		tab_storia.position = Vector2(48, y)
 		storia_panel.position = Vector2(34, y + 13)
 		storia_panel.size = Vector2(bw - 68, sh + 30)
 		storia_label.position = Vector2(22, 15)
-		y = storia_panel.position.y + storia_panel.size.y + 18
+		y = storia_panel.position.y + storia_panel.size.y + 14
 		tab_comandi.position = Vector2(48, y)
 		comandi_grid = Comandi.griglia(scena, bw - 68, font_bold, font_med, overlay_accent)
-		comandi_grid.position = Vector2(34, y + 24)
+		comandi_grid.position = Vector2(34, y + 22)
 		overlay_box.add_child(comandi_grid)
-		y = comandi_grid.position.y + comandi_grid.size.y + 22
+		y = comandi_grid.position.y + comandi_grid.size.y + 16
 		overlay_buttons.position.y = y
-		bh = y + 62 + 26
+		bh = y + 62 + 20
 	else:
 		overlay_buttons.position.y = bh - 96
 	overlay_box.size.y = bh
-	overlay_box.position.y = maxf(52.0, 52.0 + (H - 56.0 - bh) * 0.5) if nuovo else H * 0.5 - bh * 0.5
+	# se e' troppo alto per lo schermo (testi lunghi, inglese) si rimpicciolisce tutto insieme
+	var k := minf(1.0, (H - 60.0) / bh) if nuovo else 1.0
+	overlay_box.pivot_offset = Vector2(bw * 0.5, 0)
+	overlay_box.scale = Vector2(k, k)
+	overlay_box.position.y = 52.0 + maxf(0.0, (H - 56.0 - bh * k) * 0.5) if nuovo else H * 0.5 - bh * 0.5
 	overlay_cloth.size.y = bh
 	overlay_drop.size.y = bh + 12
 	overlay_mat.set_shader_parameter("size", Vector2(bw, bh))

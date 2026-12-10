@@ -68,7 +68,7 @@ static func griglia(scena: String, larghezza: float, font_b: Font, font_m: Font,
 	var ch := 88.0
 	for v in voci:
 		if font_b.get_string_size(tr_(v[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > cw - 20:
-			ch = 106.0
+			ch = 98.0
 	var righe := int(ceil(voci.size() / float(col)))
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
