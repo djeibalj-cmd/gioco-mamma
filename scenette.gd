@@ -97,7 +97,7 @@ const BATTUTE := {
 	"inferno3d": [
 		["Nonno Virgilio", "Nel mezzo del cammin di nostra vita... tua madre ha chiamato me. Sono morto nel 1987, ma per lei ci sono sempre."],
 		["Tu", "Nonno?! Ma dove siamo?"],
-		["Nonno Virgilio", "All'Inferno, figliolo. Si scende. Schiva le pene e raccogli i lumini."],
+		["Nonno Virgilio", "All'Inferno, figliolo. Si scende. Schiva le pene e non bruciarti."],
 		["Mamma ", "Amore, copriti. Che laggiu' fa caldo, poi sudi e prendi freddo."],
 	],
 	"lucifero3d": [

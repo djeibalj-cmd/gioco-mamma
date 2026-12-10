@@ -54,8 +54,8 @@ const MAPPE := {
 	# l'Archivista (boss del Purgatorio): stessi comandi di Lucifero
 	"archivista3d": {"RT": KEY_F, "RB": KEY_SHIFT},
 	"mamma_boss3d": {"RT": KEY_F, "RB": KEY_SHIFT, "X": KEY_E},
-	# Purgatorio (parkour): RT si aggrappa, RB corre, LB lumino
-	"purgatorio3d": {"RT": KEY_E, "RB": KEY_SHIFT, "LB": KEY_Q},
+	# Purgatorio (parkour): RT si aggrappa, RB corre
+	"purgatorio3d": {"RT": KEY_E, "RB": KEY_SHIFT},
 }
 
 # Legenda dei comandi per la schermata di inizio di ogni livello: [[tasti...], testo]
@@ -73,7 +73,7 @@ const LEGENDE := {
 	"aldila3d": [[["SXDX"], "smisti le anime"], [["X", "Y", "B"], "rispondi alla mamma"]],
 	"dentista3d": [[["CROCE"], "bocca (su/giu') e braccioli (sx/dx)"], [["X", "Y", "B"], "rispondi alla mamma"]],
 	"inferno3d": [[["STICK"], "ti sposti mentre cadi"], [["X", "Y", "B"], "rispondi alla mamma"]],
-	"purgatorio3d": [[["STICK"], "cammini (destra: guardi)"], [["A"], "salti"], [["RT"], "ti aggrappi / sali"], [["RB"], "corri"], [["LB"], "lumino"], [["X", "Y", "B"], "la mamma"]],
+	"purgatorio3d": [[["STICK"], "cammini (destra: guardi)"], [["A"], "salti"], [["RT"], "ti aggrappi / sali"], [["RB"], "corri"], [["X", "Y", "B"], "la mamma"]],
 	"paradiso3d": [[["STICK"], "cammini (destra: guardi)"], [["A"], "salti / lancio dalla stella"], [["RB"], "corri"], [["X", "Y", "B"], "la mamma"]],
 	"lucifero3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],
 	"archivista3d": [[["STICK"], "ti muovi (destra: guardi)"], [["A"], "rotoli"], [["RB"], "scatto"], [["RT"], "tiri la ciabatta"], [["X", "Y", "B"], "la mamma"]],

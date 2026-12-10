@@ -53,7 +53,7 @@ const DOMANDE := [
 	{"q": "Livello 11: che lavoro facevi nell'aldila'?", "a": ["Smistavo le anime", "Il portinaio", "L'angelo custode"]},
 	{"q": "Livello 12: quanto costava l'otturazione dal dentista?", "a": ["380 euro", "80 euro", "Gratis"]},
 	{"q": "Livello 13: cosa ha tatuato Lucifero sul petto?", "a": ["MAMMA col cuore", "Un teschio", "Il suo nome"]},
-	{"q": "Livello 13: cosa raccoglievi cadendo nel pozzo?", "a": ["I lumini", "Le monete", "Le anime"]},
+	{"q": "Livello 13: cosa ti cadeva addosso nel pozzo?", "a": ["Massi infuocati", "Monete d'oro", "Lasagne"]},
 	{"q": "Livello 13: cosa ti mandava la mamma per battere Lucifero?", "a": ["Le ciabatte", "Le lasagne", "Le preghiere"]},
 	{"q": "Livello 2: come si chiamava il ristorante?", "a": ["Amore Mio", "Da Gino", "La Pergola"]},
 	{"q": "Livello 2: quanto dovevi resistere alla cena?", "a": ["60 secondi", "10 minuti", "Tutta la sera"]},
@@ -153,7 +153,6 @@ class ParkourUI extends Control:
 		draw_rect(Rect2(bx - 3, by + bh * (1.0 - fb) - 1, 20, 3), Color(1.0, 0.85, 0.35))
 		draw_string(font_b, Vector2(bx + 24, by + bh * (1.0 - f) + 6), "%d m" % int(L.quota), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1))
 		draw_string(font_m, Vector2(bx + 24, by + 10), tr("cima") + " %d" % int(L.top_y), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.8, 0.85, 1.0, 0.7))
-		draw_string(font_b, Vector2(bx - 2, by + bh + 22), tr("LUMINI x %d") % int(L.lumini), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1.0, 0.82, 0.45))
 		# mirino
 		if L.state == 1:
 			var c0 := Vector2(Wd * 0.5, H * 0.5)
@@ -1384,8 +1383,6 @@ func _level_key(k: int) -> void:
 		KEY_S, KEY_DOWN, KEY_C:
 			if pstate == "appeso":
 				_let_go()
-		KEY_Q:
-			_use_lumino()
 
 
 func _move_input() -> Vector2:

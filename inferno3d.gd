@@ -6,7 +6,7 @@ extends "res://livello_base.gd"
 #   W A S D (o frecce / levetta)   sposti il corpo mentre cadi
 #   I / O / P                      rispondi alla mamma (prende anche all'Inferno: ha un operatore suo)
 # Ogni girone ha la sua pena (il contrappasso) per chi ha trattato male la mamma al telefono.
-# Raccogli i LUMINI: nel Purgatorio ognuno ti suggerisce una risposta. Le BRUCIATURE piene = game over.
+# Le BRUCIATURE piene = game over. (I lumini non ci sono piu': tolti su richiesta dell'utente.)
 
 const Commedia := preload("res://commedia.gd")
 
@@ -102,7 +102,7 @@ func _init() -> void:
 	q_fast = 3.6
 	gap_min = 1.8
 	gap_max = 3.0
-	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
+	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
 	win_text = "Sei passato in mezzo a Lucifero\ne sei uscito dall'altra parte della Terra.\nVirgilio: \"Lui ha detto che salutava tua madre.\nSi conoscono. Non chiedere.\""
 	ansia_lose_text = "La mamma e' scesa all'Inferno a prenderti.\nCon la ciabatta.\nAnche Lucifero si e' nascosto."
 	mom_questions = [
@@ -421,11 +421,6 @@ func _after_hud() -> void:
 	var lay := CanvasLayer.new()
 	lay.layer = 4
 	add_child(lay)
-	ui = Lumini.new()
-	ui.size = Vector2(1280, 720)
-	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.font = load("res://assets/font/Poppins-Bold.ttf")
-	lay.add_child(ui)
 	sizzle = Forme.player(self, "vento.ogg", -40.0, true)
 	# all'inizio della commedia si riparte da zero
 	Commedia.salva(Commedia.DEFAULT)
@@ -492,10 +487,6 @@ func _update_level(delta: float, diff: float) -> void:
 	spawn_t -= delta
 	if spawn_t <= 0.0:
 		_spawn(g, diff)
-	lume_t -= delta
-	if lume_t <= 0.0:
-		lume_t = rng.randf_range(2.2, 3.4)
-		_spawn_lumino()
 	_move_obstacles(delta)
 	hud.set_meter(burn)
 	hud.set_stress(maxf(ansia / 100.0, clampf((burn - 50.0) / 50.0, 0.0, 1.0)))

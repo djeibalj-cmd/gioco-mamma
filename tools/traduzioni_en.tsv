@@ -1423,7 +1423,7 @@ Non guardare in basso. Cioe', guarda in basso: stai cadendo li'.	Don't look down
 Tua madre, lassu', ha gia' chiamato tre volte il Paradiso per sapere se hai mangiato.	Your mother, up there, has already called Paradise three times to ask if you've eaten.
 Questo posto e' come il condominio di tua zia. Ma fa piu' fresco.	This place is like your aunt's building. But cooler.
 LUMINI  x %d	CANDLES  x %d
-Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\nRaccogli i LUMINI: nel Purgatorio ti aiuteranno.\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO.	Midway upon the journey of our life, Mom called you.\nAnd you didn't answer.\n\nNow she waits for you at the top of Paradise, like Beatrice.\nBut first you go down. All the way. Grandpa Virgil is your guide.\n\nW A S D    move while you fall (dodge the punishments)\nI / O / P (1 / 2 / 3)    answer Mom\nCollect the CANDLES: they'll help you in Purgatory.\n\nReach the bottom alive (70 seconds): LUCIFER is waiting there.
+Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO.	Midway upon the journey of our life, Mom called you.\nAnd you didn't answer.\n\nNow she waits for you at the top of Paradise, like Beatrice.\nBut first you go down. All the way. Grandpa Virgil is your guide.\n\nW A S D    move while you fall (dodge the punishments)\nI / O / P (1 / 2 / 3)    answer Mom\n\nReach the bottom alive (70 seconds): LUCIFER is waiting there.
 Sei passato in mezzo a Lucifero\ne sei uscito dall'altra parte della Terra.\nVirgilio: \"Lui ha detto che salutava tua madre.\nSi conoscono. Non chiedere.\"	You went straight through Lucifer\nand came out the other side of the Earth.\nVirgil: \"He says hi to your mother.\nThey know each other. Don't ask.\"
 La mamma e' scesa all'Inferno a prenderti.\nCon la ciabatta.\nAnche Lucifero si e' nascosto.	Mom came down to Hell to get you.\nWith the slipper.\nEven Lucifer hid.
 Dove sei? Si sente un caldo da qui!	Where are you? I can feel the heat from here!
@@ -1899,7 +1899,7 @@ Gratis	Free
 Livello 13: cosa aveva infilzato Lucifero sul forchettone?	Level 13: what did Lucifer have skewered on his big fork?
 Una polpetta	A meatball
 Una salsiccia	A sausage
-Livello 13: cosa raccoglievi cadendo nel pozzo?	Level 13: what did you collect while falling down the pit?
+Livello 13: cosa ti cadeva addosso nel pozzo?	Level 13: what was falling on you in the pit?
 I lumini	The candles
 Le monete	Coins
 Le anime	Souls
@@ -2409,7 +2409,7 @@ AMORE! Hai messo la canottiera? Ti ho lasciato la lasagna in frigo!	SWEETIE! Are
 AMORE, SONO IN VIVAVOCE? Saluta l'esaminatore! E metti la freccia!	SWEETIE, AM I ON SPEAKER? Say hi to the examiner! And use your blinker!
 Ah si'? E cosa dice?	Oh really? And what does she say?
 Ah. Ottimo inizio.	Ah. Great start.
-All'Inferno, figliolo. Si scende. Schiva le pene e raccogli i lumini.	In Hell, my boy. We go down. Dodge the torments and pick up the candles.
+All'Inferno, figliolo. Si scende. Schiva le pene e non bruciarti.	In Hell, my boy. We go down. Dodge the torments and don't get burned.
 Amore, chi e' quel signore? Digli che sei un bravo ragazzo.	Sweetie, who's that man? Tell him you're a good boy.
 Amore, copriti. Che laggiu' fa caldo, poi sudi e prendi freddo.	Sweetie, cover up. It's hot down there, then you sweat and catch a cold.
 Amore, gliel'hai detto che sai usare Excel? Diglielo! DIGLIELO!	Sweetie, did you tell her you can use Excel? Tell her! TELL HER!
@@ -2468,3 +2468,6 @@ GIUSTO! Peccati -1	CORRECT! Sins -1
 Su, figliolo. Si sale. Hai 7 PECCATI: ogni risposta giusta all'angelo, uno in meno.	Come on, my boy. We climb. You have 7 SINS: every right answer to the angel, one less.
 Sbagli? Schiaffo divino e si ricomincia da capo.	Get one wrong? Divine slap and back to the start.
 7 peccati. Ogni risposta giusta, uno in meno. Arriva a zero.	7 sins. Every right answer, one less. Get to zero.
+Massi infuocati	Flaming boulders
+Monete d'oro	Gold coins
+Lasagne	Lasagna
