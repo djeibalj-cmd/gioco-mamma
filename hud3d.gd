@@ -278,6 +278,16 @@ var errori := 0                 # risposte sbagliate alla mamma in questa partit
 var key_caps: Array = []        # [Panel, Label, testo tastiera, tasto pad, colore tastiera]
 var overlay_caps: Array = []    # [Label, IconaPad]
 var pad_legend: Control
+# intro con la storia in una vignetta e i comandi disegnati come tasti (comandi.gd)
+const Comandi := preload("res://comandi.gd")
+var overlay_box: Control
+var overlay_cloth: ColorRect
+var overlay_drop: Panel
+var storia_panel: Panel
+var storia_label: Label
+var tab_storia: Label
+var tab_comandi: Label
+var comandi_grid: Control
 const PAD_RISPOSTE := ["X", "Y", "B"]
 const PAD_RISPOSTE2 := ["←", "↑", "→"]
 
@@ -335,6 +345,24 @@ func _panel(parent: Node, pos: Vector2, size: Vector2, style: StyleBoxFlat) -> P
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(p)
 	return p
+
+
+# etichetta a "linguetta" (LA SITUAZIONE / COMANDI) sopra la vignetta e i tasti
+func _tab(parent: Node, txt: String) -> Label:
+	var l := Label.new()
+	l.text = txt
+	l.add_theme_font_override("font", font_bold)
+	l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_color", Color(0.14, 0.07, 0.03))
+	var st := _style(Color(1, 0.75, 0.3), 9, Color(0.13, 0.07, 0.04), 2)
+	st.content_margin_left = 12
+	st.content_margin_right = 12
+	st.content_margin_top = 1
+	st.content_margin_bottom = 1
+	l.add_theme_stylebox_override("normal", st)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
 
 
 func _bar(parent: Node, pos: Vector2, size: Vector2, fill: StyleBoxFlat) -> ProgressBar:
@@ -556,7 +584,9 @@ void fragment() {
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overlay.add_child(box)
 	# ombra morbida sotto il riquadro
+	overlay_box = box
 	var drop := _panel(box, Vector2(-6, 10), Vector2(bw + 12, bh + 12), _style(Color(0, 0, 0, 0.0), 34))
+	overlay_drop = drop
 	(drop.get_theme_stylebox("panel") as StyleBoxFlat).shadow_color = Color(0, 0, 0, 0.55)
 	(drop.get_theme_stylebox("panel") as StyleBoxFlat).shadow_size = 26
 	var cloth := ColorRect.new()
@@ -569,6 +599,7 @@ void fragment() {
 	cmat.set_shader_parameter("size", Vector2(bw, bh))
 	cloth.material = cmat
 	overlay_mat = cmat
+	overlay_cloth = cloth
 	box.add_child(cloth)
 	overlay_title = _label(box, "", Vector2(20, 34), Vector2(bw - 40, 70), 46, Color(1, 0.82, 0.45))
 	overlay_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -603,6 +634,22 @@ void fragment() {
 	overlay_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	overlay_body.add_theme_font_override("font", font_med)
 	overlay_body.add_theme_constant_override("line_spacing", 2)
+	# vignetta della storia: foglio color crema con bordo scuro da fumetto
+	var sst := _style(Color(1.0, 0.965, 0.89, 0.97), 16, Color(0.13, 0.07, 0.04), 3)
+	sst.shadow_color = Color(0, 0, 0, 0.45)
+	sst.shadow_size = 0
+	sst.shadow_offset = Vector2(4, 5)
+	storia_panel = _panel(box, Vector2(34, 140), Vector2(bw - 68, 100), sst)
+	storia_label = _label(storia_panel, "", Vector2(22, 14), Vector2(bw - 68 - 44, 80), 18, Color(0.17, 0.1, 0.06))
+	storia_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	storia_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	storia_label.add_theme_font_override("font", font_med)
+	storia_label.add_theme_constant_override("line_spacing", 3)
+	storia_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	tab_storia = _tab(box, "LA SITUAZIONE")
+	tab_comandi = _tab(box, "COMANDI")
+	for n in [storia_panel, tab_storia, tab_comandi]:
+		n.visible = false
 	overlay_buttons = HBoxContainer.new()
 	overlay_buttons.position = Vector2(30, bh - 96)
 	overlay_buttons.size = Vector2(bw - 60, 62)
@@ -815,6 +862,7 @@ func show_overlay(title: String, body: String, buttons: Array = [], mood: String
 		(l as Control).position.y = (110.0 if l is ColorRect and (l as ColorRect).rotation != 0.0 else 114.0) + top
 	overlay_body.position.y = 128 + top
 	overlay_body.size.y = 318 - top
+	_layout_intro(body if mood == "intro" else "", 0.0)
 	overlay_deco.setup(lv, mood)
 	for c in overlay_buttons.get_children():
 		c.queue_free()
@@ -822,7 +870,7 @@ func show_overlay(title: String, body: String, buttons: Array = [], mood: String
 	if pad_legend != null:
 		pad_legend.queue_free()
 		pad_legend = null
-	if mood == "intro" and Pad.connesso():
+	if mood == "intro" and Pad.connesso() and not comandi_grid_attivo():
 		pad_legend = Pad.legenda(_level_scene(), font_med)
 		if pad_legend != null:
 			var bg := PanelContainer.new()
@@ -846,8 +894,66 @@ func show_overlay(title: String, body: String, buttons: Array = [], mood: String
 		Obiettivi.fine_livello(_level_scene(), true, errori, ansia_bar.value)
 	for b in buttons:
 		overlay_buttons.add_child(_overlay_button(str(b[0]), int(b[1]), bool(b[2]) if b.size() > 2 else false))
+	if comandi_grid_attivo() and Pad.connesso():
+		# col controller: la legenda dei tasti del pad al posto della griglia (si scambiano in _refresh_pad)
+		var leg := Pad.legenda(_level_scene(), font_med)
+		if leg != null:
+			overlay_box.add_child(leg)
+			leg.reset_size()
+			var sc := minf(1.0, (overlay_box.size.x - 40.0) / maxf(1.0, leg.size.x))
+			leg.scale = Vector2(sc, sc)
+			leg.position = Vector2(overlay_box.size.x * 0.5 - leg.size.x * sc * 0.5, comandi_grid.position.y + comandi_grid.size.y * 0.5 - leg.size.y * sc * 0.5)
+			pad_legend = leg
+	_refresh_pad()
 	overlay.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func comandi_grid_attivo() -> bool:
+	return comandi_grid != null and is_instance_valid(comandi_grid)
+
+
+# intro nuova: titolo, vignetta con la storia, schede dei comandi, bottoni. Il riquadro si allunga
+# quanto serve. Per le schermate di fine (o livelli senza comandi.gd) torna il riquadro classico.
+func _layout_intro(body: String, _unused: float) -> void:
+	if comandi_grid_attivo():
+		comandi_grid.queue_free()
+	comandi_grid = null
+	var scena := _level_scene()
+	var nuovo := body != "" and Comandi.ha(scena)
+	storia_panel.visible = nuovo
+	tab_storia.visible = nuovo
+	tab_comandi.visible = nuovo
+	overlay_body.visible = not nuovo
+	var bw := overlay_box.size.x
+	var bh := 560.0
+	if nuovo:
+		var storia := Comandi.solo_storia(tr(body))
+		storia_label.text = storia
+		storia_label.size = Vector2(bw - 68 - 44, 10)
+		var lh := font_med.get_height(18) + 3.0
+		var sh := maxf(1, storia_label.get_line_count()) * lh
+		storia_label.size.y = sh
+		var y := 128.0
+		tab_storia.position = Vector2(48, y)
+		storia_panel.position = Vector2(34, y + 13)
+		storia_panel.size = Vector2(bw - 68, sh + 30)
+		storia_label.position = Vector2(22, 15)
+		y = storia_panel.position.y + storia_panel.size.y + 18
+		tab_comandi.position = Vector2(48, y)
+		comandi_grid = Comandi.griglia(scena, bw - 68, font_bold, font_med, overlay_accent)
+		comandi_grid.position = Vector2(34, y + 24)
+		overlay_box.add_child(comandi_grid)
+		y = comandi_grid.position.y + comandi_grid.size.y + 22
+		overlay_buttons.position.y = y
+		bh = y + 62 + 26
+	else:
+		overlay_buttons.position.y = bh - 96
+	overlay_box.size.y = bh
+	overlay_box.position.y = maxf(52.0, 52.0 + (H - 56.0 - bh) * 0.5) if nuovo else H * 0.5 - bh * 0.5
+	overlay_cloth.size.y = bh
+	overlay_drop.size.y = bh + 12
+	overlay_mat.set_shader_parameter("size", Vector2(bw, bh))
 
 
 func _level_scene() -> String:
@@ -875,6 +981,9 @@ func _refresh_pad() -> void:
 		if pad and Pad.COLORI.has(kc[3]):
 			col = Pad.COLORI[kc[3]]
 		st.bg_color = col
+	if comandi_grid_attivo() and pad_legend != null and is_instance_valid(pad_legend) and pad_legend.get_parent() == overlay_box:
+		comandi_grid.visible = not pad
+		pad_legend.visible = pad
 	for oc in overlay_caps:
 		if is_instance_valid(oc[0]):
 			oc[0].visible = not pad or oc[1] == null

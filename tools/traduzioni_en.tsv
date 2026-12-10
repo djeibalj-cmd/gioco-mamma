@@ -2356,3 +2356,36 @@ Zero tracce	Zero Traces
 Sconfiggi l'Archivista senza prendere nemmeno un danno.	Defeat the Archivist without taking a single hit.
 Riflessi effimeri	Fleeting Reflexes
 Sconfiggi la mamma sulla Candida Rosa senza prendere nemmeno un danno.	Defeat Mom on the Celestial Rose without taking a single hit.
+# --- schermata di inizio livello: vignetta e comandi (comandi.gd)
+LA SITUAZIONE	THE SITUATION
+COMANDI	CONTROLS
+o	or
+accendi / spegni il microfono	mic on / off
+apri / chiudi la bocca	open / close your mouth
+cammini	walk
+finale segreto	secret ending
+freni (l'auto accelera da sola)	brake (the car speeds up by itself)
+guardi	look around
+guardi e miri	look and aim
+lumino: ti indica la risposta giusta	candle: shows you the right answer
+mandi l'anima all'INFERNO	send the soul to HELL
+mandi l'anima in PARADISO	send the soul to HEAVEN
+molli l'oggetto	drop the item
+premi il tasto che compare, per trattenerti	press the key that appears to hold it in
+rispondi al capo (microfono ACCESO)	answer the boss (mic ON)
+rispondi alla mamma (microfono SPENTO)	answer Mom (mic OFF)
+rispondi alla mamma (sottovoce)	answer Mom (whispering)
+rispondi alla selezionatrice	answer the recruiter
+rotoli: niente ti colpisce	roll: nothing can hit you
+salti / parti dalla stella	jump / launch from the star
+salti cassette e transenne	jump over crates and barriers
+scatto (consuma il fiato)	sprint (uses stamina)
+spintone: le fa mollare quello che porta	shove: she drops what she's carrying
+sposti il peso	shift your weight
+stringi il bracciolo (quando tocca il nervo)	grip the armrest (when he hits the nerve)
+ti aggrappi al bordo, poi SPAZIO per salire	grab the ledge, then SPACE to climb
+ti muovi	move
+tieni premuto: guardi il telefono	hold: look at the phone
+tieni premuto: ti asciughi la fronte	hold: wipe your forehead
+tiri il TELEFONO (poi corri a riprenderlo)	throw the PHONE (then run to get it back)
+tiri una ciabatta	throw a slipper
