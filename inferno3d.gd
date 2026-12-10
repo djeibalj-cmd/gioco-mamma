@@ -315,7 +315,7 @@ func _mat_bordino() -> ShaderMaterial:
 shader_type spatial;
 render_mode unshaded, cull_back, depth_draw_opaque, fog_disabled;
 uniform vec4 colore : source_color = vec4(0.95, 0.62, 0.05, 1.0);
-uniform float spessore = 0.09;
+uniform float spessore = 0.022;
 void vertex() {
 	VERTEX += normalize(VERTEX) * spessore;     // i massi sono centrati: si gonfia verso fuori
 }
