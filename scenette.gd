@@ -146,7 +146,7 @@ var battute: Array = []
 var idx := -1
 var lettere := 0.0
 var righe: Array = []          # [Control riga, Label testo, totale lettere]
-var fondo: ColorRect
+var fondo: TextureRect
 var aiuto: Label
 var t := 0.0
 var blip_t := 0.0
@@ -186,12 +186,25 @@ func avvia(scena: String) -> void:
 	for c in get_children():
 		c.queue_free()
 	righe.clear()
-	fondo = ColorRect.new()
+	# scuro solo in basso (dove stanno i fumetti), sopra si vede ancora il livello
+	fondo = TextureRect.new()
+	var gr := Gradient.new()
+	gr.offsets = PackedFloat32Array([0.0, 0.4, 0.72, 1.0])
+	gr.colors = PackedColorArray([Color(0.02, 0.015, 0.03, 0.1), Color(0.02, 0.015, 0.03, 0.3), Color(0.02, 0.015, 0.03, 0.78), Color(0.02, 0.015, 0.03, 0.9)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 256
+	fondo.texture = gt
+	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	fondo.stretch_mode = TextureRect.STRETCH_SCALE
 	fondo.size = Vector2(W, H)
-	fondo.color = Color(0.02, 0.015, 0.03, 0.0)
+	fondo.modulate.a = 0.0
 	fondo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fondo)
-	create_tween().tween_property(fondo, "color:a", 0.78, 0.25)
+	create_tween().tween_property(fondo, "modulate:a", 1.0, 0.25)
 	aiuto = Label.new()
 	aiuto.text = tr("INVIO / CLIC  avanti        ESC  salta")
 	aiuto.add_theme_font_override("font", font_b)
@@ -241,7 +254,7 @@ func _prossima() -> void:
 	add_child(riga[0])
 	righe.append(riga)
 	# le battute vecchie salgono e si spengono, la nuova entra da sotto con un piccolo rimbalzo
-	var y := H * 0.5 + 40.0
+	var y := H - 54.0
 	for i in range(righe.size() - 1, -1, -1):
 		var r: Control = righe[i][0]
 		var alt: float = r.size.y
