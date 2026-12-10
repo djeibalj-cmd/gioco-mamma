@@ -755,37 +755,38 @@ func _pugno(th: float, y: float, per: float, ph: float) -> void:
 
 
 func _bivio(k: int, th: float, y: float) -> Array:
-	# pavimento del bivio (crolla se sbagli), poi il muro con tre sporgenze, una per risposta
+	# pavimento del bivio, poi il muro con tre sporgenze, una per risposta.
+	# Tutti e due CURVI come la montagna (settori di anello): il pavimento finisce esattamente dove
+	# comincia la parete, senza spigoli dritti ne' buchi sul lato verso il vuoto.
 	var wid := 6.0
 	var t1 := _advance(th, y, 7.0)
-	var fl := _slab(th, t1, y, 0.8, wid, mats["crollo"], true)
-	fl.set_meta("bivio_floor", k)
 	var h := 3.0
 	var t2 := _advance(t1, y + h, 5.5)
-	var up := _slab(t1, t2, y + h, h + 1.0, wid, mats["roccia"])
-	up.set_meta("bivio", k)
+	var ri_fl := _rm(y) - INCASSO
+	var ro_fl := _rm(y) + wid
+	var fl := _slab_curva(th - 0.35 / _rc(y), t1, y - 0.004, 0.8, ri_fl, ro_fl, mats["lastra"], mats["corpo"])
+	fl.set_meta("bivio_floor", k)
 	var r_in := _rm(y + h)
+	var up := _slab_curva(t1, t2 + 0.35 / _rc(y + h), y + h - 0.004, h + 1.0, r_in - INCASSO, r_in + wid, mats["roccia"], mats["corpo"])
+	up.set_meta("bivio", k)
 	var lane_w := wid / 3.0
 	var labels := []
 	var font := load("res://assets/font/Poppins-Bold.ttf")
 	# la parete del bivio e' divisa in tre corsie da righe dipinte (sinistra, centro, destra): le righe
 	# scendono lungo la parete, continuano sul bordo dove ti aggrappi e sul pavimento dove prendi la rincorsa.
 	# Le risposte sono scritte direttamente sulla parete, una per corsia (niente cartelli).
-	var thick_up := h + 1.0
-	var L_up := (t2 - t1) * _rc(y + h) + 0.05
-	var rc_up := (_rm(y + h) - INCASSO + _rm(y + h) + wid) * 0.5
-	var L_fl := (t1 - th) * _rc(y) + 0.05
-	var rc_fl := (_rm(y) - INCASSO + _rm(y) + wid) * 0.5
+	var tg1 := Vector3(-sin(t1), 0, cos(t1))
 	for e in 4:
 		var rx := r_in + lane_w * float(e)
 		var wl := 0.1 if e in [1, 2] else 0.05
 		# sulla faccia della parete (alta h) ...
-		Forme.mi(up, Forme.box(wl, h + 0.02, 0.025), mats["riga"], Vector3(rx - rc_up, thick_up * 0.5 - h * 0.5, -L_up * 0.5 - 0.004), Vector3.ZERO, Vector3.ONE, false)
+		var rw := Forme.mi(up, Forme.box(wl, h + 0.02, 0.025), mats["riga"], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		rw.transform = Transform3D(_basis(t1), _pt(t1, rx, y + h * 0.5) - tg1 * 0.004)
 		# ... sul bordo in cima (dove si aggrappano le mani) ...
-		Forme.mi(up, Forme.box(wl, 0.02, 1.4), mats["riga"], Vector3(rx - rc_up, thick_up * 0.5 + 0.003, -L_up * 0.5 + 0.7), Vector3.ZERO, Vector3.ONE, false)
+		_riga_arco(up, t1 + 0.02 / rx, t1 + 1.4 / rx, rx, y + h + 0.003, wl)
 		# ... e sul pavimento davanti (si capisce da che corsia saltare)
-		Forme.mi(fl, Forme.box(wl, 0.02, L_fl - 0.3), mats["riga"], Vector3(rx - rc_fl, 0.4 + 0.003, 0), Vector3.ZERO, Vector3.ONE, false)
-	var face_bas := Basis(Vector3.UP, PI)
+		_riga_arco(fl, th + 0.15 / _rc(y), t1 - 0.15 / _rc(y), _rm(y) + lane_w * float(e), y + 0.003, wl)
+	var face_bas := _basis(t1) * Basis(Vector3.UP, PI)
 	for j in 3:
 		var l := Label3D.new()
 		Forme.put(l, {"text": "", "font_size": 92, "pixel_size": 0.0034, "modulate": Color(1, 0.97, 0.88), "outline_size": 18, "outline_modulate": Color(0.08, 0.05, 0.03),
@@ -793,13 +794,71 @@ func _bivio(k: int, th: float, y: float) -> Array:
 		l.font = font
 		up.add_child(l)
 		var rx := r_in + lane_w * (float(j) + 0.5)
-		l.transform = Transform3D(face_bas, Vector3(rx - rc_up, thick_up * 0.5 - h * 0.42, -L_up * 0.5 - 0.03))
+		l.transform = Transform3D(face_bas, _pt(t1, rx, y + h * 0.58) - tg1 * 0.03)
 		labels.append(l)
 	var bv := {"k": k, "floor": fl, "th": th, "t1": t1, "y": y, "h": h, "r_in": r_in, "lane_w": lane_w, "labels": labels, "solved": false, "down_t": -1.0, "lit": false,
 		"home": fl.global_transform}
 	bivi.append(bv)
 	_new_question(bv)
 	return [t2, y + h]
+
+
+# Lastra curva: settore di anello tra gli angoli t0..t1 e i raggi ri..ro, con il lastricato sopra
+# (spesso 0.16) e la roccia sotto. Il corpo sta all'origine: le coordinate dei figli sono quelle del mondo.
+func _slab_curva(t0: float, t1: float, ytop: float, thick: float, ri: float, ro: float, mat_top: Material, mat_body: Material) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	add_child(b)
+	var n := maxi(4, int(ceil((t1 - t0) * ro / 0.6)))
+	var pave := 0.16
+	var corpo := _settore(t0, t1, ri, ro - 0.03, ytop - thick, ytop - pave + 0.01, n)
+	var lastra := _settore(t0, t1, ri, ro, ytop - pave, ytop, n)
+	Forme.mi(b, corpo, mat_body, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, true)
+	Forme.mi(b, lastra, mat_top, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, true)
+	var cs := CollisionShape3D.new()
+	var tutto := _settore(t0, t1, ri, ro, ytop - thick, ytop, n)
+	cs.shape = tutto.create_trimesh_shape()
+	b.add_child(cs)
+	return b
+
+
+func _settore(t0: float, t1: float, ri: float, ro: float, y0: float, y1: float, n: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quad := func(a: Vector3, b2: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3, nc: Vector3, nd: Vector3) -> void:
+		# a-b-c-d in senso antiorario visti da fuori (Godot vuole a-b-c per la faccia davanti)
+		for v in [[a, na], [b2, nb], [c, nc], [a, na], [c, nc], [d, nd]]:
+			st.set_normal(v[1])
+			st.add_vertex(v[0])
+	for i in n:
+		var ta := lerpf(t0, t1, float(i) / float(n))
+		var tb := lerpf(t0, t1, float(i + 1) / float(n))
+		var ra := Vector3(cos(ta), 0, sin(ta))
+		var rb := Vector3(cos(tb), 0, sin(tb))
+		# sopra
+		quad.call(_pt(ta, ri, y1), _pt(ta, ro, y1), _pt(tb, ro, y1), _pt(tb, ri, y1), Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP)
+		# sotto
+		quad.call(_pt(ta, ri, y0), _pt(tb, ri, y0), _pt(tb, ro, y0), _pt(ta, ro, y0), Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN)
+		# fianco verso il vuoto (normali lisce: si vede curvo)
+		quad.call(_pt(ta, ro, y1), _pt(ta, ro, y0), _pt(tb, ro, y0), _pt(tb, ro, y1), ra, ra, rb, rb)
+		# fianco dentro la montagna
+		quad.call(_pt(ta, ri, y1), _pt(tb, ri, y1), _pt(tb, ri, y0), _pt(ta, ri, y0), -ra, -rb, -rb, -ra)
+	# le due teste (piani radiali)
+	var n0 := -Vector3(-sin(t0), 0, cos(t0))
+	var n1 := Vector3(-sin(t1), 0, cos(t1))
+	quad.call(_pt(t0, ri, y1), _pt(t0, ri, y0), _pt(t0, ro, y0), _pt(t0, ro, y1), n0, n0, n0, n0)
+	quad.call(_pt(t1, ri, y1), _pt(t1, ro, y1), _pt(t1, ro, y0), _pt(t1, ri, y0), n1, n1, n1, n1)
+	return st.commit()
+
+
+func _riga_arco(parent: Node3D, ta: float, tb: float, r: float, y: float, wl: float) -> void:
+	# riga dipinta che segue la curva (pezzi corti)
+	var n := maxi(1, int(ceil((tb - ta) * r / 1.2)))
+	for i in n:
+		var a := lerpf(ta, tb, float(i) / float(n))
+		var c := lerpf(ta, tb, float(i + 1) / float(n))
+		var L := (c - a) * r + 0.02
+		var m := Forme.mi(parent, Forme.box(wl, 0.02, L), mats["riga"], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
+		m.transform = Transform3D(_basis((a + c) * 0.5), _pt((a + c) * 0.5, r, y))
 
 
 # le domande gia' viste nelle partite prima non tornano finche' non sono uscite tutte (salvate su disco)
