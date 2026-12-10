@@ -64,7 +64,11 @@ static func griglia(scena: String, larghezza: float, font_b: Font, font_m: Font,
 		col = 1
 	var sep := 12.0
 	var cw := floorf((larghezza - sep * (col - 1)) / col)
-	var ch := 92.0
+	# se un'azione va su due righe, tutte le schede si allungano (il testo non tocca i tasti)
+	var ch := 88.0
+	for v in voci:
+		if font_b.get_string_size(tr_(v[0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > cw - 20:
+			ch = 106.0
 	var righe := int(ceil(voci.size() / float(col)))
 	var root := Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -128,14 +132,15 @@ class Scheda extends Control:
 		# azione sopra (al massimo 2 righe, centrata)
 		var fs := 15
 		var righe := _a_capo(azione.to_upper(), size.x - 20, fs)
-		var y := 8.0 + (1 if righe.size() == 1 else 0) * 9.0
+		var spazio := size.y - 12.0 - ALTO - 8.0
+		var y := 8.0 + (spazio - 8.0 - righe.size() * (fs + 3)) * 0.5
 		for rg in righe:
 			var w := font_b.get_string_size(rg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			draw_string(font_b, Vector2((size.x - w) * 0.5, y + fs), rg, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, accento.lightened(0.55))
 			y += fs + 3
 		# tasti sotto
 		var gap := 6.0
-		var o_w := font_m.get_string_size(TranslationServer.translate("o"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0
+		var o_w := font_m.get_string_size(TranslationServer.translate("o"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 18.0
 		var tot := 0.0
 		for k in tasti:
 			tot += _larg(k) + gap
@@ -154,7 +159,7 @@ class Scheda extends Control:
 		if not alt.is_empty():
 			x -= gap
 			var ot := TranslationServer.translate("o")
-			draw_string(font_m, Vector2(x + 8.0, ALTO * 0.5 + 6.0), ot, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.92, 0.82, 0.75))
+			draw_string(font_b, Vector2(x + 9.0, ALTO * 0.5 + 4.0), ot, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(1, 0.92, 0.82, 0.9))
 			x += o_w
 			for k in alt:
 				_tasto(k, x)
