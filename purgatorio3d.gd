@@ -764,10 +764,12 @@ func _bivio(k: int, th: float, y: float) -> Array:
 	var t2 := _advance(t1, y + h, 5.5)
 	var ri_fl := _rm(y) - INCASSO
 	var ro_fl := _rm(y) + wid
-	var fl := _slab_curva(th - 0.35 / _rc(y), t1, y - 0.004, 0.8, ri_fl, ro_fl, mats["lastra"], mats["corpo"])
+	# il pavimento parte largo come la cornice (W) e si allarga dolcemente fino a wid
+	var fl := _slab_curva(th - 0.35 / _rc(y), t1, y - 0.004, 0.8, ri_fl, ro_fl, mats["lastra"], mats["corpo"], _rm(y) + W, 3.0 / _rc(y))
 	fl.set_meta("bivio_floor", k)
 	var r_in := _rm(y + h)
-	var up := _slab_curva(t1, t2 + 0.35 / _rc(y + h), y + h - 0.004, h + 1.0, r_in - INCASSO, r_in + wid, mats["roccia"], mats["corpo"])
+	# in cima al muro si torna stretti come la cornice dopo (niente spigolo che sporge)
+	var up := _slab_curva(t1, t2 + 0.35 / _rc(y + h), y + h - 0.004, h + 1.0, r_in - INCASSO, r_in + wid, mats["roccia"], mats["corpo"], -1.0, 0.0, _rm(y + h) + W, 3.0 / _rc(y + h))
 	up.set_meta("bivio", k)
 	var lane_w := wid / 3.0
 	var labels := []
@@ -785,7 +787,7 @@ func _bivio(k: int, th: float, y: float) -> Array:
 		# ... sul bordo in cima (dove si aggrappano le mani) ...
 		_riga_arco(up, t1 + 0.02 / rx, t1 + 1.4 / rx, rx, y + h + 0.003, wl)
 		# ... e sul pavimento davanti (si capisce da che corsia saltare)
-		_riga_arco(fl, th + 0.15 / _rc(y), t1 - 0.15 / _rc(y), _rm(y) + lane_w * float(e), y + 0.003, wl)
+		_riga_arco(fl, th + 3.0 / _rc(y), t1 - 0.15 / _rc(y), _rm(y) + lane_w * float(e), y + 0.003, wl)
 	var face_bas := _basis(t1) * Basis(Vector3.UP, PI)
 	for j in 3:
 		var l := Label3D.new()
@@ -818,23 +820,32 @@ func _slab_giro(t0: float, t1: float, ytop: float, thick: float, mat: Material) 
 
 # Lastra curva: settore di anello tra gli angoli t0..t1 e i raggi ri..ro, con il lastricato sopra
 # (spesso 0.16) e la roccia sotto. Il corpo sta all'origine: le coordinate dei figli sono quelle del mondo.
-func _slab_curva(t0: float, t1: float, ytop: float, thick: float, ri: float, ro: float, mat_top: Material, mat_body: Material) -> StaticBody3D:
+func _slab_curva(t0: float, t1: float, ytop: float, thick: float, ri: float, ro: float, mat_top: Material, mat_body: Material, ro_a: float = -1.0, fa: float = 0.0, ro_b: float = -1.0, fb: float = 0.0) -> StaticBody3D:
+	# ro_a / ro_b: raggio esterno all'inizio / alla fine, raccordato in fa / fb radianti (il bivio si allarga
+	# e si restringe dolcemente invece di fare un gradino sul bordo)
 	var b := StaticBody3D.new()
 	add_child(b)
 	var n := maxi(4, int(ceil((t1 - t0) * ro / 0.6)))
 	var pave := 0.16
-	var corpo := _settore(t0, t1, ri, ro - 0.03, ytop - thick, ytop - pave + 0.01, n)
-	var lastra := _settore(t0, t1, ri, ro, ytop - pave, ytop, n)
+	var corpo := _settore(t0, t1, ri, ro - 0.03, ytop - thick, ytop - pave + 0.01, n, ro_a - 0.03, fa, ro_b - 0.03, fb)
+	var lastra := _settore(t0, t1, ri, ro, ytop - pave, ytop, n, ro_a, fa, ro_b, fb)
 	Forme.mi(b, corpo, mat_body, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, true)
 	Forme.mi(b, lastra, mat_top, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, true)
 	var cs := CollisionShape3D.new()
-	var tutto := _settore(t0, t1, ri, ro, ytop - thick, ytop, n)
+	var tutto := _settore(t0, t1, ri, ro, ytop - thick, ytop, n, ro_a, fa, ro_b, fb)
 	cs.shape = tutto.create_trimesh_shape()
 	b.add_child(cs)
 	return b
 
 
-func _settore(t0: float, t1: float, ri: float, ro: float, y0: float, y1: float, n: int) -> ArrayMesh:
+func _settore(t0: float, t1: float, ri: float, ro: float, y0: float, y1: float, n: int, ro_a: float = -1.0, fa: float = 0.0, ro_b: float = -1.0, fb: float = 0.0) -> ArrayMesh:
+	var raggio := func(t: float) -> float:
+		var r := ro
+		if ro_a > 0.0 and fa > 0.0 and t < t0 + fa:
+			r = lerpf(ro_a, ro, smoothstep(0.0, 1.0, (t - t0) / fa))
+		if ro_b > 0.0 and fb > 0.0 and t > t1 - fb:
+			r = lerpf(ro, ro_b, smoothstep(0.0, 1.0, (t - (t1 - fb)) / fb))
+		return r
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var quad := func(a: Vector3, b2: Vector3, c: Vector3, d: Vector3, na: Vector3, nb: Vector3, nc: Vector3, nd: Vector3) -> void:
@@ -847,19 +858,23 @@ func _settore(t0: float, t1: float, ri: float, ro: float, y0: float, y1: float, 
 		var tb := lerpf(t0, t1, float(i + 1) / float(n))
 		var ra := Vector3(cos(ta), 0, sin(ta))
 		var rb := Vector3(cos(tb), 0, sin(tb))
+		var oa: float = raggio.call(ta)
+		var ob: float = raggio.call(tb)
 		# sopra
-		quad.call(_pt(ta, ri, y1), _pt(ta, ro, y1), _pt(tb, ro, y1), _pt(tb, ri, y1), Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP)
+		quad.call(_pt(ta, ri, y1), _pt(ta, oa, y1), _pt(tb, ob, y1), _pt(tb, ri, y1), Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP)
 		# sotto
-		quad.call(_pt(ta, ri, y0), _pt(tb, ri, y0), _pt(tb, ro, y0), _pt(ta, ro, y0), Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN)
+		quad.call(_pt(ta, ri, y0), _pt(tb, ri, y0), _pt(tb, ob, y0), _pt(ta, oa, y0), Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN)
 		# fianco verso il vuoto (normali lisce: si vede curvo)
-		quad.call(_pt(ta, ro, y1), _pt(ta, ro, y0), _pt(tb, ro, y0), _pt(tb, ro, y1), ra, ra, rb, rb)
+		quad.call(_pt(ta, oa, y1), _pt(ta, oa, y0), _pt(tb, ob, y0), _pt(tb, ob, y1), ra, ra, rb, rb)
 		# fianco dentro la montagna
 		quad.call(_pt(ta, ri, y1), _pt(tb, ri, y1), _pt(tb, ri, y0), _pt(ta, ri, y0), -ra, -rb, -rb, -ra)
 	# le due teste (piani radiali)
 	var n0 := -Vector3(-sin(t0), 0, cos(t0))
 	var n1 := Vector3(-sin(t1), 0, cos(t1))
-	quad.call(_pt(t0, ri, y1), _pt(t0, ri, y0), _pt(t0, ro, y0), _pt(t0, ro, y1), n0, n0, n0, n0)
-	quad.call(_pt(t1, ri, y1), _pt(t1, ro, y1), _pt(t1, ro, y0), _pt(t1, ri, y0), n1, n1, n1, n1)
+	var r0: float = raggio.call(t0)
+	var r1: float = raggio.call(t1)
+	quad.call(_pt(t0, ri, y1), _pt(t0, ri, y0), _pt(t0, r0, y0), _pt(t0, r0, y1), n0, n0, n0, n0)
+	quad.call(_pt(t1, ri, y1), _pt(t1, r1, y1), _pt(t1, r1, y0), _pt(t1, ri, y0), n1, n1, n1, n1)
 	return st.commit()
 
 
