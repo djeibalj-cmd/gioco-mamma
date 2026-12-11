@@ -84,6 +84,13 @@ var bright_mat: ShaderMaterial
 var beep_player: AudioStreamPlayer
 var fps_label: Label
 var note_label: Label
+# in pausa: scheda COMANDI (i tasti del livello in corso) e scheda IMPOSTAZIONI
+var contenuto: Control
+var schede_row: HBoxContainer
+var tab_comandi_btn: Button
+var tab_imp_btn: Button
+var comandi_box: CenterContainer
+var scena_pausa := ""
 var prev_focus: Control
 var dragging := false
 var refreshing := false
@@ -112,17 +119,41 @@ func _ready() -> void:
 
 # ------------------------------------------------------------ API
 
-func open(as_pause: bool = false) -> void:
+func open(as_pause: bool = false, scena: String = "") -> void:
 	pause_mode = as_pause
 	title.text = "Pausa" if as_pause else "Impostazioni"
 	back_btn.text = "Riprendi" if as_pause else "Indietro"
 	quit_btn.visible = as_pause
+	# in pausa dentro un livello si aprono prima i COMANDI di quel livello
+	scena_pausa = scena if as_pause and preload("res://comandi.gd").ha(scena) else ""
+	schede_row.visible = scena_pausa != ""
+	_mostra_comandi(scena_pausa != "")
 	_refresh_ui()
 	var prev := get_viewport().gui_get_focus_owner()
 	prev_focus = prev if prev != null and not root.is_ancestor_of(prev) else null
 	root.visible = true
 	is_open = true
 	back_btn.grab_focus()
+
+
+func _mostra_comandi(si: bool) -> void:
+	for c in comandi_box.get_children():
+		c.queue_free()
+	if si:
+		var g: Control = preload("res://comandi.gd").griglia(scena_pausa, 820.0, font_bold, font_med, C_ACCENT)
+		comandi_box.add_child(g)
+	comandi_box.visible = si
+	contenuto.visible = not si
+	reset_btn.visible = not si
+	_stile_tab(tab_comandi_btn, si)
+	_stile_tab(tab_imp_btn, not si)
+
+
+func _stile_tab(b: Button, attiva: bool) -> void:
+	b.add_theme_stylebox_override("normal", _box(C_ACCENT if attiva else Color(1, 1, 1, 0.06), 10))
+	b.add_theme_stylebox_override("hover", _box(C_ACCENT.lightened(0.1) if attiva else Color(1, 1, 1, 0.1), 10))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, Color("1a1a1a") if attiva else C_TEXT)
 
 
 func close() -> void:
@@ -774,9 +805,34 @@ func _build_ui() -> void:
 	title.add_theme_color_override("font_color", C_TEXT)
 	col.add_child(title)
 
+	schede_row = HBoxContainer.new()
+	schede_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	schede_row.add_theme_constant_override("separation", 10)
+	schede_row.visible = false
+	col.add_child(schede_row)
+	for nome in ["COMANDI", "IMPOSTAZIONI"]:
+		var tb := Button.new()
+		tb.text = nome
+		tb.custom_minimum_size = Vector2(200, 38)
+		tb.focus_mode = Control.FOCUS_ALL
+		tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		tb.add_theme_font_override("font", font_bold)
+		tb.add_theme_font_size_override("font_size", 16)
+		schede_row.add_child(tb)
+		if nome == "COMANDI":
+			tab_comandi_btn = tb
+			tb.pressed.connect(func(): _mostra_comandi(true))
+		else:
+			tab_imp_btn = tb
+			tb.pressed.connect(func(): _mostra_comandi(false))
+	comandi_box = CenterContainer.new()
+	comandi_box.custom_minimum_size = Vector2(840, 0)
+	comandi_box.visible = false
+	col.add_child(comandi_box)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", 40)
 	col.add_child(cols)
+	contenuto = cols
 	var left := VBoxContainer.new()
 	left.add_theme_constant_override("separation", 9)
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL

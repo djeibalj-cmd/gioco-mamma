@@ -62,7 +62,8 @@ func pause() -> void:
 	get_tree().paused = true
 	btn.visible = false
 	paused_changed.emit(true)
-	Impostazioni.open(true)
+	var sc := get_tree().current_scene
+	Impostazioni.open(true, sc.scene_file_path.get_file().get_basename() if sc != null else "")
 
 
 func resume() -> void:
