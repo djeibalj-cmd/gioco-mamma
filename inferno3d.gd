@@ -94,7 +94,7 @@ var sizzle: AudioStreamPlayer
 func _init() -> void:
 	level_num = 13
 	level_name = "INFERNO"
-	level_time = 70.0
+	level_time = 62.0
 	next_scene = "res://purgatorio3d.tscn"
 	music_file = "musica_inferno.ogg"
 	music_db = -13.0
@@ -102,7 +102,7 @@ func _init() -> void:
 	q_fast = 3.6
 	gap_min = 1.8
 	gap_max = 3.0
-	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nArriva vivo fino in fondo (70 secondi): li' ti aspetta LUCIFERO."
+	intro_text = "Nel mezzo del cammin di nostra vita, la mamma ti chiamo'.\nE tu non rispondesti.\n\nOra lei ti aspetta in cima al Paradiso, come Beatrice.\nMa prima si scende. Fino in fondo. Ti guida Nonno Virgilio.\n\nW A S D    ti sposti mentre cadi (schiva le pene dei gironi)\nI / O / P (1 / 2 / 3)    rispondi alla mamma\n\nArriva vivo fino in fondo (62 secondi): li' ti aspetta LUCIFERO."
 	win_text = "Sei passato in mezzo a Lucifero\ne sei uscito dall'altra parte della Terra.\nVirgilio: \"Lui ha detto che salutava tua madre.\nSi conoscono. Non chiedere.\""
 	ansia_lose_text = "La mamma e' scesa all'Inferno a prenderti.\nCon la ciabatta.\nAnche Lucifero si e' nascosto."
 	mom_questions = [
@@ -525,7 +525,7 @@ func _arrow(v: Vector2) -> String:
 
 
 func _spawn(g: int, diff: float) -> void:
-	var gap := lerpf(1.6, 0.95, diff)
+	var gap := lerpf(1.75, 1.08, diff)
 	match g:
 		0:
 			# pochi massi enormi: si vedono arrivare da lontano, facili da schivare
@@ -535,7 +535,7 @@ func _spawn(g: int, diff: float) -> void:
 			gap *= 1.2
 		2:
 			# la pioggia di sassi: tanti, piu' piccoli
-			_spawn_massi(4 + int(diff * 4.0), 0.42, 0.66, 2.2)
+			_spawn_massi(3 + int(diff * 3.0), 0.42, 0.66, 2.2)
 			gap *= 0.85
 		3:
 			_spawn_spunte()
