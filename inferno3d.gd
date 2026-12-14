@@ -719,7 +719,7 @@ func _time_up() -> void:
 			o.n.queue_free()
 	obs.clear()
 	var lay := CanvasLayer.new()
-	lay.layer = 50
+	lay.layer = 95
 	add_child(lay)
 	sfoca = ColorRect.new()
 	sfoca.set_anchors_preset(Control.PRESET_FULL_RECT)

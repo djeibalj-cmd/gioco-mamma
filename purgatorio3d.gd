@@ -400,6 +400,9 @@ uniform sampler2D to : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D tg : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float sc1 = 0.21;
 uniform float sc2 = 0.055;
+// "struttura" (come il filtro delle app foto): contrasto locale dei dettagli e rilievo piu' marcato
+uniform float struttura = 0.9;
+uniform float rilievo = 1.7;
 varying vec3 wp;
 varying vec3 wn;
 void vertex() {
@@ -417,6 +420,7 @@ vec3 trin(sampler2D t, vec3 p, vec3 n, vec3 w) {
 	vec3 tx = texture(t, p.zy).xyz * 2.0 - 1.0;
 	vec3 ty = texture(t, p.xz).xyz * 2.0 - 1.0;
 	vec3 tz = texture(t, p.xy).xyz * 2.0 - 1.0;
+	tx.xy *= rilievo; ty.xy *= rilievo; tz.xy *= rilievo;
 	tx = vec3(tx.xy + n.zy, abs(tx.z) * n.x);
 	ty = vec3(ty.xy + n.xz, abs(ty.z) * n.y);
 	tz = vec3(tz.xy + n.xy, abs(tz.z) * n.z);
@@ -430,13 +434,18 @@ void fragment() {
 	vec3 a1 = mix(tri(ta, p1, w).rgb, tri(ta, p1 * 1.73 + vec3(0.5, 0.21, 0.9), w).rgb, 0.4);
 	// scala grande: solo variazione di colore (sfocata, niente reticolo di crepe enormi)
 	vec3 a2 = (textureLod(ta, p2.zy, 6.0) * w.x + textureLod(ta, p2.xz, 6.0) * w.y + textureLod(ta, p2.xy, 6.0) * w.z).rgb;
+	// struttura: ogni dettaglio staccato dalla sua media vicina (versione sfocata della stessa texture)
+	vec3 sf = (textureLod(ta, p1.zy, 4.0) * w.x + textureLod(ta, p1.xz, 4.0) * w.y + textureLod(ta, p1.xy, 4.0) * w.z).rgb;
+	a1 = max(a1 + (a1 - sf) * struttura * 1.6, vec3(0.0));
 	vec3 alb = a1 * mix(vec3(1.0), a2 * 1.65, 0.55);
 	vec3 n1 = trin(tn, p1, n, w);
-	vec3 nf = n1;
+	// grana fine sopra: si vede da vicino, la roccia non e' mai liscia
+	vec3 n2 = trin(tn, p1 * 3.3 + vec3(0.13, 0.57, 0.29), n, w);
+	vec3 nf = normalize(n1 + (n2 - n) * 0.45 * struttura);
 	vec4 o = tri(to, p1, w);
 	// cavita' della geometria (colore dei vertici): ombra nelle fessure e nei canaloni
 	float cav = COLOR.r;
-	alb *= mix(0.45, 1.0, cav);
+	alb *= mix(mix(0.45, 0.3, struttura), 1.0, cav);
 	// sui ripiani naturali (facce rivolte in su) cresce un po' d'erba e si posa la terra
 	float su = smoothstep(0.55, 0.85, nf.y) * smoothstep(0.35, 0.6, tri(ta, wp * 0.09, w).r);
 	vec3 erba = tri(tg, wp * 0.35, w).rgb * 0.8;
