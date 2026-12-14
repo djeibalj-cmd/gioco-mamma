@@ -23,6 +23,7 @@ const CORNICI := 7
 const INCASSO := 2.7      # le lastre entrano nella roccia fino in fondo alle conche della parete (niente buchi dietro)
 const PRATO_R := 62.0     # fin dove si puo' camminare sul prato (oltre c'e' solo nebbia)
 const NEBBIA := Color(0.6, 0.62, 0.64)   # grigio della nebbia che chiude l'orizzonte
+const FRANA_H := 3.0           # altezza del cumulo della frana appeso alla parete, sopra la cima della rampa
 const W := 3.8                 # larghezza della cornice (dal fianco della montagna verso il vuoto)
 const EYE := 1.62
 const WALK := 4.3
@@ -270,7 +271,7 @@ func _init() -> void:
 	gap_min = 4.0
 	gap_max = 7.0
 	call_enabled = true
-	intro_text = "Sei uscito dall'Inferno ai piedi della montagna del Purgatorio.\nIn cima c'e' l'Eden. Ci si arriva a piedi. Saltando.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi a una sporgenza (in aria, davanti al bordo)   poi SPAZIO  sali\nQ  lumino: ai bivi ti indica la risposta giusta\nI / O / P (1 / 2 / 3)  rispondi alla mamma\n\nFrane, pugni a molla, lastre che crollano. NESSUN CHECKPOINT:\nse cadi, cadi davvero. Arriva in cima prima del tramonto."
+	intro_text = "Sei uscito dall'Inferno ai piedi della montagna del Purgatorio.\nIn cima c'e' l'Eden. Ci si arriva a piedi. Saltando.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi a una sporgenza (in aria, davanti al bordo)   poi SPAZIO  sali\nI / O / P (1 / 2 / 3)  rispondi alla mamma\n\nFrane, pugni a molla, lastre che crollano. NESSUN CHECKPOINT:\nse cadi, cadi davvero. Arriva in cima prima del tramonto."
 	win_text = "Sei in cima. Il giardino dell'Eden.\nVirgilio: \"Io qui mi fermo. Da qui in su ti accompagna tua madre.\nCioe', ti aspetta. Lassu'. Con le mani sui fianchi.\""
 	ansia_lose_text = "La mamma ha chiamato l'angelo portinaio.\nTi hanno rimandato giu' con un biglietto:\n\"Prima richiama tua madre.\""
 	mom_questions = [
@@ -291,6 +292,26 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------ geometria
+
+func _mat_bordino_nero() -> ShaderMaterial:
+	# contorno a guscio: la roccia un filo piu' grande, nera, di cui si vede solo il retro (le facce dei massi
+	# del purgatorio guardano verso fuori: cull_front)
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled;
+uniform float spessore = 0.035;
+void vertex() {
+	VERTEX += normalize(VERTEX) * spessore;
+}
+void fragment() {
+	ALBEDO = vec3(0.0);
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	return mat
+
 
 func _rm(y: float) -> float:
 	# raggio della montagna a quell'altezza (si stringe salendo)
@@ -325,6 +346,9 @@ func _mats() -> void:
 	mats["crollo_corpo"] = Forme.mat("cemento_crollo_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.6, 0.52, 0.45)}))
 	mats["ghiaia"] = Forme.mat("ghiaia_frana_purg", "lastre", {"albedo_color": Color(0.8, 0.72, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "normal_scale": 1.4})
 	mats["masso"] = Forme.mat("masso_purg2", "rupe", {"albedo_color": Color(0.95, 0.92, 0.88), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "normal_scale": 1.6, "vertex_color_use_as_albedo": true})
+	# massi della frana (e il cumulo da cui partono): bordino nero sottile per vederli subito
+	mats["masso_frana"] = mats["masso"].duplicate()
+	mats["masso_frana"].next_pass = _mat_bordino_nero()
 	mats["prato"] = _prato_mat()
 	mats["legno"] = Forme.mat("legno_pugno", "legno", {"albedo_color": Color(0.6, 0.42, 0.28), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
 	mats["ferro"] = Forme.mat("molla_ferro", "", {"albedo_color": Color(0.55, 0.56, 0.58), "metallic": 1.0, "roughness": 0.35})
@@ -524,7 +548,7 @@ func _punto_meta(c: Dictionary) -> void:
 			var look := _pt(th0 + 4.0 / rr, rr, y0) - start_pos
 			start_yaw = atan2(-look.x, -look.z)
 			da_meta = true
-			intro_text = "Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nQ  lumino      I / O / P (1 / 2 / 3)  rispondi alla mamma"
+			intro_text = "Si riparte da META' SALITA.\nL'Archivista ti aspetta ancora in cima. Con il registro aperto.\n\nW A S D  cammini      SHIFT  corri      SPAZIO  salti\nE  ti aggrappi   poi SPAZIO  sali\nI / O / P (1 / 2 / 3)  rispondi alla mamma"
 			return
 
 
@@ -578,10 +602,15 @@ func _piece(p: Array, k: int, th: float, y: float) -> Array:
 				t2 = _advance(t2, ya, L / float(segs))
 			_ramp_liscia(th, t2, y, y + rise)
 			frane.append({"th0": th, "th1": t2, "y0": y, "y1": y + rise, "every": every, "t": 1.5 + randf() * 1.5, "warn": false})
-			# in cima alla rampa: il cumulo di sassi da cui partono
+			# in cima alla rampa, APPESO ALLA PARETE sopra la testa: il cumulo di sassi da cui partono
+			# (non sta piu' sul sentiero: non si inciampa in un mucchio senza collisione)
+			var yc := y + rise + FRANA_H
+			var tc := t2 - 0.6 / _rc(y + rise)
+			var men := Forme.mi(self, Forme.box(1.7, 0.5, 2.4), mats["roccia_viva"], Vector3.ZERO)
+			men.transform = Transform3D(_basis(tc), _pt(tc, _rm(yc) + 0.3, yc - 0.55))
 			for j in 4:
-				var rr := _rm(y + rise) + 0.4 + float(j) * 0.4
-				var s := Forme.mi(self, _rock_mesh(j), mats["masso"], _pt(t2 + 0.02 + 0.01 * float(j), rr, y + rise + 0.6 + float(j % 2) * 0.4), Vector3(j * 40, j * 70, 0), Vector3.ONE * (1.1 - float(j) * 0.12))
+				var rr := _rm(yc) + 0.15 + float(j % 2) * 0.45
+				var s := Forme.mi(self, _rock_mesh(j), mats["masso_frana"], _pt(tc + (float(j) - 1.5) * 0.35 / _rc(yc), rr, yc + float(j / 2) * 0.45), Vector3(j * 40, j * 70, 0), Vector3.ONE * (0.62 - float(j) * 0.05))
 				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			return [t2, y + rise]
 		"pugni":
@@ -1070,17 +1099,30 @@ func _build_mountain() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var body := StaticBody3D.new()
 	add_child(body)
-	var y0 := -2.0
-	while y0 < top_y - 1.4:          # sopra c'e' il pianoro della cima (niente gradino che sporge oltre)
-		var cs := CollisionShape3D.new()
-		var cy := CylinderShape3D.new()
-		# la roccia vista non sporge mai oltre questo cilindro: niente telecamera dentro la montagna
-		cy.height = 0.5
-		cy.radius = _rm(y0) - 0.08
-		cs.shape = cy
-		cs.position = Vector3(0, y0 + 0.25, 0)
-		body.add_child(cs)
-		y0 += 0.5
+	# collisione: un cono LISCIO (prima erano cilindri impilati con un bordino di 10 cm ogni 50 cm:
+	# erano gradini e si riusciva a salire un po' sulla parete). La roccia vista non sporge mai oltre.
+	var ya := -2.0
+	var yb := top_y - 1.4            # sopra c'e' il pianoro della cima (niente gradino che sporge oltre)
+	var NS := 160
+	var NY := maxi(2, int(ceil((yb - ya) / 4.0)))
+	var facce := PackedVector3Array()
+	for i in NY:
+		var y_lo: float = lerpf(ya, yb, float(i) / float(NY))
+		var y_hi: float = lerpf(ya, yb, float(i + 1) / float(NY))
+		for j in NS:
+			var a0 := TAU * float(j) / float(NS)
+			var a1 := TAU * float(j + 1) / float(NS)
+			var p00 := _pt(a0, _rm(y_lo) - 0.08, y_lo)
+			var p10 := _pt(a1, _rm(y_lo) - 0.08, y_lo)
+			var p01 := _pt(a0, _rm(y_hi) - 0.08, y_hi)
+			var p11 := _pt(a1, _rm(y_hi) - 0.08, y_hi)
+			facce.append_array([p00, p01, p10, p10, p01, p11])
+	var cono := ConcavePolygonShape3D.new()
+	cono.backface_collision = true
+	cono.set_faces(facce)
+	var cs := CollisionShape3D.new()
+	cs.shape = cono
+	body.add_child(cs)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	mi.material_override = mats["monte"]
@@ -1800,7 +1842,15 @@ func _update_hazards(delta: float) -> void:
 	for m in massi:
 		var n: Node3D = m["n"]
 		var fr: Dictionary = m["frana"]
-		if not bool(m["fall"]):
+		if float(m["drop"]) < 1.0:
+			# si stacca dal cumulo appeso alla parete e cade sulla rampa
+			m["drop"] = minf(1.0, float(m["drop"]) + delta / 0.45)
+			var dk: float = m["drop"]
+			var y1: float = fr["y1"]
+			var rr: float = lerpf(0.5, float(m["r"]), dk)
+			n.global_position = _pt(float(fr["th1"]), _rm(y1) + rr, y1 + 0.7 + (FRANA_H - 0.7) * (1.0 - dk * dk))
+			n.rotate_x(delta * 3.0)
+		elif not bool(m["fall"]):
 			m["s"] = float(m["s"]) - delta * float(m["v"]) / maxf(1.0, (float(fr["th1"]) - float(fr["th0"])) * _rc(float(fr["y0"])))
 			var s: float = m["s"]
 			if s <= 0.0:
@@ -1810,8 +1860,8 @@ func _update_hazards(delta: float) -> void:
 			else:
 				var th: float = lerpf(float(fr["th0"]), float(fr["th1"]), s)
 				var yy: float = lerpf(float(fr["y0"]), float(fr["y1"]), s)
-				n.global_position = _pt(th, _rm(yy) + float(m["r"]), yy + 0.85)
-				n.rotate(_basis(th).x, delta * float(m["v"]) / 0.85)
+				n.global_position = _pt(th, _rm(yy) + float(m["r"]), yy + 0.7)
+				n.rotate(_basis(th).x, delta * float(m["v"]) / 0.7)
 		else:
 			var vel: Vector3 = m["vel"]
 			vel.y -= GRAV * delta
@@ -1823,7 +1873,7 @@ func _update_hazards(delta: float) -> void:
 				continue
 		# colpito?
 		var d := n.global_position - (pl.global_position + Vector3(0, 0.9, 0))
-		if Vector2(d.x, d.z).length() < 1.15 and absf(d.y) < 1.5 and pstate != "sale":
+		if Vector2(d.x, d.z).length() < 0.85 and absf(d.y) < 1.3 and pstate != "sale":
 			var away := -d
 			away.y = 0.0
 			var down := Vector3(sin(float(fr["th0"])), 0, -cos(float(fr["th0"])))
@@ -1847,12 +1897,12 @@ func _update_hazards(delta: float) -> void:
 func _spawn_masso(f: Dictionary) -> void:
 	var n := Node3D.new()
 	add_child(n)
-	var rk := Forme.mi(n, _rock_mesh(rng.randi() % 6), mats["masso"], Vector3.ZERO, Vector3(rng.randf() * 360, rng.randf() * 360, 0), Vector3.ONE * 0.85)
+	var rk := Forme.mi(n, _rock_mesh(rng.randi() % 6), mats["masso_frana"], Vector3.ZERO, Vector3(rng.randf() * 360, rng.randf() * 360, 0), Vector3.ONE * 0.7)
 	rk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	# due corsie: vicino alla parete o verso il vuoto (si schiva spostandosi)
-	var lane := 0.9 if rng.randf() < 0.5 else W - 1.0
-	massi.append({"n": n, "frana": f, "s": 1.0, "r": lane + rng.randf_range(-0.3, 0.3), "v": rng.randf_range(6.0, 8.0) * (1.0 + float(p_tolte) * 0.05), "fall": false})
-	n.global_position = _pt(float(f["th1"]), _rm(float(f["y1"])) + lane, float(f["y1"]) + 0.85)
+	# due corsie: vicino alla parete o verso il vuoto, con un varco libero in mezzo (si schiva spostandosi)
+	var lane := 0.75 if rng.randf() < 0.5 else W - 0.8
+	massi.append({"n": n, "frana": f, "s": 1.0, "r": lane + rng.randf_range(-0.15, 0.15), "v": rng.randf_range(6.0, 8.0) * (1.0 + float(p_tolte) * 0.05), "fall": false, "drop": 0.0})
+	n.global_position = _pt(float(f["th1"]), _rm(float(f["y1"])) + 0.5, float(f["y1"]) + FRANA_H)
 
 
 func _knock(v: Vector3, msg: String) -> void:
