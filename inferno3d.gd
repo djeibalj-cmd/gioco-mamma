@@ -86,6 +86,7 @@ var girone := -1
 var hurt := 0.0
 var fall_speed := 22.0
 var ending_t := -1.0
+var sfoca: ColorRect
 var virgilio_t := 9.0
 var sbagli := 0
 var sizzle: AudioStreamPlayer
@@ -712,9 +713,30 @@ func _time_up() -> void:
 	# fine del pozzo: arriva Lucifero, ci passi in mezzo
 	_begin_ending()
 	ending_t = 0.0
-	lucifero.visible = true
-	lucifero.position.y = -70.0
-	hud.say("Nonno Virgilio", "Laggiu', sulla roccia. E' lui. Non salutarlo, senno' ti chiede il numero di tua madre.", Commedia.VIRGILIO_COL)
+	# niente sagoma provvisoria: le pene spariscono e lo schermo si sfoca fino al nero, poi il boss
+	for o in obs:
+		if is_instance_valid(o.n):
+			o.n.queue_free()
+	obs.clear()
+	var lay := CanvasLayer.new()
+	lay.layer = 50
+	add_child(lay)
+	sfoca = ColorRect.new()
+	sfoca.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sfoca.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = """shader_type canvas_item;
+uniform sampler2D schermo : hint_screen_texture, filter_linear_mipmap;
+uniform float k = 0.0;
+void fragment() {
+	vec3 c = textureLod(schermo, SCREEN_UV, k * 5.0).rgb;
+	COLOR = vec4(c * (1.0 - k), 1.0);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sfoca.material = sm
+	lay.add_child(sfoca)
 
 
 func _animate(delta: float) -> void:
@@ -737,11 +759,11 @@ func _animate(delta: float) -> void:
 		env.adjustment_brightness = 1.0 + hurt * 0.5
 	if ending_t >= 0.0:
 		ending_t += delta
-		lucifero.position.y = minf(lucifero.position.y + delta * 30.0, -6.0)
-		# ultimi istanti: si fa buio, poi atterri sulla piattaforma (scena del boss)
-		if env != null:
-			env.adjustment_brightness = lerpf(1.0, 0.0, clampf((ending_t - 1.8) / 0.8, 0.0, 1.0))
-		if ending_t > 2.7 and state == S.ENDING:
+		# transizione al boss: sfocatura che si chiude nel nero
+		if sfoca != null:
+			var kk := clampf(ending_t / 1.4, 0.0, 1.0)
+			(sfoca.material as ShaderMaterial).set_shader_parameter("k", kk * kk * (3.0 - 2.0 * kk))
+		if ending_t > 1.8 and state == S.ENDING:
 			state = S.OVER
 			Commedia.salva({"lumini": lumini, "bruciature": int(burn), "sbagli": sbagli, "p_rimaste": 7, "tentativi": 3})
 			if music != null:
