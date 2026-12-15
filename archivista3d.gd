@@ -1249,7 +1249,8 @@ func _boss_hit(head: bool, _at: Vector3) -> void:
 		hud.notice(tr("IL REGISTRO SI E' APERTO!"))
 		hud.say("L'Archivista", B_FASE2[rng.randi() % B_FASE2.size()], ARCH_COL)
 		(marks["dive"] as Node3D).visible = false
-		_rientra_ciabatte.call_deferred()
+		# come Lucifero: le ciabatte rimaste per terra spariscono (a fine fotogramma)
+		_brucia_ciabatte_a_terra.call_deferred()
 	if hp <= 0.0:
 		_boss_dies()
 

@@ -300,7 +300,7 @@ func _mat_bordino_nero() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode unshaded, cull_front, depth_draw_opaque, fog_disabled;
-uniform float spessore = 0.035;
+uniform float spessore = 0.075;
 void vertex() {
 	VERTEX += normalize(VERTEX) * spessore;
 }
@@ -706,16 +706,26 @@ func _ramp_liscia(t0: float, t1: float, ya: float, yb: float) -> void:
 	var side_i := PackedInt32Array()
 	var faces := PackedVector3Array()
 	var dist := 0.0
+	# punti: un pezzetto dentro la lastra di prima, la rampa vera da t0 a t1, un pezzetto dentro quella dopo.
+	# Agli estremi t0 / t1 la rampa e' ESATTAMENTE all'altezza delle lastre (prima a t1 restava 10 cm sotto:
+	# lo spigolo della lastra dopo bloccava chi camminava); i pezzetti di raccordo scendono di 4 mm, nascosti.
+	var ths: Array = [t0 - 0.02]
+	var ys: Array = [ya - 0.004]
 	for i in n + 1:
 		var u := float(i) / float(n)
-		var th := lerpf(t0 - 0.02, t1 + 0.02, u)
-		var y := lerpf(ya, yb, u)
+		ths.append(lerpf(t0, t1, u))
+		ys.append(lerpf(ya, yb, u))
+	ths.append(t1 + 0.02)
+	ys.append(yb - 0.004)
+	for i in ths.size():
+		var th: float = ths[i]
+		var y: float = ys[i]
 		var ri := _rm(y) - INCASSO
 		var ro := _rm(y) + W
 		var a := _pt(th, ri, y)
 		var b := _pt(th, ro, y)
 		if i > 0:
-			dist += L / float(n)
+			dist += absf(th - float(ths[i - 1])) * _rc(y)
 		top_v.append_array([a, b])
 		top_n.append_array([Vector3.UP, Vector3.UP])
 		top_uv.append_array([Vector2(0, dist * 0.5), Vector2(ro - ri, dist * 0.5) * Vector2(0.5, 1)])
