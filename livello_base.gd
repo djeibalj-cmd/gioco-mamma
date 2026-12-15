@@ -284,7 +284,7 @@ func _finish(win: bool, msg: String) -> void:
 	if win and Demo.ATTIVA:
 		# demo: niente livello successivo, invito alla lista dei desideri
 		next_scene = ""
-		hud.show_overlay(tr("FINE DELLA DEMO"), msg + "\n\n" + tr("Ti è piaciuto? Il gioco completo ha 15 livelli e tutti i boss.\nAggiungi RISPONDI ALLA MAMMA alla lista dei desideri su Steam!"), [["MENU", KEY_ENTER, true]], "win")
+		hud.show_overlay(tr("FINE DELLA DEMO"), msg + "\n\n" + tr("Ti è piaciuto? Il gioco completo ha 15 livelli e tutti i boss.\nE in arrivo tanti nuovi livelli, aggiornamenti e DLC GRATUITI!\nAggiungi RISPONDI ALLA MAMMA alla lista dei desideri su Steam!"), [["MENU", KEY_ENTER, true]], "win")
 	elif win:
 		_save_progress(level_num + 1, -1)
 		if next_scene != "":
