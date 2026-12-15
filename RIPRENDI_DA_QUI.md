@@ -223,7 +223,8 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 - [ ] Trailer per la pagina Steam (30-60 s, i primi 5 secondi devono gia' far ridere) — i mini trailer della consegna 6 sono vecchi: rifarli col gioco di adesso.
 - [ ] Prezzo (consiglio 4,99-7,99 EUR), sconto di lancio, data di uscita.
 - [ ] Questionario contenuti/eta' su Steamworks (c'e' fumo/inferno/violenza cartoon, niente sangue).
-- [ ] Controllare licenze di tutto (musiche, suoni, font, texture, emoji): ognuna deve permettere l'uso commerciale; elenco nei crediti.
+- [x] Licenze controllate (zip 57): musiche, suoni e voci = sintetizzati dagli script in tools/ (genera_audio.py, audio_*.py); texture = generate dagli script tools/texture_*.py ecc. (fiamma.png, tatuaggio_mamma.png, pioggia_vetro fatte a mano col codice); font Poppins OFL; emoji Noto OFL (solo icone obiettivi); Godot MIT; personaggi e auto = Hyper3D Rodin dell'utente (VERIFICARE che il suo piano Hyper3D permetta l'uso commerciale); icona = foto fatta dall'utente con ChatGPT (ok uso commerciale). Tutto nei crediti.
+- Titolo inglese: "Answer Your Mom" (gia' nel gioco in inglese).
 - [ ] Salvataggi: Steam Cloud (cartella user://) + prova Steam Deck (controller c'e' gia').
 - [ ] Demo (2-3 livelli) per lo Steam Next Fest.
 ### Passi Steam (in ordine)

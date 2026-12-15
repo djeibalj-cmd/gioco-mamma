@@ -2309,7 +2309,7 @@ const EN := {
 	"Licenza MIT": "MIT License",
 	"CARATTERI": "FONTS",
 	"MODELLI 3D": "3D MODELS",
-	"Lucifero, l'Archivista e la mamma (fase 3): Hyper3D Rodin": "Lucifer, the Archivist and mom (phase 3): Hyper3D Rodin",
+	"Personaggi e auto: Hyper3D Rodin": "Characters and car: Hyper3D Rodin",
 	"Nessuna mamma e' stata maltrattata durante lo sviluppo.": "No moms were harmed during development.",
 	"Ha solo chiamato. Tanto.": "She just called. A lot.",
 	"ORA CHIAMALA.": "NOW CALL HER.",
@@ -2432,4 +2432,5 @@ const EN := {
 	"Massi infuocati": "Flaming boulders",
 	"Monete d'oro": "Gold coins",
 	"Lasagne": "Lasagna",
+	"ICONE DEGLI OBIETTIVI": "ACHIEVEMENT ICONS",
 }
