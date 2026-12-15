@@ -3,8 +3,8 @@ extends RefCounted
 # Per fare lo zip della demo si mette ATTIVA a true (come SBLOCCA_TUTTO).
 
 const ATTIVA := false
-# indici dei livelli (0 = livello 1): 5 = funambolo, 8 = scuola guida, 14 = paradiso
-const LIVELLI := [5, 8, 14]
+# indici dei livelli (0 = livello 1): 5 = funambolo, 8 = scuola guida, 10 = lo Sportello Anime (aldila')
+const LIVELLI := [5, 8, 10]
 
 
 static func ok(i: int) -> bool:
