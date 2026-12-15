@@ -12,6 +12,7 @@ extends Node3D
 #   _on_mom_bad(timeout)        cosa succede quando rispondi male alla mamma
 #   _time_up()                  tempo finito (di base: hai vinto)
 
+const Demo := preload("res://demo.gd")
 const Forme := preload("res://forme.gd")
 const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
@@ -280,7 +281,11 @@ func _finish(win: bool, msg: String) -> void:
 	voice.stop()
 	hud.clear_question()
 	Forme.sfx(self, "vittoria.wav" if win else "trombone_triste.wav", -2.0)
-	if win:
+	if win and Demo.ATTIVA:
+		# demo: niente livello successivo, invito alla lista dei desideri
+		next_scene = ""
+		hud.show_overlay(tr("FINE DELLA DEMO"), msg + "\n\n" + tr("Ti è piaciuto? Il gioco completo ha 15 livelli e tutti i boss.\nAggiungi RISPONDI ALLA MAMMA alla lista dei desideri su Steam!"), [["MENU", KEY_ENTER, true]], "win")
+	elif win:
 		_save_progress(level_num + 1, -1)
 		if next_scene != "":
 			hud.show_overlay("LIVELLO COMPLETATO!", msg, [["LIVELLO SUCCESSIVO", KEY_ENTER, true], ["MENU", KEY_ESCAPE]], "win")

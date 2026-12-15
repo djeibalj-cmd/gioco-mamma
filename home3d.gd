@@ -12,6 +12,7 @@ var QUALITY: int = Impostazioni.qualita_livelli()
 const SAVE_PATH := "user://save.cfg"
 # true = tutti i livelli giocabili subito (versione di prova). Metti false per il gioco normale.
 const SBLOCCA_TUTTO := false
+const Demo := preload("res://demo.gd")
 const CAM_POS := Vector3(0, 3.0, 10.0)
 const CAM_TARGET := Vector3(0, 3.3, -8.0)
 const SON_X := 6.0
@@ -108,7 +109,7 @@ func _ready() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SAVE_PATH) == OK:
 		unlocked = clampi(int(cfg.get_value("progress", "unlocked", 1)), 1, LEVELS.size())
-	if SBLOCCA_TUTTO:
+	if SBLOCCA_TUTTO or Demo.ATTIVA:
 		unlocked = LEVELS.size()
 	_build_environment()
 	_build_landscape()
@@ -625,7 +626,7 @@ func _build_ui() -> void:
 	arrow_prev.focus_mode = Control.FOCUS_NONE
 
 	# testi in basso
-	_label(ui, "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0")) + (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else ""), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
+	_label(ui, "v" + str(ProjectSettings.get_setting("application/config/version", "1.0.0")) + (tr("  ·  DEMO") if Demo.ATTIVA else (tr("  ·  tutti i livelli sbloccati") if SBLOCCA_TUTTO else "")), Vector2(24, 684), Vector2(560, 24), font_reg, 14, Color(1, 1, 1, 0.55))
 	toast = _label(ui, "", Vector2(0, 650), Vector2(1280, 30), font_med, 18, Color(1, 0.9, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 	toast.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	toast.add_theme_constant_override("outline_size", 6)
@@ -641,6 +642,8 @@ func _level_card(i: int, pos: Vector2, sz: Vector2, parent: Control) -> void:
 	var data: Array = LEVELS[i]
 	var soon := str(SCENES[i]) == ""
 	var locked := (i >= unlocked and not (i == BIS and unlocked >= 13) and not (i == BIS2 and unlocked >= 14) and not (i == BIS3 and unlocked >= 15)) or soon
+	if Demo.ATTIVA:
+		locked = soon or not Demo.ok(i)
 	var b := _button(parent, "", pos, sz, false)
 	b.disabled = locked
 	for st in ["normal", "hover", "pressed", "disabled"]:
@@ -682,7 +685,9 @@ func _show_desc(i: int) -> void:
 		desc_lbl.text = ""
 		return
 	var soon := str(SCENES[i]) == ""
-	if soon:
+	if Demo.ATTIVA and not soon and not Demo.ok(i):
+		desc_lbl.text = tr("Livello %d: solo nel gioco completo. Aggiungilo alla lista dei desideri su Steam!") % (i + 1)
+	elif soon:
 		desc_lbl.text = tr("Livello %d: in arrivo nei prossimi aggiornamenti.") % (i + 1)
 	elif i == BIS and unlocked < 13:
 		desc_lbl.text = tr("Livello extra: si sblocca arrivando all'Inferno (livello 13).")
@@ -1014,6 +1019,8 @@ func _toast(txt: String) -> void:
 
 func _start_level(i: int) -> void:
 	if busy:
+		return
+	if not Demo.ok(i):
 		return
 	busy = true
 	var scene: String = SCENES[clampi(i, 0, SCENES.size() - 1)]

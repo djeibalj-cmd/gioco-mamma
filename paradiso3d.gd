@@ -1618,6 +1618,12 @@ func _update_empireo(delta: float) -> void:
 	# dopo il saluto: bianco e si passa al boss finale (la mamma sulla Candida Rosa)
 	if emp_t > 4.5 and ui != null:
 		ui.white = minf(1.0, (emp_t - 4.5) / 1.5)
+	if emp_t > 6.2 and state == S.PLAY and Demo.ATTIVA:
+		# demo: il boss finale resta una sorpresa per il gioco completo
+		if ui != null:
+			ui.white = 0.0
+		_finish(true, tr("Sei arrivato nell'Empireo. La mamma ti aspetta lassù..."))
+		return
 	if emp_t > 6.2 and state == S.PLAY:
 		state = S.OVER
 		var c := Commedia.carica()
