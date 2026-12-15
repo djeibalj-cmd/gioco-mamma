@@ -24,6 +24,7 @@ E se non rispondi, si preoccupa. E se si preoccupa troppo… arriva lei.
 - **Ciabatte, mestoli e un pollo di gomma leggendario.**
 - **35 obiettivi**, alcuni segreti. Prova a battere i boss senza prendere un colpo.
 - Italiano e inglese, tastiera e controller.
+- **Nuovi livelli, aggiornamenti e DLC gratuiti** in arrivo dopo l'uscita.
 
 **EN**
 
@@ -39,11 +40,20 @@ If you don't answer, she worries. And if she worries too much… she shows up.
 - **Slippers, ladles and one legendary rubber chicken.**
 - **35 achievements**, some of them secret. Try beating the bosses without taking a single hit.
 - Italian and English, keyboard and controller.
+- **New levels, updates and free DLC** coming after launch.
 
 ## Tag suggeriti
 Comedy, Funny, Casual, Action, 3D, Singleplayer, Family Friendly, Indie, Short, Multiple Endings, Boss Rush, Controller
 
+## Demo (pagina "Rispondi alla Mamma Demo")
+**IT:** Prova 3 livelli del gioco completo: il funambolo appeso a 800 metri, l'esame di guida con l'istruttore e lo Sportello Anime dell'aldilà. Tutti con la mamma al telefono, ovviamente.
+**EN:** Try 3 levels from the full game: the tightrope 800 meters up, the driving test with the instructor and the Soul Desk of the afterlife. All with Mom on the phone, of course.
+
+## Requisiti di sistema (Windows)
+- **Minimi:** Windows 10 64 bit · processore 4 core (Intel i5 di 6a generazione / Ryzen 3) · 8 GB RAM · scheda video con Vulkan (GeForce GTX 960 / Radeon RX 470, 2 GB) · 1 GB di spazio
+- **Consigliati:** Windows 10/11 64 bit · Intel i5 di 8a gen. / Ryzen 5 · 16 GB RAM · GeForce GTX 1060 / Radeon RX 580 (4 GB) · 1 GB di spazio
+- Il gioco usa Godot 4 con il renderer Forward+: **serve Vulkan** (schede video degli ultimi ~8 anni). Da confermare provando su PC diversi.
+
 ## Note
-- Il titolo inglese ("Answer Your Mom") è una proposta: da decidere.
-- Requisiti minimi da mettere dopo la prova di esportazione.
+- Titolo inglese DECISO: "Answer Your Mom" (e' quello che compare nel gioco in inglese).
 - Icone obiettivi per Steam (256x256, sbloccato + bloccato): `steam/obiettivi/` (generate da `tools/genera_icone_obiettivi.py`).
