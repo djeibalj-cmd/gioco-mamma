@@ -1013,6 +1013,11 @@ func _update_phone(delta: float) -> void:
 	var blink := phone_state == "none" and fmod(t, 1.6) < 0.25
 	led.visible = phone_state == "none"
 	light.light_energy = 0.9 if blink else 0.0
+	# protezione: lo squillo suona SOLO mentre la chiamata squilla, il fiatone solo mentre la mamma riprende fiato
+	if phone_state != "ring" and ring.playing:
+		ring.stop()
+	if state == S.PLAY and mom_state != "rest" and pant.playing:
+		pant.stop()
 	if phone_state == "ring":
 		ring_t += delta
 		pin_digits.text = tr("Squilla") + ".".repeat(1 + int(ring_t * 2.0) % 3)
