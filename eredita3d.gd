@@ -755,7 +755,13 @@ func _start() -> void:
 	c.suono = "zia_ride.wav"
 	c.suono_db = 0.0
 	c.suono_pitch = 0.8
-	c.on_roar = func() -> void: zia.rag.set_mode("minaccia")
+	# braccia sempre sotto la spalla: col modello della zia, appena alza un braccio la manica nera si stira
+	# (prima la borsetta alzata sopra la testa veniva tutta storta). Borsetta appesa alla destra lungo il fianco,
+	# sinistra sul fianco, si sporge verso di te e ti urla in faccia.
+	c.on_roar = func() -> void:
+		zia.rag.r_hold = [Vector3(-0.22, 0.6, 0.04), Vector3(0.1, -1.0, 0.15), Vector3(1.0, 0.0, 0.0), "PRESA"]
+		zia.rag.point_local = Vector3.ZERO
+		zia.rag.set_mode("urla")
 	c.on_done = _dopo_cutscene
 	cine = c
 	add_child(c)
@@ -764,6 +770,8 @@ func _start() -> void:
 func _dopo_cutscene() -> void:
 	cine = null
 	cine_fatta = true
+	zia.rag.r_hold = []
+	zia.rag.point_local = Vector3.ZERO
 	zia.rag.set_mode("corsa")
 	super._start()
 
