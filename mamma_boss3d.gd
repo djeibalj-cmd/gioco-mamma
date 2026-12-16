@@ -394,6 +394,26 @@ func _on_start() -> void:
 	Forme.sfx(self, "campana_cielo.wav", -4.0)
 
 
+func _cine_cfg(c) -> void:
+	c.boss = mom
+	c.nome = "LA MAMMA"
+	c.titolo = "Boss finale. Di persona."
+	c.battuta = "«Dove credevi di scappare? In Paradiso?»"
+	c.colore = Color(1.0, 0.5, 0.72)
+	c.suono = "mamma_arrabbiata_2.wav"
+	c.suono_db = 0.0
+	c.suono_pitch = 0.85
+	c.on_roar = func() -> void:
+		mom.hand_slipper.visible = true
+		mom.rag.set_mode("minaccia")
+
+
+func _fine_cutscene() -> void:
+	if mom != null:
+		mom.hand_slipper.visible = false
+	super._fine_cutscene()
+
+
 func _boss_intro() -> void:
 	bstate = "intro"
 	bt = 0.0
@@ -405,6 +425,8 @@ func _boss_intro() -> void:
 # ================================================================ comandi
 
 func _level_key(k: int) -> void:
+	if cine != null:
+		return
 	match k:
 		KEY_SPACE:
 			_roll()

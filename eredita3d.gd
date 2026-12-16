@@ -7,6 +7,7 @@ extends "res://livello_base.gd"
 # Vinci a 150.000 euro o se allo scadere (arriva il notaio) ne hai piu' di lei.
 #   WASD / frecce  corri      SHIFT / SPAZIO  spintone      E  molla l'oggetto      I / O / P  la mamma
 
+const BossCutscene := preload("res://boss_cutscene.gd")
 const Corpo := preload("res://corpo.gd")
 const Auto3D := preload("res://auto3d.gd")
 const Arredo := preload("res://arredo3d.gd")
@@ -89,6 +90,8 @@ var step_me := 0
 var step_zia := 0
 
 var bar: BossBar
+var cine: Node = null              # cutscene d'ingresso della zia in corso
+var cine_fatta := false
 var balloon: Label3D
 var balloon_t := 0.0
 var my_ring: MeshInstance3D
@@ -727,6 +730,43 @@ func _turn(c: Node3D, dir: Vector2, delta: float, rate: float) -> void:
 
 
 # ------------------------------------------------------------ loop
+
+# cutscene d'ingresso (boss_cutscene.gd): dopo INIZIA la camera scende dal cielo sulla zia, lei alza la borsetta
+func _start() -> void:
+	if cine != null:
+		return
+	if cine_fatta:
+		super._start()
+		return
+	hud.hide_overlay()
+	Forme.sfx(self, "click.wav", -6.0)
+	var c := BossCutscene.new()
+	c.boss = zia
+	c.from_cam = cam
+	c.altezza = 1.7
+	c.vicino = 1.1
+	c.fronte = true
+	c.quota = 2.0
+	c.nascondi = [hud, bar.get_parent() if bar != null and bar.get_parent() is CanvasLayer else null]
+	c.nome = "ZIA CARMELA"
+	c.titolo = "La vipera. Borsetta carica."
+	c.battuta = "«Il Rolex lo zio Gino l'aveva promesso a ME.»"
+	c.colore = Color(0.62, 0.95, 0.35)
+	c.suono = "zia_ride.wav"
+	c.suono_db = 0.0
+	c.suono_pitch = 0.8
+	c.on_roar = func() -> void: zia.rag.set_mode("minaccia")
+	c.on_done = _dopo_cutscene
+	cine = c
+	add_child(c)
+
+
+func _dopo_cutscene() -> void:
+	cine = null
+	cine_fatta = true
+	zia.rag.set_mode("corsa")
+	super._start()
+
 
 func _on_start() -> void:
 	zia_state = "fetch"

@@ -39,7 +39,7 @@ const SCHERMI := ["Finestra", "Schermo intero", "Senza bordi"]
 const RISOLUZIONI := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
 const QUALITA := ["Bassa", "Media", "Alta", "Ultra"]
 const FPS := [30, 60, 120, 144, 240, 0]
-const DEF_GRAFICA := {"schermo": 0, "risoluzione": 2, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0, "dialoghi": 1}
+const DEF_GRAFICA := {"schermo": 2, "risoluzione": 2, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0, "dialoghi": 1}
 
 # colori (come le variabili CSS del modulo originale)
 const C_BG := Color("14161f")
@@ -210,6 +210,10 @@ func _load() -> void:
 		lang = str(cfg.get_value("impostazioni", "lingua", DEF_LANG))
 		for k in DEF_GRAFICA:
 			gfx[k] = int(cfg.get_value("grafica", k, DEF_GRAFICA[k]))
+		# salvataggi vecchi (prima del gioco a schermo intero di serie): si passa una volta a schermo intero
+		if int(cfg.get_value("grafica", "versione", 0)) < 2:
+			gfx["schermo"] = 2
+			gfx["risoluzione"] = 2
 	gfx["schermo"] = clampi(gfx["schermo"], 0, SCHERMI.size() - 1)
 	gfx["risoluzione"] = clampi(gfx["risoluzione"], 0, RISOLUZIONI.size() - 1)
 	gfx["qualita"] = clampi(gfx["qualita"], 0, QUALITA.size() - 1)
@@ -234,6 +238,7 @@ func _save() -> void:
 	cfg.set_value("impostazioni", "lingua", lang)
 	for k in gfx:
 		cfg.set_value("grafica", k, gfx[k])
+	cfg.set_value("grafica", "versione", 2)
 	cfg.save(SAVE_PATH)
 
 
@@ -278,12 +283,19 @@ func _schermo_intero(modo: int) -> void:
 func _controlla_schermo_intero(modo: int, tentativo: int) -> void:
 	for i in 4:
 		await get_tree().process_frame
-	if int(gfx["schermo"]) == 0 or tentativo > 2:
+	if int(gfx["schermo"]) == 0:
 		return
 	var scr := DisplayServer.window_get_current_screen()
 	var dim := DisplayServer.screen_get_size(scr)
 	var win := DisplayServer.window_get_size()
 	if absi(win.x - dim.x) <= 2 and absi(win.y - dim.y) <= 2:
+		return
+	if tentativo > 2:
+		# ultimo ripiego: finestra senza bordi grande esattamente come lo schermo
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+		DisplayServer.window_set_position(DisplayServer.screen_get_position(scr))
+		DisplayServer.window_set_size(dim)
 		return
 	# non copre lo schermo: si torna in finestra a tutto schermo e si riprova
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -302,6 +314,11 @@ func _apply_graphics(window_too: bool) -> void:
 	# finestra
 	var res: Vector2i = RISOLUZIONI[int(gfx["risoluzione"])]
 	if window_too and not _headless() and OS.get_environment("SHOT_MODE") == "":
+		# in finestra con una risoluzione grande come lo schermo (es. 2560x1440 su un 2K): schermo intero
+		if int(gfx["schermo"]) == 0 and res.x >= DisplayServer.screen_get_size(DisplayServer.window_get_current_screen()).x:
+			gfx["schermo"] = 2
+			if is_inside_tree() and is_open:
+				_refresh_ui()
 		match int(gfx["schermo"]):
 			0:
 				if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
@@ -396,6 +413,12 @@ func _set_gfx(key: String, v: int) -> void:
 	if refreshing or int(gfx[key]) == v:
 		return
 	gfx[key] = v
+	# scegliendo "Finestra" con una risoluzione grande come lo schermo, la finestra torna a 1920x1080
+	if key == "schermo" and v == 0 and not _headless():
+		var sw := DisplayServer.screen_get_size(DisplayServer.window_get_current_screen()).x
+		while int(gfx["risoluzione"]) > 0 and RISOLUZIONI[int(gfx["risoluzione"])].x >= sw:
+			gfx["risoluzione"] = int(gfx["risoluzione"]) - 1
+		_refresh_ui()
 	_save()
 	if key == "dialoghi":
 		return
@@ -480,9 +503,20 @@ func _reset() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var ev := event as InputEventKey
+	# F11 o ALT+INVIO: schermo intero / finestra, in qualsiasi momento
+	if ev != null and ev.pressed and not ev.echo and (ev.keycode == KEY_F11 or (ev.alt_pressed and ev.keycode in [KEY_ENTER, KEY_KP_ENTER])):
+		get_viewport().set_input_as_handled()
+		gfx["schermo"] = 0 if int(gfx["schermo"]) != 0 else 2
+		if int(gfx["schermo"]) == 0 and int(gfx["risoluzione"]) >= 3:
+			gfx["risoluzione"] = 2
+		if is_open:
+			_refresh_ui()
+		_apply_graphics(true)
+		_save()
+		return
 	if not is_open:
 		return
-	var ev := event as InputEventKey
 	if ev != null and ev.pressed and not ev.echo and ev.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		close()
