@@ -2477,3 +2477,16 @@ Livello %d: solo nel gioco completo. Aggiungilo alla lista dei desideri su Steam
 FINE DELLA DEMO	END OF THE DEMO
 Ti è piaciuto? Il gioco completo ha 15 livelli e tutti i boss.\nE in arrivo tanti nuovi livelli, aggiornamenti e DLC GRATUITI!\nAggiungi RISPONDI ALLA MAMMA alla lista dei desideri su Steam!	Did you like it? The full game has 15 levels and all the bosses.\nAnd lots of new levels, updates and FREE DLC are on the way!\nAdd ANSWER YOUR MOM to your Steam wishlist!
 Sei arrivato nell'Empireo. La mamma ti aspetta lassù...	You reached the Empyrean. Mom is waiting for you up there...
+# --- cutscene d'ingresso dei boss (boss_cutscene.gd)
+INVIO  salta	ENTER  skip
+Ciabatta di pile. Zero pieta'.	Fleece slipper. Zero mercy.
+«Conto fino a tre. UNO...»	“I'm counting to three. ONE...”
+ZIA CARMELA	AUNT CARMELA
+La vipera. Borsetta carica.	The viper. Handbag loaded.
+«Il Rolex lo zio Gino l'aveva promesso a ME.»	“Uncle Gino promised the Rolex to ME.”
+Imperatore del Doloroso Regno	Emperor of the Woeful Kingdom
+«Tua madre ha prenotato per te. Tavolo per uno. Per sempre.»	“Your mother made a reservation for you. Table for one. Forever.”
+Ogni chiamata persa. Archiviata.	Every missed call. Filed.
+«Pratica numero 47: non ha risposto alla mamma. Sentenza: oggi.»	“Case number 47: did not answer his mother. Sentence: today.”
+Boss finale. Di persona.	Final boss. In person.
+«Dove credevi di scappare? In Paradiso?»	“Where did you think you were running? Heaven?”

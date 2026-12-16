@@ -12,6 +12,7 @@ extends "res://livello_base.gd"
 # A meta' vita Lucifero si arrabbia: aura di fuoco, colpi piu' forti e veloci, e una mossa speciale (l'IRA).
 # Hai 3 tentativi: finiti quelli si ricomincia dal pozzo dell'Inferno.
 
+const BossCutscene := preload("res://boss_cutscene.gd")
 const Commedia := preload("res://commedia.gd")
 const Luc := preload("res://lucifero.gd")
 const Fuoco := preload("res://fuoco.gd")
@@ -166,6 +167,7 @@ var cam: Camera3D
 var ui: BossUI
 var env: Environment
 var luc: Node3D
+var cine: Node = null                # cutscene d'ingresso in corso
 var lava_mat: ShaderMaterial
 var fire_shader: Shader
 const WAVE_H := 2.8              # altezza del muro di fuoco delle onde d'urto
@@ -1040,6 +1042,8 @@ func _on_start() -> void:
 # ------------------------------------------------------------ comandi
 
 func _unhandled_input(event: InputEvent) -> void:
+	if state == S.PLAY and cine != null and (event is InputEventMouseMotion or event is InputEventMouseButton):
+		return
 	if state == S.PLAY and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseMotion:
 			var mm := event as InputEventMouseMotion
@@ -1055,6 +1059,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _level_key(k: int) -> void:
+	if cine != null:
+		return
 	match k:
 		KEY_SPACE:
 			_roll()
@@ -1161,7 +1167,7 @@ func _update_player(delta: float) -> void:
 			Forme.sfx(self, "atterraggio.wav", 0.0)
 			Pad.vibra(0.6, 0.9, 0.4)
 			_dust(ppos, 2.5)
-			_boss_intro()
+			_avvia_cutscene()
 		return
 	var mv := Vector3.ZERO
 	if roll_t >= 0.0:
@@ -1272,6 +1278,51 @@ func _dust(p: Vector3, size: float) -> void:
 
 
 # ------------------------------------------------------------ boss
+
+# ------------------------------------------------------------ cutscene d'ingresso del boss (boss_cutscene.gd)
+# Appena atterri: la camera vola sul boss, lui ruggisce, il nome sbatte sullo schermo. Poi si gioca.
+# I livelli figli (archivista, mamma) cambiano solo _cine_cfg.
+
+func _avvia_cutscene() -> void:
+	var c := BossCutscene.new()
+	c.from_cam = cam
+	var nasc: Array = [hud]
+	for k in ["ui", "mui"]:
+		var u = get(k)
+		if u != null and u is Node and (u as Node).get_parent() is CanvasLayer:
+			nasc.append((u as Node).get_parent())
+	c.nascondi = nasc
+	_cine_cfg(c)
+	c.on_done = _fine_cutscene
+	cine = c
+	add_child(c)
+
+
+func _cine_cfg(c) -> void:
+	c.boss = luc
+	c.nome = "LUCIFERO"
+	c.titolo = "Imperatore del Doloroso Regno"
+	c.battuta = "«Tua madre ha prenotato per te. Tavolo per uno. Per sempre.»"
+	c.colore = Color(1.0, 0.34, 0.16)
+	c.suono = "risata.wav"
+	c.suono_db = -1.0
+	c.suono_pitch = 0.5
+	c.on_roar = func() -> void: luc.play("roar")
+
+
+func _fine_cutscene() -> void:
+	cine = null
+	_boss_intro()
+
+
+# durante la cutscene il mondo si anima ma non si gioca: niente domande, niente attacchi, il tempo e' fermo
+func _process(delta: float) -> void:
+	if cine != null:
+		t += delta
+		_animate(delta)
+		return
+	super._process(delta)
+
 
 func _boss_intro() -> void:
 	bstate = "intro"

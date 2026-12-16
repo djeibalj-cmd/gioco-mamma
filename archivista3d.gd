@@ -632,6 +632,20 @@ func _ask(diff: float) -> void:
 
 # ------------------------------------------------------------ boss
 
+func _cine_cfg(c) -> void:
+	c.boss = arch
+	c.vicino = 1.35
+	c.mira = 0.62
+	c.nome = "L'ARCHIVISTA DELLE COLPE"
+	c.titolo = "Ogni chiamata persa. Archiviata."
+	c.battuta = "«Pratica numero 47: non ha risposto alla mamma. Sentenza: oggi.»"
+	c.colore = Color(1.0, 0.8, 0.32)
+	c.suono = "coro_decreto.wav"
+	c.suono_db = -2.0
+	c.suono_pitch = 0.8
+	c.on_roar = func() -> void: arch.play("ira", 0.9)
+
+
 func _boss_intro() -> void:
 	bstate = "intro"
 	arch.play("ira", 0.8)

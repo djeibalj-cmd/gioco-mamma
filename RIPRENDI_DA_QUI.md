@@ -16,7 +16,7 @@ Leggi tutto questo file prima di fare qualsiasi cosa. Poi leggi `PASSAGGIO_CONSE
    2. crea lo zip **"rispondi alla mamma N"** con tutti i livelli sbloccati;
    3. **invialo all'utente**.
    L'utente lo ha ripetuto più volte e si arrabbia se lo dimentichi.
-   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 19 → il prossimo è il 20.**
+   - N cresce di 1 a ogni consegna. **L'ultimo consegnato è il 62 → il prossimo è il 63.**
    - Comando (dalla cartella del repository; sostituisci N):
      ```
      sed -i 's/^const SBLOCCA_TUTTO := false/const SBLOCCA_TUTTO := true/' home3d.gd main.gd; T=$(git stash create); git archive --format=zip --prefix="rispondi alla mamma N/" -o "consegna/rispondi alla mamma N.zip" $T; git checkout home3d.gd main.gd
@@ -242,3 +242,12 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 - [ ] Curatori Steam e siti italiani di videogiochi.
 - [ ] Discord del gioco (anche piccolo) per chi prova la demo.
 - [ ] Devlog / "dietro le quinte" corti.
+- **Zip 62**: CUTSCENE D'INGRESSO DEI BOSS (`boss_cutscene.gd`, una sola per tutti), circa 3 secondi, si salta con INVIO / SPAZIO / clic:
+  la camera parte da dove guarda il giocatore, vola sul boss, lo inquadra dal basso mentre lui guarda dritto in camera;
+  bande nere, flash, scossa, vignetta rossa, etichetta BOSS + nome che "sbatte" + soprannome + battuta a macchina da scrivere.
+  - 5 mamma (dopo INIZIA, si gira verso il figlio e alza la ciabatta), 10 zia Carmela (alza la borsetta),
+    13 Lucifero (ruggito, dopo l'atterraggio), 14 Archivista (ira), 15 mamma gigante (ciabatta alzata).
+  - Nei livelli 13-15 la cutscene parte quando atterri (`_avvia_cutscene` in `lucifero3d.gd`, i figli cambiano solo `_cine_cfg`);
+    durante la cutscene il tempo e le domande della mamma sono fermi. Nei livelli 5 e 10 parte dopo INIZIA (`start_play` / `_start`).
+  - Testi in `tools/traduzioni_en.tsv` (sezione "cutscene d'ingresso dei boss").
+

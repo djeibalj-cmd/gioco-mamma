@@ -13,6 +13,7 @@ extends Node3D
 #   - FINALE SEGRETO 2: il nascondiglio perfetto, l'unico posto in cui la mamma non guarda mai
 # Si perde con tre colpi (ciabattate o prese per l'orecchio).
 
+const BossCutscene := preload("res://boss_cutscene.gd")
 const Forme := preload("res://forme.gd")
 const Casa := preload("res://casa3d.gd")
 const Corpo := preload("res://corpo.gd")
@@ -127,6 +128,7 @@ var me_step := 0
 
 # la mamma
 var mom: Node3D
+var cine: Node = null              # cutscene d'ingresso della mamma in corso
 var mom_p := Vector2(0.6, 4.9)
 var mom_dir := Vector2(1, 0)
 var mom_v := Vector2.ZERO
@@ -1476,11 +1478,39 @@ func _go_menu(open_level: int) -> void:
 	get_tree().change_scene_to_file("res://main.tscn" if open_level >= 0 else "res://home3d.tscn")
 
 
+# cutscene d'ingresso (boss_cutscene.gd): dopo INIZIA la camera scende in casa davanti alla mamma,
+# lei alza la ciabatta e urla, il nome sbatte sullo schermo. Poi si gioca.
 func start_play() -> void:
-	state = S.PLAY
-	Pausa.start()
+	if cine != null:
+		return
 	hud.hide_overlay()
 	Forme.sfx(self, "click.wav", -6.0)
+	# si gira verso il figlio: la camera le va davanti, dalla parte di lui
+	mom_dir = (me_p - mom_p).normalized()
+	_place(mom, mom_p, mom_dir)
+	var c := BossCutscene.new()
+	c.boss = mom
+	c.from_cam = cam
+	c.altezza = 1.65
+	c.quota = 1.6
+	c.fronte = true
+	c.nascondi = [hud, ui]
+	c.nome = "LA MAMMA"
+	c.titolo = "Ciabatta di pile. Zero pieta'."
+	c.battuta = "«Conto fino a tre. UNO...»"
+	c.colore = Color(1.0, 0.5, 0.72)
+	c.suono = "mamma_arrabbiata_1.wav"
+	c.suono_db = 0.0
+	c.on_roar = func() -> void: mom.rag.set_mode("minaccia")
+	c.on_done = _dopo_cutscene
+	cine = c
+	add_child(c)
+
+
+func _dopo_cutscene() -> void:
+	cine = null
+	state = S.PLAY
+	Pausa.start()
 	hud.say("MAMMA", "VIENI QUA SUBITO!")
 	_say("arrabbiata", 3)
 	gap_timer = 5.0
