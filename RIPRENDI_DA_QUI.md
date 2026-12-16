@@ -215,20 +215,20 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 - [ ] Monitor 2K: schermo intero rifatto alla 35, da far provare all'amico dell'utente. Se resta con bande nere ai lati, chiedere se il monitor e' ultrawide (21:9).
 - [ ] Cutscene/cinematiche: l'utente ci sta pensando (vedi consigli dati alla consegna 35).
 - [x] Grafica per la pagina Steam (zip 45, steam/capsule + steam/screenshot, script tools/genera_capsule_steam.py): capsule (header 920x430, small 462x174, main 1232x706, verticale 748x896), libreria (600x900, hero 3840x1240, logo), 5+ screenshot 1920x1080, icone obiettivi 256x256.
-- [~] Testi della pagina Steam IT/EN (breve + lunga), tag: BOZZA in `steam/PAGINA_STEAM.md` (titolo inglese "Answer Your Mom" da decidere con l'utente).
+- [x] Testi della pagina Steam IT/EN (breve + lunga, demo, requisiti), tag: `steam/PAGINA_STEAM.md`. Titolo inglese "Answer Your Mom".
 - [x] Icone obiettivi 256x256 (sbloccato + bloccato): `tools/genera_icone_obiettivi.py` -> `assets/obiettivi/*.png` (usate nel menu obiettivi e nel toast) e `steam/obiettivi/*.jpg` (per Steamworks). Emoji Noto Color Emoji (OFL). Ogni obiettivo NUOVO va aggiunto al dizionario ICONE dello script. La cartella `steam/` ha `.gdignore` ed e' esclusa dall'export.
 - [x] Prova di esportazione (zip 59): template Godot 4.3 in ~/.local/share/godot/export_templates/4.3.stable (scaricati da GitHub, il file .tpz e' 1 GB), copia pulita del progetto (git archive + .godot del progetto di prova), `--headless --import` poi `--export-release "Windows Desktop"` e `"Linux"`. Il build Linux parte fuori da Godot: menu, funambolo, Lucifero e mamma in casa si caricano, nessun errore di texture (solo l'audio manca nel contenitore). Il .exe Windows (280 MB, pck dentro) e' stato dato all'utente in 'consegna/Rispondi alla Mamma - Windows.zip' da provare sul suo schermo 2K.
 - [ ] Steam vero (GodotSteam, App ID): solo dopo che l'utente ha aperto l'account Steamworks.
 - [x] Archivista fase 2: provato (zip 60), 3 ciabatte a terra prima, 0 dopo.
 - [x] Press kit (steam/PRESS_KIT.md) e 20 idee per TikTok (steam/IDEE_TIKTOK.md); requisiti di sistema e demo in steam/PAGINA_STEAM.md.
-- [ ] Trailer per la pagina Steam (30-60 s, i primi 5 secondi devono gia' far ridere) — i mini trailer della consegna 6 sono vecchi: rifarli col gioco di adesso.
+- [x] Trailer per la pagina Steam: fatto dall'utente (11 secondi, gli piace).
 - [ ] Prezzo (consiglio 4,99-7,99 EUR), sconto di lancio, data di uscita.
 - [ ] Questionario contenuti/eta' su Steamworks (c'e' fumo/inferno/violenza cartoon, niente sangue).
 - [ ] Steamworks chiede di DICHIARARE i contenuti fatti con l'IA (sezione 'AI Generated Content Disclosure'): qui ci sono personaggi 3D Hyper3D, icona fatta con ChatGPT, codice/musiche/texture generati con l'aiuto di un'IA. Va dichiarato, altrimenti Valve puo' bloccare la pagina.
 - [x] Licenze controllate (zip 57): musiche, suoni e voci = sintetizzati dagli script in tools/ (genera_audio.py, audio_*.py); texture = generate dagli script tools/texture_*.py ecc. (fiamma.png, tatuaggio_mamma.png, pioggia_vetro fatte a mano col codice); font Poppins OFL; emoji Noto OFL (solo icone obiettivi); Godot MIT; personaggi e auto = Hyper3D Rodin dell'utente (VERIFICARE che il suo piano Hyper3D permetta l'uso commerciale); icona = foto fatta dall'utente con ChatGPT (ok uso commerciale). Tutto nei crediti.
 - Titolo inglese: "Answer Your Mom" (gia' nel gioco in inglese).
 - [ ] Salvataggi: Steam Cloud (cartella user://) + prova Steam Deck (controller c'e' gia').
-- [ ] Demo (2-3 livelli) per lo Steam Next Fest.
+- [x] Demo fatta (zip 57-58): funambolo, scuola guida, Sportello Anime.
 ### Passi Steam (in ordine)
 1. Account Steamworks + 100 $ (Steam Direct, rimborsati dopo 1000 $ di incassi) + dati fiscali/banca.
 2. Pagina "In arrivo" pubblicata il prima possibile (deve restare su almeno 2 settimane prima dell'uscita; Valve la controlla in qualche giorno) -> si raccolgono le wishlist.
@@ -241,4 +241,4 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 - [ ] Mandare chiavi/demo a YouTuber e streamer italiani di giochi indie/demenziali + press kit (logo, screenshot, gif, testo breve IT/EN).
 - [ ] Curatori Steam e siti italiani di videogiochi.
 - [ ] Discord del gioco (anche piccolo) per chi prova la demo.
-- [ ] Devlog / "dietro le quinte" corti (la mamma vera dell'icona funziona).
+- [ ] Devlog / "dietro le quinte" corti.
