@@ -212,8 +212,9 @@ LAB=<...> FR=120 bash tools/prove/rendi.sh <uscita> call3d patente3d
 ## 8. LISTA "COSA MANCA" (verso Steam) — quando l'utente chiede "cosa manca da fare", leggi questa
 - [x] **Icona/logo**: FINALE alla 40 = foto dell'utente (tools/genera_icona_foto.py). Prima, alla 38, con la mamma VERA (modello 3D) come voleva l'utente, tutto DENTRO il riquadro (niente che esce dal bordo). `tools/genera_foto_mamma.py` fa icon.png/icon.ico/steam/icona_1024.png E le 5 foto della mamma nel riquadro delle chiamate (assets/mamma/*.png) dai render in tools/render_mamma (scena con tools/render_mamma/ritratto_mamma.gd). Il modello ha la faccia fissa (sempre imbronciata): gli umori si vedono da posa/mani.
 - [x] Nome nei crediti: "FIGLIO UNICO STUDIOS" (scelto dall'utente, costante AUTORE in home3d.gd).
-- [ ] Monitor 2K: schermo intero rifatto alla 35, da far provare all'amico dell'utente. Se resta con bande nere ai lati, chiedere se il monitor e' ultrawide (21:9).
-- [ ] Cutscene/cinematiche: l'utente ci sta pensando (vedi consigli dati alla consegna 35).
+- [ ] Monitor 2K: alla 63 schermo intero DI SERIE + F11/ALT+INVIO, nuovo .exe dato all'utente: aspetto la sua prova. Se resta con bande nere ai lati, chiedere se il monitor e' ultrawide (21:9).
+- [ ] Livello 5: suono fisso dopo la chiamata al Telefono Azzurro (segnalato dall'utente, non riprodotto qui): alla 63 squillo e fiatone si spengono da soli; aspetto conferma.
+- [x] Cutscene d'ingresso dei boss (zip 62-64, la zia rifatta dall'utente).
 - [x] Grafica per la pagina Steam (zip 45, steam/capsule + steam/screenshot, script tools/genera_capsule_steam.py): capsule (header 920x430, small 462x174, main 1232x706, verticale 748x896), libreria (600x900, hero 3840x1240, logo), 5+ screenshot 1920x1080, icone obiettivi 256x256.
 - [x] Testi della pagina Steam IT/EN (breve + lunga, demo, requisiti), tag: `steam/PAGINA_STEAM.md`. Titolo inglese "Answer Your Mom".
 - [x] Icone obiettivi 256x256 (sbloccato + bloccato): `tools/genera_icone_obiettivi.py` -> `assets/obiettivi/*.png` (usate nel menu obiettivi e nel toast) e `steam/obiettivi/*.jpg` (per Steamworks). Emoji Noto Color Emoji (OFL). Ogni obiettivo NUOVO va aggiunto al dizionario ICONE dello script. La cartella `steam/` ha `.gdignore` ed e' esclusa dall'export.
