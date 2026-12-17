@@ -409,7 +409,7 @@ func _build_arms() -> void:
 	# le tue braccia allargate (stai cadendo a testa in giu', vedi le mani ai lati)
 	arms = Node3D.new()
 	cam.add_child(arms)
-	var skin := Forme.mat("pelle_paziente", "pelle_umana", {"albedo_color": Color(0.95, 0.78, 0.68)})
+	var skin := Forme.mat("pelle_paziente", "pelle_umana", {"albedo_color": Color(0.95, 0.78, 0.68), "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.5})
 	var sleeve := Forme.mat("maglia_inferno", "lino", {"albedo_color": Color(0.85, 0.85, 0.82)})
 	for sx in [-1.0, 1.0]:
 		Forme.mi(arms, Forme.capsule(0.07, 0.6), sleeve, Vector3(sx * 0.52, -0.42, -0.35), Vector3(-20, 0, sx * 70.0), Vector3.ONE, false)

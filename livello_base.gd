@@ -15,6 +15,7 @@ extends Node3D
 const Demo := preload("res://demo.gd")
 const Forme := preload("res://forme.gd")
 const Hud := preload("res://hud3d.gd")
+const LuciCinema := preload("res://luci_cinema.gd")
 const MainScript := preload("res://main.gd")
 const SAVE_PATH := "user://save.cfg"
 var risposte_numeri := true      # 1 / 2 / 3 rispondono alla mamma come I / O / P (false dove i numeri servono ad altro)
@@ -63,6 +64,9 @@ var deck_lv: Array = []
 var good_drop := 12.0
 var bad_rise := 26.0
 var timeout_rise := 30.0
+# luci da cinema (luci_cinema.gd): sfocatura dello sfondo oltre questa distanza (0 = niente) e forza di riempimento/controluce
+var dof_lontano := 0.0   # di serie spenta: nei livelli di movimento serve vedere lontano
+var luci_forza := 1.0
 
 
 func _ready() -> void:
@@ -72,6 +76,7 @@ func _ready() -> void:
 	vp.msaa_3d = Viewport.MSAA_4X if QUALITY >= 2 else (Viewport.MSAA_2X if QUALITY == 1 else Viewport.MSAA_DISABLED)
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
 	_build_level()
+	call_deferred("_luci_cinema")
 	hud = Hud.new()
 	hud.level_title = tr("LIVELLO %d  ·  %s") % [level_num, tr(level_name)]
 	_before_hud(hud)
@@ -84,6 +89,10 @@ func _ready() -> void:
 	hud.set_time(level_time, level_time)
 	_after_hud()
 	hud.show_overlay(level_name, intro_text, [["INIZIA", KEY_ENTER, true], ["MENU", KEY_ESCAPE]])
+
+
+func _luci_cinema() -> void:
+	LuciCinema.applica(self, QUALITY, dof_lontano, luci_forza)
 
 
 # ------------------------------------------------------------ da sovrascrivere

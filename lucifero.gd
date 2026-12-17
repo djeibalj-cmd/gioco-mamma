@@ -561,7 +561,7 @@ func _build_fork() -> void:
 
 
 func _fork_geo(root: Node3D, grip: float) -> void:
-	var nero := Forme.mat("ferro_forcone", "", {"albedo_color": Color(0.09, 0.08, 0.08), "metallic": 0.85, "roughness": 0.38})
+	var nero := Forme.mat("ferro_forcone", "", {"albedo_color": Color(0.09, 0.08, 0.08), "metallic": 1.0, "roughness": 0.38})
 	var cuoio := Forme.mat("cuoio_forcone", "pelle", {"albedo_color": Color(0.32, 0.05, 0.03), "roughness": 0.7, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
 	_mi(root, Forme.cyl(0.02, 0.024, FORK_LEN, 14), nero, Vector3(0, FORK_LEN * 0.5, 0))
 	# fascia di cuoio dove la impugna, con gli anelli d'oro ai bordi

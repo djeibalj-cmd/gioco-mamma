@@ -148,6 +148,7 @@ func _init() -> void:
 # ------------------------------------------------------------ scena
 
 func _build_level() -> void:
+	dof_lontano = 14.0   # si sta seduti in chiesa: lo sfondo lontano leggermente sfocato
 	var env := make_env({
 		"ambient_light_energy": 0.5, "tonemap_exposure": 1.2, "adjustment_contrast": 1.12,
 		"fog_enabled": true, "fog_light_color": Color(0.14, 0.1, 0.08), "fog_density": 0.02,

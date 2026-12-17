@@ -7,6 +7,7 @@ extends Node3D
 # Barra "vantaggio": cala se urti qualcosa o se la mamma ti fa sobbalzare. A zero ti prendono.
 
 const Forme := preload("res://forme.gd")
+const LuciCinema := preload("res://luci_cinema.gd")
 const Strada := preload("res://strada3d.gd")
 const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
@@ -158,6 +159,7 @@ func _build_environment() -> void:
 	moon.transform.basis = Basis.looking_at(Vector3(0.35, -0.8, -0.4).normalized(), Vector3.UP)
 	Forme.put(moon, {"light_color": Color(0.55, 0.65, 1.0), "light_energy": 0.12, "shadow_enabled": QUALITY >= 1, "directional_shadow_max_distance": 40.0, "light_volumetric_fog_energy": 0.2})
 	add_child(moon)
+	(func() -> void: LuciCinema.applica(self, QUALITY, 0.0, 0.5)).call_deferred()
 
 
 func _build_camera() -> void:

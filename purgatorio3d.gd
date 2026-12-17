@@ -1010,7 +1010,7 @@ func _anima(th: float, y: float, k: int) -> void:
 	# anima penitente in piedi contro la roccia, guarda il mare e prega (non intralcia: sta nel metro vicino alla parete).
 	# Prima cornice (superbi): curva sotto un masso portato sulle spalle, come in Dante
 	var tunica := Forme.mat("tunica_anima_purg", "lino", {"albedo_color": Color(0.86, 0.83, 0.76), "uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4), "roughness": 0.95})
-	var skin := Forme.mat("pelle_anima_purg", "pelle_umana", {"albedo_color": Color(0.95, 0.88, 0.82)})
+	var skin := Forme.mat("pelle_anima_purg", "pelle_umana", {"albedo_color": Color(0.95, 0.88, 0.82), "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.5})
 	var hair := Forme.mat("capelli_anima_purg", "", {"albedo_color": Color(0.55, 0.52, 0.5), "roughness": 0.85})
 	var feet := Forme.mat("piedi_anima_purg", "lino", {"albedo_color": Color(0.6, 0.55, 0.48)})
 	var s := Node3D.new()

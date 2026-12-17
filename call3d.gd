@@ -320,7 +320,7 @@ func _build_level() -> void:
 	var black := Forme.mat("nero_lucido", "", {"albedo_color": Color(0.02, 0.02, 0.025), "roughness": 0.15})
 	var keys_m := Forme.mat("tasti", "plastica_auto", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.55, "uv1_triplanar": true, "uv1_scale": Vector3(30, 30, 30)})
 	var white_m := Forme.mat("vernice_bianca", "intonaco", {"albedo_color": Color(0.95, 0.95, 0.93), "uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2)})
-	var metal := Forme.mat("metallo_nero", "", {"albedo_color": Color(0.08, 0.08, 0.09), "metallic": 0.8, "roughness": 0.35})
+	var metal := Forme.mat("metallo_nero", "", {"albedo_color": Color(0.08, 0.08, 0.09), "metallic": 1.0, "roughness": 0.35})
 	Forme.mi(self, Forme.plane(8, 8), floor_m, Vector3(0, 0, -1))
 	Forme.mi(self, Forme.box(8, 3.2, 0.2), wall, Vector3(0, 1.6, -1.35))
 	Forme.mi(self, Forme.box(0.2, 3.2, 8), wall, Vector3(-2.2, 1.6, -1))

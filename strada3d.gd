@@ -34,7 +34,7 @@ static func materials() -> void:
 	M["vetro_buio"] = Forme.mat("vetro_buio", "", {"albedo_color": Color(0.03, 0.035, 0.045), "roughness": 0.05, "metallic": 0.3})
 	M["finestra_luce"] = Forme.mat("finestra_luce", "finestra_luce", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.05, 1.0, 0.95)})
 	M["vetrina"] = Forme.mat("vetrina_bar", "vetrina_bar", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.1, 1.05, 1.0)})
-	M["ferro"] = Forme.mat("ferro_battuto", "", {"albedo_color": Color(0.06, 0.06, 0.065), "metallic": 0.7, "roughness": 0.5})
+	M["ferro"] = Forme.mat("ferro_battuto", "", {"albedo_color": Color(0.06, 0.06, 0.065), "metallic": 1.0, "roughness": 0.5})
 	M["tegole"] = Forme.mat("tegole", "mattoni", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(0.85, 0.5, 0.35)})
 	M["legno"] = Forme.mat("legno_strada", "legno", {"uv1_triplanar": true, "uv1_scale": Vector3(2, 2, 2), "albedo_color": Color(0.75, 0.6, 0.45)})
 	M["rame"] = Forme.mat("grondaia", "", {"albedo_color": Color(0.35, 0.3, 0.26), "metallic": 0.8, "roughness": 0.5})

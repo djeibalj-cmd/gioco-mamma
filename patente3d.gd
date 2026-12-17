@@ -416,7 +416,7 @@ func _spawn() -> void:
 			o["x"] = 0.0
 			o["phase"] = 0       # 0 verde, 1 giallo, 2 rosso, 3 verde di nuovo
 			o["red_t"] = 0.0
-			var pole := Forme.mat("palo_semaforo", "", {"albedo_color": Color(0.15, 0.17, 0.15), "metallic": 0.6, "roughness": 0.5})
+			var pole := Forme.mat("palo_semaforo", "", {"albedo_color": Color(0.15, 0.17, 0.15), "metallic": 1.0, "roughness": 0.5})
 			var paint := Forme.mat("vernice_strada", "", {})
 			Forme.mi(n, Forme.cyl(0.08, 0.09, 5.6, 10), pole, Vector3(ROAD_W + 0.4, 2.8, 0))
 			# braccio sopra la corsia: il secondo semaforo e' proprio davanti al guidatore
@@ -534,7 +534,7 @@ func _spawn() -> void:
 			var guy := Node3D.new()
 			n.add_child(guy)
 			var hood := Forme.mat("felpa_monopattino", "pile", {"albedo_color": Color(0.1, 0.6, 0.3)})
-			var skin := Forme.mat("pelle_persona", "pelle_umana", {})
+			var skin := Forme.mat("pelle_persona", "pelle_umana", {"subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.4, "rim_enabled": true, "rim": 0.5, "rim_tint": 0.4})
 			Forme.mi(guy, Forme.box(0.15, 0.05, 0.9), Forme.mat("nero_lucido", "", {}), Vector3(0, 0.1, 0))
 			Forme.mi(guy, Forme.cyl(0.02, 0.02, 1.0, 8), Forme.mat("cromo", "", {}), Vector3(0, 0.6, -0.4))
 			# il ragazzo in piedi sulla pedana, mani sul manubrio (guarda verso -Z, dove va il monopattino)

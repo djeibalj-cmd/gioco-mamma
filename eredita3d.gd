@@ -362,7 +362,7 @@ func _build_villa() -> void:
 	var glass := Forme.mat("vetro_villa", "", {"albedo_color": Color(0.06, 0.08, 0.1), "roughness": 0.05, "metallic": 0.7})
 	var curtain := Forme.mat("tenda_villa", "lino", {"albedo_color": Color(0.95, 0.9, 0.8)})
 	var door_m := Forme.mat("portone_villa", "portone", {})
-	var iron := Forme.mat("ferro_battuto", "", {"albedo_color": Color(0.08, 0.08, 0.08), "metallic": 0.7, "roughness": 0.45})
+	var iron := Forme.mat("ferro_battuto", "", {"albedo_color": Color(0.08, 0.08, 0.08), "metallic": 1.0, "roughness": 0.45})
 	Forme.mi(self, Forme.box(26.0, 7.5, 3.0), wall, Vector3(0, 3.75, -10.0))
 	# zoccolo di pietra, cantonali, marcapiano, cornicione
 	Forme.mi(self, Forme.rbox(26.2, 0.6, 3.2, 0.04), trim, Vector3(0, 0.3, -10.0))
@@ -380,7 +380,7 @@ func _build_villa() -> void:
 		Forme.mi(self, Forme.rbox(0.7, 1.4, 0.7, 0.04), wall, Vector3(cx, 9.0, -10.4))
 		Forme.mi(self, Forme.rbox(0.9, 0.12, 0.9, 0.03), trim, Vector3(cx, 9.75, -10.4))
 	# grondaia
-	Forme.mi(self, Forme.cyl(0.07, 0.07, 26.6, 10), Forme.mat("rame", "", {"albedo_color": Color(0.7, 0.42, 0.25), "metallic": 0.9, "roughness": 0.35}), Vector3(0, 7.85, -8.05), Vector3(0, 0, 90))
+	Forme.mi(self, Forme.cyl(0.07, 0.07, 26.6, 10), Forme.mat("rame", "", {"albedo_color": Color(0.7, 0.42, 0.25), "metallic": 1.0, "roughness": 0.35}), Vector3(0, 7.85, -8.05), Vector3(0, 0, 90))
 	for wx in [-8.0, -4.0, 4.0, 8.0]:
 		for floor_y in [1.9, 5.3]:
 			var x: float = wx
@@ -589,7 +589,7 @@ func _make_item_mesh(kind: String) -> Node3D:
 			Forme.mi(n, Forme.cyl(0.075, 0.075, 0.05, 16), Forme.mat("nastro_rosso", "", {"albedo_color": Color(0.8, 0.1, 0.12)}), Vector3(0, 0.07, 0), Vector3(0, 0, 90))
 			Forme.mi(n, Forme.cyl(0.04, 0.04, 0.02, 12), Forme.mat("ceralacca", "", {"albedo_color": Color(0.6, 0.05, 0.05), "roughness": 0.3}), Vector3(0, 0.07, 0.075), Vector3(90, 0, 0))
 		"moka":
-			var alu := Forme.mat("alluminio_moka", "", {"albedo_color": Color(0.75, 0.75, 0.77), "metallic": 0.9, "roughness": 0.3})
+			var alu := Forme.mat("alluminio_moka", "", {"albedo_color": Color(0.75, 0.75, 0.77), "metallic": 1.0, "roughness": 0.3})
 			var prof := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.12, 0.2], [0.11, 0.22], [0.14, 0.24], [0.11, 0.48], [0.12, 0.5], [0.0, 0.52]])
 			Forme.mi(n, Forme.lathe("moka_12", prof, 8), alu)
 			Forme.mi(n, Forme.box(0.04, 0.22, 0.05), Forme.mat("manico_moka", "", {"albedo_color": Color(0.05, 0.05, 0.05)}), Vector3(0, 0.35, -0.17))

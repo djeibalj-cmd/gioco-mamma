@@ -12,6 +12,7 @@ extends Node3D
 # Piu' passa il tempo, piu' sudi in fretta, piu' le sue distrazioni sono brevi e piu' il segnale e' corto.
 
 const Forme := preload("res://forme.gd")
+const LuciCinema := preload("res://luci_cinema.gd")
 const Ufficio := preload("res://ufficio3d.gd")
 const Ragazza := preload("res://ragazza.gd")
 const Hud := preload("res://hud3d.gd")
@@ -269,6 +270,7 @@ func _build_environment() -> void:
 	fill.position = Vector3(0.6, 1.4, -0.7)
 	Forme.put(fill, {"light_color": Color(1.0, 0.9, 0.8), "light_energy": 0.15, "omni_range": 1.6, "omni_attenuation": 1.3, "shadow_enabled": false, "light_specular": 0.1, "light_volumetric_fog_energy": 0.0})
 	add_child(fill)
+	(func() -> void: LuciCinema.applica(self, QUALITY, 0.0)).call_deferred()
 
 
 func _build_camera() -> void:

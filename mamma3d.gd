@@ -14,6 +14,7 @@ extends Node3D
 # Si perde con tre colpi (ciabattate o prese per l'orecchio).
 
 const BossCutscene := preload("res://boss_cutscene.gd")
+const LuciCinema := preload("res://luci_cinema.gd")
 const Forme := preload("res://forme.gd")
 const Casa := preload("res://casa3d.gd")
 const Corpo := preload("res://corpo.gd")
@@ -288,6 +289,7 @@ func _build_environment() -> void:
 	Forme.put(sun, {"light_color": Color(1.0, 0.9, 0.76), "light_energy": 1.15, "shadow_enabled": QUALITY >= 1,
 		"shadow_blur": 1.2, "directional_shadow_max_distance": 22.0, "light_angular_distance": 0.6})
 	add_child(sun)
+	(func() -> void: LuciCinema.applica(self, QUALITY, 0.0)).call_deferred()
 
 
 func _build_camera() -> void:

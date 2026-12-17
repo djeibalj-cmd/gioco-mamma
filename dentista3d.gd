@@ -280,7 +280,7 @@ func _build_chair() -> void:
 	for sx in [-1.0, 1.0]:
 		Forme.mi(self, Forme.cyl(0.004, 0.004, 0.22, 6), chain, Vector3(sx * 0.2, 0.95, -0.17), Vector3(-30, 0, sx * 30.0))
 	# le tue mani sui braccioli (stringono quando prende il nervo)
-	var skin := Forme.mat("pelle_paziente", "pelle_umana", {"albedo_color": Color(0.95, 0.78, 0.68)})
+	var skin := Forme.mat("pelle_paziente", "pelle_umana", {"albedo_color": Color(0.95, 0.78, 0.68), "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.35, "subsurf_scatter_skin_mode": true, "rim_enabled": true, "rim": 0.3, "rim_tint": 0.5})
 	var sleeve := Forme.mat("felpa_paziente", "lino", {"albedo_color": Color(0.35, 0.36, 0.42)})
 	hand_l = Node3D.new()
 	hand_r = Node3D.new()
@@ -297,7 +297,7 @@ func _build_chair() -> void:
 
 func _build_lamp() -> void:
 	# la lampada da dentista: braccio snodato e parabola che ti acceca
-	var metal := Forme.mat("metallo_lampada", "", {"albedo_color": Color(0.88, 0.89, 0.9), "metallic": 0.6, "roughness": 0.25})
+	var metal := Forme.mat("metallo_lampada", "", {"albedo_color": Color(0.88, 0.89, 0.9), "metallic": 1.0, "roughness": 0.25})
 	var lamp := Node3D.new()
 	lamp.position = Vector3(0.15, 2.05, -0.95)
 	add_child(lamp)

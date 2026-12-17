@@ -44,7 +44,7 @@ static func materials() -> void:
 	M["muro"] = Forme.mat("muro_ufficio", "lino", {"uv1_triplanar": true, "uv1_scale": Vector3(2.2, 2.2, 2.2), "albedo_color": Color(0.84, 0.83, 0.8), "normal_scale": 0.35})
 	M["citta"] = Forme.mat("citta_giorno", "citta_giorno", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.05, 1.03, 1.0)})
 	M["vetro"] = Forme.mat("vetro_ufficio", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.75, 0.82, 0.86, 0.06), "roughness": 0.05, "metallic_specular": 0.6})
-	M["alluminio"] = Forme.mat("alluminio", "", {"albedo_color": Color(0.62, 0.63, 0.65), "metallic": 0.9, "roughness": 0.35})
+	M["alluminio"] = Forme.mat("alluminio", "", {"albedo_color": Color(0.62, 0.63, 0.65), "metallic": 1.0, "roughness": 0.35})
 	M["lamella"] = Forme.mat("lamella", "lamella", {"uv1_triplanar": true, "uv1_scale": Vector3(4, 4, 4), "cull_mode": BaseMaterial3D.CULL_DISABLED})
 	M["pelle_nera"] = Forme.mat("pelle_nera", "pelle", {"uv1_triplanar": true, "uv1_scale": Vector3(5, 5, 5), "albedo_color": Color(0.16, 0.15, 0.15), "clearcoat_enabled": true, "clearcoat": 0.08, "clearcoat_roughness": 0.7, "roughness": 1.0, "metallic_specular": 0.25})
 	M["cromo"] = Forme.mat("cromo_ufficio", "", {"albedo_color": Color(0.8, 0.8, 0.82), "metallic": 1.0, "roughness": 0.16})

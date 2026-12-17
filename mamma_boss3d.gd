@@ -3172,7 +3172,7 @@ func _orma(ev: Dictionary, p: Vector3) -> void:
 
 func _stendino(b: Node3D) -> void:
 	# lo stendino pieghevole col bucato bianco appena lavato (gira intorno al piede: cade in avanti o indietro)
-	var metallo := Forme.mat("stendino_metallo", "", {"albedo_color": Color(0.85, 0.86, 0.9), "metallic": 0.8, "roughness": 0.3})
+	var metallo := Forme.mat("stendino_metallo", "", {"albedo_color": Color(0.85, 0.86, 0.9), "metallic": 1.0, "roughness": 0.3})
 	for x in [-0.7, 0.7]:
 		for z in [-1.0, 1.0]:
 			Forme.mi(b, Forme.cyl(0.015, 0.015, 1.25, 6), metallo, Vector3(x, 0.55, z * 0.25), Vector3(z * 25.0, 0, 0))
