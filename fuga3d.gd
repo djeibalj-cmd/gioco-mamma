@@ -309,7 +309,8 @@ func _spawn(diff: float) -> void:
 		prev_free = free_now if not free_now.is_empty() else [lanes[2]]
 		prev_row = next_row
 		# distanza tra le file: divisa per OBST_MORE rispetto all'inizio (era 17 -> 12)
-		next_row += (lerpf(17.0, 12.0, minf(diff, 1.15)) + rng.randf_range(-1.5, 2.0)) / OBST_MORE
+		# verso la fine le file si allargano fino al +15% (prima a velocita' massima era impossibile saltarne piu' di fila)
+		next_row += (lerpf(17.0, 12.0, minf(diff, 1.15)) + rng.randf_range(-1.5, 2.0)) / OBST_MORE * (1.0 + 0.15 * clampf(diff, 0.0, 1.0))
 
 
 func _check_obstacles() -> void:

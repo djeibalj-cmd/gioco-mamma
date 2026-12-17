@@ -37,6 +37,7 @@ const SWEAT_BASE := 7.0          # sudore al secondo all'inizio...
 const SWEAT_RAMP := 8.0          # ...piu' questo alla fine
 const SWEAT_ANSIA := 3.0         # in piu' con la mamma al 100% di ansia
 const SWEAT_QUESTION := 1.8      # in piu' mentre una domanda aspetta risposta (ognuna)
+const SWEAT_SPEED := 0.5        # il sudore cresce a META' velocita' (prima era impossibile, decisione dell'utente)
 const WIPE_RATE := 36.0          # sudore tolto al secondo col fazzoletto sulla fronte
 const CAUGHT_HIT := 17.0         # impressione persa quando ti becca col fazzoletto
 const CAUGHT_DRAIN := 12.0       # ...e al secondo finche' continui
@@ -389,7 +390,7 @@ func _update_sweat(delta: float, diff: float) -> void:
 	if wipe > 0.85:
 		sweat -= WIPE_RATE * delta
 	else:
-		sweat += rate * delta
+		sweat += rate * SWEAT_SPEED * delta
 	sweat = clampf(sweat, 0.0, 100.0)
 	hud.set_meter2(sweat)
 	# beccato col fazzoletto in faccia mentre ti guarda
