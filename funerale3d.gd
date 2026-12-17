@@ -571,7 +571,7 @@ func _event() -> void:
 	qte.t = 0.0
 	qte_on = true
 	var diff := clampf(t_play / level_time, 0.0, 1.0)
-	qte_lim = lerpf(1.3, 0.75, diff)
+	qte_lim = lerpf(1.3, 1.05, diff)   # alla fine 1.05 s per premere (era 0.75: impossibile)
 	qte_t = qte_lim
 	Forme.sfx(self, "tic.wav", -8.0, 1.3)
 
