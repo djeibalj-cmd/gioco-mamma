@@ -504,7 +504,15 @@ static func player(parent: Node, file: String, db: float, loop: bool = false) ->
 
 
 # Suona un effetto "usa e getta" (si elimina da solo a fine suono).
+static var _ultimo_sfx := {}
+
+
 static func sfx(parent: Node, file: String, db: float = 0.0, pitch: float = 1.0) -> void:
+	# lo stesso effetto non riparte prima di 50 ms: un suono ripetuto a ogni fotogramma diventava un ronzio fisso
+	var ora := Time.get_ticks_msec()
+	if ora - int(_ultimo_sfx.get(file, -1000)) < 50:
+		return
+	_ultimo_sfx[file] = ora
 	var st := audio(file)
 	if st == null:
 		return

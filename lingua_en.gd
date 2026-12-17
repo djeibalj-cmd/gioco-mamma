@@ -2450,4 +2450,5 @@ const EN := {
 	"«Pratica numero 47: non ha risposto alla mamma. Sentenza: oggi.»": "“Case number 47: did not answer his mother. Sentence: today.”",
 	"Boss finale. Di persona.": "Final boss. In person.",
 	"«Dove credevi di scappare? In Paradiso?»": "“Where did you think you were running? Heaven?”",
+	"INVIO / ESC  salta": "ENTER / ESC  skip",
 }

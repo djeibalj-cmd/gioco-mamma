@@ -70,6 +70,7 @@ const SEEN_GRACE := 0.6           # se ti ha visto entrare nel nascondiglio da m
 const SEEN_DIST := 9.0            # ...e da piu' vicino di cosi', sa dove sei
 const CHECK_TIME := 1.3           # tempo che passa a controllare un nascondiglio
 const PERFECT_GIVEUP := 3         # col nascondiglio perfetto: dopo quanti controlli si arrende
+const PIN_LEN := 3                # cifre del numero da digitare (erano 4: troppo difficile)
 const RING_TIME := 2.8            # squilli prima che rispondano
 
 const BOSS_QUESTIONS := [
@@ -864,9 +865,15 @@ func _update_slippers(delta: float) -> void:
 			for rr in rects:
 				if float(rr["h"]) > p.y and (rr["r"] as Rect2).has_point(flat):
 					var back: Vector3 = s["p"]
-					s["v"] = Vector3(-v.x * 0.2, minf(v.y, 0.0), -v.z * 0.2)
 					p = back
-					Forme.sfx(self, "urto.wav", -16.0, rng.randf_range(1.3, 1.6))
+					# gia' rimbalzata una volta (o incastrata nel mobile): niente piu' rimbalzi, cade dritta.
+					# Prima una ciabatta incastrata suonava "urto" a ogni passo (240 volte al secondo) = ronzio fisso.
+					if bool(s.get("urtata", false)):
+						s["v"] = Vector3(0.0, minf(v.y, 0.0), 0.0)
+					else:
+						s["urtata"] = true
+						s["v"] = Vector3(-v.x * 0.2, minf(v.y, 0.0), -v.z * 0.2)
+						Forme.sfx(self, "urto.wav", -16.0, rng.randf_range(1.3, 1.6))
 					break
 			if p.y <= 0.02:
 				p.y = 0.02
@@ -1044,7 +1051,7 @@ func _start_call() -> void:
 	phone_state = "dial"
 	typed = ""
 	pin = ""
-	for i in 4:
+	for i in PIN_LEN:
 		pin += str(rng.randi_range(0, 9))
 	pin_box.visible = true
 	_refresh_pin()
@@ -1070,7 +1077,7 @@ func _digit(d: int) -> void:
 		hud.notice("NUMERO SBAGLIATO!")
 		typed = ""
 		pin = ""
-		for i in 4:
+		for i in PIN_LEN:
 			pin += str(rng.randi_range(0, 9))
 	_refresh_pin()
 

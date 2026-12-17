@@ -29,6 +29,7 @@ var look := {}              # aspetto passato a ragazza.gd (prima di add_child)
 var pantaloni := Color(0, 0, 0, 0)   # se impostato: pantaloni da camice di questo colore e zoccoli bianchi (dentista)
 var modello := ""           # modello vero (umano_vero.gd): "mamma", "figlio", "zia"
 var hand_slipper: Node3D    # mamma: la ciabatta in mano (visibile quando sta per tirarla)
+var slipper_grip := Vector3(1.3, 0.0, 0.2)   # rotazione della ciabatta nella mano (radianti)
 
 
 func _init(k: String = "figlio") -> void:
@@ -174,7 +175,7 @@ func _update(delta: float) -> void:
 	# la ciabatta in mano segue la mano destra
 	if hand_slipper != null:
 		var h: Node3D = rag.hands[0]
-		var grip := Transform3D(Basis.from_euler(Vector3(1.3, 0.0, 0.2)), Vector3(0.0, 0.08, 0.03))
+		var grip := Transform3D(Basis.from_euler(slipper_grip), Vector3(0.0, 0.08, 0.03))
 		if kind == "zia":
 			grip = Transform3D(Basis.IDENTITY, Vector3(0.0, -0.02, 0.0))
 		hand_slipper.transform = rag.transform * h.transform * grip

@@ -162,8 +162,8 @@ static func ha(scena: String) -> bool:
 	var m := OS.get_environment("SHOT_MODE")
 	if m != "" and m != "scenetta":
 		return false
-	var viste: Dictionary = Engine.get_meta("scenette_viste", {})
-	return not viste.has(scena)
+	# a OGNI tentativo (decisione dell'utente): si possono sempre saltare con ESC
+	return true
 
 
 static func segna_vista(scena: String) -> void:

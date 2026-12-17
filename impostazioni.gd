@@ -36,10 +36,11 @@ const BUS := ["Master", "Musica", "Effetti", "Voci"]
 const BUS_NOMI := ["Volume generale", "Musica", "Effetti", "Voci"]
 
 const SCHERMI := ["Finestra", "Schermo intero", "Senza bordi"]
-const RISOLUZIONI := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
+# solo 1080p (decisione dell'utente: su 2K non si vedeva differenza); a schermo intero il 3D si scala su tutto lo schermo
+const RISOLUZIONI := [Vector2i(1920, 1080)]
 const QUALITA := ["Bassa", "Media", "Alta", "Ultra"]
 const FPS := [30, 60, 120, 144, 240, 0]
-const DEF_GRAFICA := {"schermo": 2, "risoluzione": 2, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0, "dialoghi": 1}
+const DEF_GRAFICA := {"schermo": 2, "risoluzione": 0, "vsync": 1, "qualita": 2, "fps": 5, "vibrazione": 1, "mostra_fps": 0, "dialoghi": 1}
 
 # colori (come le variabili CSS del modulo originale)
 const C_BG := Color("14161f")
@@ -213,7 +214,6 @@ func _load() -> void:
 		# salvataggi vecchi (prima del gioco a schermo intero di serie): si passa una volta a schermo intero
 		if int(cfg.get_value("grafica", "versione", 0)) < 2:
 			gfx["schermo"] = 2
-			gfx["risoluzione"] = 2
 	gfx["schermo"] = clampi(gfx["schermo"], 0, SCHERMI.size() - 1)
 	gfx["risoluzione"] = clampi(gfx["risoluzione"], 0, RISOLUZIONI.size() - 1)
 	gfx["qualita"] = clampi(gfx["qualita"], 0, QUALITA.size() - 1)
@@ -314,11 +314,6 @@ func _apply_graphics(window_too: bool) -> void:
 	# finestra
 	var res: Vector2i = RISOLUZIONI[int(gfx["risoluzione"])]
 	if window_too and not _headless() and OS.get_environment("SHOT_MODE") == "":
-		# in finestra con una risoluzione grande come lo schermo (es. 2560x1440 su un 2K): schermo intero
-		if int(gfx["schermo"]) == 0 and res.x >= DisplayServer.screen_get_size(DisplayServer.window_get_current_screen()).x:
-			gfx["schermo"] = 2
-			if is_inside_tree() and is_open:
-				_refresh_ui()
 		match int(gfx["schermo"]):
 			0:
 				if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
@@ -413,12 +408,6 @@ func _set_gfx(key: String, v: int) -> void:
 	if refreshing or int(gfx[key]) == v:
 		return
 	gfx[key] = v
-	# scegliendo "Finestra" con una risoluzione grande come lo schermo, la finestra torna a 1920x1080
-	if key == "schermo" and v == 0 and not _headless():
-		var sw := DisplayServer.screen_get_size(DisplayServer.window_get_current_screen()).x
-		while int(gfx["risoluzione"]) > 0 and RISOLUZIONI[int(gfx["risoluzione"])].x >= sw:
-			gfx["risoluzione"] = int(gfx["risoluzione"]) - 1
-		_refresh_ui()
 	_save()
 	if key == "dialoghi":
 		return
@@ -508,8 +497,6 @@ func _input(event: InputEvent) -> void:
 	if ev != null and ev.pressed and not ev.echo and (ev.keycode == KEY_F11 or (ev.alt_pressed and ev.keycode in [KEY_ENTER, KEY_KP_ENTER])):
 		get_viewport().set_input_as_handled()
 		gfx["schermo"] = 0 if int(gfx["schermo"]) != 0 else 2
-		if int(gfx["schermo"]) == 0 and int(gfx["risoluzione"]) >= 3:
-			gfx["risoluzione"] = 2
 		if is_open:
 			_refresh_ui()
 		_apply_graphics(true)
@@ -897,10 +884,6 @@ func _build_ui() -> void:
 	# ---- colonna destra: grafica e controller
 	_section(right, "GRAFICA")
 	_selector(right, "schermo", "Modalità", SCHERMI)
-	var res_names: Array = []
-	for r in RISOLUZIONI:
-		res_names.append("%d × %d" % [r.x, r.y])
-	_selector(right, "risoluzione", "Risoluzione", res_names, false)
 	_selector(right, "qualita", "Qualità grafica", QUALITA)
 	_selector(right, "vsync", "V-Sync", ["No", "Sì"])
 	var fps_names: Array = []

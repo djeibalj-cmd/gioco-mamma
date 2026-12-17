@@ -3,7 +3,7 @@ extends Node
 # La camera parte da dove guarda il giocatore, vola sul boss e lo inquadra dal basso mentre ruggisce/urla;
 # entrano le bande nere da film, flash, il nome del boss "sbatte" sullo schermo con il soprannome e una battuta.
 # Alla fine si torna alla camera di gioco e parte on_done.
-# Si salta con INVIO, SPAZIO o clic (sul controller A / START, che il Pad traduce in quei tasti).
+# Si salta con INVIO, SPAZIO, ESC o clic (sul controller A / START, che il Pad traduce in quei tasti).
 #
 # Uso (dal livello):
 #   var c := BossCutscene.new()
@@ -206,10 +206,16 @@ func _smooth(x: float) -> float:
 
 
 func _input(event: InputEvent) -> void:
-	if finito or t < 0.35:
+	if finito:
 		return
-	var salta := false
 	var k := event as InputEventKey
+	# ESC salta la cutscene (e non apre la pausa / il menu sotto)
+	var esc := k != null and k.pressed and not k.echo and k.keycode == KEY_ESCAPE
+	if esc:
+		get_viewport().set_input_as_handled()
+	if t < 0.35:
+		return
+	var salta := esc
 	if k != null and k.pressed and not k.echo and k.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 		salta = true
 	var mb := event as InputEventMouseButton
@@ -306,6 +312,6 @@ func _disegna() -> void:
 	# come saltarla
 	var a_hint := clampf((t - 0.5) / 0.3, 0.0, 1.0) * 0.55 * out
 	if a_hint > 0.0:
-		var hint := tr("INVIO  salta")
+		var hint := tr("INVIO / ESC  salta")
 		var hw := font_m.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		ui.draw_string(font_m, Vector2(W - hw - 28, bar * 0.5 + 6), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(1, 1, 1, a_hint))
