@@ -37,6 +37,7 @@ const NOTE_REST := Vector3(-0.17, TABLE_Y, 0.43)  # blocco degli appunti (solo s
 var bomb_local := Vector3(0.0, 0.83, 0.42)   # dove sta la bomba (posa "bomba"), coordinate locali
 var grab_local := Vector3.ZERO                # posa "urla": dove appoggia la mano (spalla del figlio), coordinate locali
 var lean_extra := 0.0                         # inclinazione in avanti in piu' (radianti), per pose fisse (es. il dentista chino)
+var presa_bottiglia := false                  # "minaccia": pugno chiuso come chi alza una bottiglia (mamma del livello 5 con la ciabatta)
 var r_hold: Array = []                        # se non vuoto: bersaglio della mano destra [polso, dita, palmo, posa] in ogni modo
 var l_hold: Array = []                        # idem mano sinistra
 var grab_dir := Vector3.ZERO                  # posa "urla": verso delle dita sulla spalla (locale); zero = in avanti
@@ -590,6 +591,9 @@ func _targets(m: String, mt: float) -> Dictionary:
 			p["smile"] = 0.0
 			p["lean"] = 0.1
 			p["r"] = [Vector3(-0.27 + 0.03 * shake, 1.34, 0.12), Vector3(0.1, 1.0, 0.2), Vector3(1.0, 0.0, 0.0), "PRESA"]
+			if presa_bottiglia:
+				# pugno girato in avanti (nocche verso chi guarda), palmo verso la testa: il manico stretto sta in verticale
+				p["r"] = [Vector3(-0.26 + 0.03 * shake, 1.30, 0.14), Vector3(0.12, 0.3, 1.0), Vector3(1.0, 0.0, -0.1), "PRESA"]
 			p["l"] = [Vector3(0.21, 0.62, 0.0), Vector3(-0.6, -0.6, 0.4), Vector3(-1.0, 0.0, -0.2), "PIATTA"]
 		"spazza":
 			# scopa / aspirapolvere: la destra stringe il manico davanti al fianco, all'altezza della vita,
