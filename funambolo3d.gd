@@ -604,7 +604,8 @@ func _update_level(delta: float, diff: float) -> void:
 	gust_t -= delta
 	if gust_t <= 0.0 and gust_warn <= 0.0 and gust_on <= 0.0:
 		gust_dir = 1.0 if rng.randf() < 0.5 else -1.0
-		gust_pow = rng.randf_range(1.0, 1.4) * (1.0 + diff * 0.55)
+		# alla fine la raffica (fino a 2.2) superava la forza di A / D (3.3) sommata alla gravita': impossibile. Ora max ~1.6
+		gust_pow = rng.randf_range(1.0, 1.3) * (1.0 + diff * 0.25)
 		gust_warn = 0.7
 		hud.notice(tr("RAFFICA DI VENTO  ") + (">>>" if gust_dir > 0.0 else "<<<"))
 	if gust_warn > 0.0:
