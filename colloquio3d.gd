@@ -235,6 +235,11 @@ func _build_environment() -> void:
 		"adjustment_enabled": true,
 		"adjustment_contrast": 1.06,
 		"adjustment_saturation": 1.05,
+		# nebbia leggera come il livello 1 (l'ufficio aveva solo quella volumetrica)
+		"fog_enabled": true,
+		"fog_light_color": Color(0.14, 0.13, 0.12),
+		"fog_density": 0.02,
+		"fog_sky_affect": 0.5,
 	})
 	if QUALITY >= 1:
 		Forme.put(env, {

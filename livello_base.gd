@@ -371,8 +371,23 @@ func make_env(props: Dictionary, sky_props: Dictionary) -> Environment:
 		"glow_blend_mode": Environment.GLOW_BLEND_MODE_SOFTLIGHT,
 		"adjustment_enabled": true, "adjustment_contrast": 1.08, "adjustment_saturation": 1.06,
 	})
+	# NEBBIA come il livello 1 (prima la base non la metteva: livelli piatti, senza profondita').
+	# Il colore parte dall'orizzonte del cielo del livello; ogni livello puo' cambiare tutto passando
+	# in props: fog_light_color, fog_density, fog_sky_affect, volumetric_fog_density / _albedo / _length,
+	# tonemap_exposure, adjustment_contrast, adjustment_saturation (props vince sempre).
+	var orizz: Color = sky_props.get("sky_horizon_color", Color(0.5, 0.5, 0.55))
+	Forme.put(env, {
+		"fog_enabled": true, "fog_light_color": orizz * 0.55, "fog_light_energy": 1.0,
+		"fog_density": 0.006, "fog_sky_affect": 0.35, "fog_aerial_perspective": 0.25,
+	})
 	if QUALITY >= 1:
 		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 1.0, "ssao_intensity": 1.8, "ssao_power": 1.5})
+		# foschia volumetrica leggera: i raggi delle luci si vedono nell'aria (in qualita' Bassa resta spenta)
+		Forme.put(env, {
+			"volumetric_fog_enabled": true, "volumetric_fog_density": 0.01,
+			"volumetric_fog_albedo": orizz.lerp(Color(1, 1, 1), 0.7), "volumetric_fog_anisotropy": 0.5,
+			"volumetric_fog_length": 24.0, "volumetric_fog_sky_affect": 0.3,
+		})
 	if QUALITY >= 2:
 		# come il livello 1: luce che rimbalza tra le superfici e riflessi veri su pavimenti e oggetti lucidi
 		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.9,

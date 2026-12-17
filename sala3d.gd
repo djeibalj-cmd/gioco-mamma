@@ -48,8 +48,9 @@ static func materials() -> void:
 	M["bottiglia"] = Forme.mat("bottiglia_scura", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.12, 0.05, 0.05, 0.9), "roughness": 0.06, "metallic_specular": 0.9})
 	M["etichetta"] = Forme.mat("etichetta", "", {"albedo_color": Color(0.9, 0.85, 0.72), "roughness": 0.7})
 	# la cera lascia passare un po' della luce della fiamma: senza questo, sotto la fiamma sembrava nera
-	M["cera"] = Forme.mat("cera_bianca", "", {"albedo_color": Color(0.97, 0.94, 0.88), "roughness": 0.45, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.6,
-		"emission_enabled": true, "emission": Color(1.0, 0.72, 0.45), "emission_energy_multiplier": 0.12})
+	M["cera"] = Forme.mat("cera_bianca", "cera", {"albedo_color": Color(0.8, 0.76, 0.68), "roughness": 0.5, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.6,
+		"uv1_triplanar": true, "uv1_scale": Vector3(6, 6, 6), "normal_scale": 0.4,
+		"emission_enabled": true, "emission": Color(1.0, 0.72, 0.45), "emission_energy_multiplier": 0.06})
 	M["fiamma"] = Forme.mat("fiamma", "", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.0, 0.75, 0.35), "emission_enabled": true, "emission": Color(1.0, 0.6, 0.2), "emission_energy_multiplier": 3.0})
 	M["lampadina"] = Forme.mat("lampadina_candela", "", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(1.0, 0.82, 0.55), "emission_enabled": true, "emission": Color(1.0, 0.72, 0.42), "emission_energy_multiplier": 3.0})
 	M["notte_sx"] = Forme.mat("notte_sx", "notte2", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(0.85, 0.85, 0.85), "uv1_scale": Vector3(0.5, 1, 1)})

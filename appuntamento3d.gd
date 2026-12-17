@@ -211,6 +211,20 @@ func _build_environment() -> void:
 	key.position = Vector3(0.2, 1.05, -0.85)
 	Forme.put(key, {"light_color": Color(1.0, 0.72, 0.52), "light_energy": 0.16, "omni_range": 1.5, "omni_attenuation": 1.2, "shadow_enabled": false, "light_volumetric_fog_energy": 0.0})
 	add_child(key)
+	# LUCE PRINCIPALE con ombre morbide: lampada calda in alto a destra, davanti a lei (ombre del naso e dei capelli sul viso)
+	var main_l := SpotLight3D.new()
+	main_l.position = Vector3(0.75, 2.05, -0.55)
+	add_child(main_l)
+	main_l.look_at(Vector3(0.0, 1.15, Sala.GIULIA_Z), Vector3.UP)
+	Forme.put(main_l, {"light_color": Color(1.0, 0.78, 0.55), "light_energy": 1.1, "spot_range": 3.2, "spot_angle": 24.0, "spot_angle_attenuation": 1.6,
+		"shadow_enabled": QUALITY >= 1, "shadow_blur": 2.5, "light_size": 0.25, "light_specular": 0.25, "light_volumetric_fog_energy": 0.25})
+	# CONTROLUCE: alle spalle di lei, fredda (luna dalla vetrata), stacca capelli e spalle dal fondo scuro
+	var rim := SpotLight3D.new()
+	rim.position = Vector3(-0.5, 2.1, Sala.GIULIA_Z - 1.1)
+	add_child(rim)
+	rim.look_at(Vector3(0.0, 1.25, Sala.GIULIA_Z), Vector3.UP)
+	Forme.put(rim, {"light_color": Color(0.62, 0.72, 1.0), "light_energy": 1.6, "spot_range": 2.6, "spot_angle": 30.0, "spot_angle_attenuation": 1.3,
+		"shadow_enabled": false, "light_specular": 0.6, "light_volumetric_fog_energy": 0.0})
 	# luce fredda dalle finestre (contrasto)
 	var fill := OmniLight3D.new()
 	fill.position = Vector3(-1.6, 1.7, -1.2)

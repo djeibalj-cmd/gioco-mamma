@@ -270,8 +270,12 @@ func _build_environment() -> void:
 		"adjustment_contrast": 1.1,
 		"adjustment_saturation": 1.06,
 	})
+	# nebbia leggera calda (come il livello 1): da' profondita' alla casa vista dall'alto
+	Forme.put(env, {"fog_enabled": true, "fog_light_color": Color(0.16, 0.13, 0.1), "fog_density": 0.012, "fog_sky_affect": 0.0})
 	if QUALITY >= 1:
-		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 0.9, "ssao_intensity": 2.2, "ssao_power": 1.6})
+		Forme.put(env, {"ssao_enabled": true, "ssao_radius": 0.9, "ssao_intensity": 2.2, "ssao_power": 1.6,
+			"volumetric_fog_enabled": true, "volumetric_fog_density": 0.008, "volumetric_fog_albedo": Color(1.0, 0.93, 0.84),
+			"volumetric_fog_anisotropy": 0.5, "volumetric_fog_length": 24.0})
 	if QUALITY >= 2:
 		Forme.put(env, {"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.9,
 			"ssr_enabled": true, "ssr_max_steps": 48, "ssr_fade_in": 0.15, "ssr_fade_out": 2.0})

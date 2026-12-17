@@ -242,3 +242,10 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - `lucifero.gd`: `torso_point(y, an)` = busto con muscoli come rilievi (TORSO_PROF + gaussiane); il tatuaggio si appoggia cercando l'angolo con la x giusta. Perizoma: cintura + `_cloth_panel` (frange casuali), `cloth_front/back` ruotano in `_place_legs` secondo le ginocchia. Ali: membrana a 8 spicchi per campata, artigli con `_cone_at`.
 - `lucifero3d.gd`: `_floor_mat()` shader del pavimento (scoria a 2.4 m e 0.62 m, chiazze da un'immagine di rumore 128x128 ripetibile), piattaforma 192x18 con gobbette fini.
 - Prova: `tools/prove/prova_ritratto.gd` (8 viste di Lucifero su sfondo neutro).
+
+## Passata grafica livelli 2-15 (zip 67, in corso)
+- Obiettivo: grafica dei livelli 2-15 al livello del livello 1 (`cameriere3d.gd` NON si tocca, ne' la logica di gioco).
+- A) `livello_base.make_env`: nebbia di serie (colore = orizzonte del cielo * 0.55, densita' 0.006) + nebbia volumetrica solo con qualita' >= 1; le props del livello vengono applicate dopo e vincono. Nebbia aggiunta anche a `mamma3d.gd` e `colloquio3d.gd` (non usano la base).
+- Livello 2 (`appuntamento3d.gd`): luce principale SpotLight3D sul viso di Giulia con ombre morbide (shadow_blur 2.5, light_size 0.25, ombre solo con qualita' >= 1) + controluce fredda senza ombre. `sala3d.gd`: candele con texture `cera` (generata da `tools/texture_cera.py`, 1024 px, triplanare).
+- Metodo di verifica: `LAB=$SP FR=150 bash tools/prove/rendi.sh CARTELLA appuntamento3d` (Forward+ su lavapipe), confronto prima/dopo.
+- Prossimo: livelli 3..15 uno alla volta, dopo l'ok dell'utente sul 2.
