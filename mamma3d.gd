@@ -71,7 +71,7 @@ const SEEN_DIST := 9.0            # ...e da piu' vicino di cosi', sa dove sei
 const CHECK_TIME := 1.3           # tempo che passa a controllare un nascondiglio
 const PERFECT_GIVEUP := 3         # col nascondiglio perfetto: dopo quanti controlli si arrende
 const PIN_LEN := 3                # cifre del numero da digitare (erano 4: troppo difficile)
-const RING_TIME := 2.8            # squilli prima che rispondano
+const RING_TIME := 1.6            # squilli prima che rispondano
 
 const BOSS_QUESTIONS := [
 	{"q": "CHI HA LASCIATO IL LETTO SFATTO?!", "a": ["Lo rifaccio subito, mamma", "Il letto si rifa' da solo", "E' stato papa'"], "good": 0},
@@ -658,7 +658,7 @@ func _update_mom(delta: float) -> void:
 				_set_mom("chase")
 		"pause":
 			spd = 0.0
-			mom.rag.set_mode("corsa")
+			mom.rag.set_mode("sconvolta" if phone_state == "ring" else "corsa")
 			if mom_t >= mom_len:
 				_set_mom("chase")
 		"seek":
@@ -1071,6 +1071,12 @@ func _digit(d: int) -> void:
 			pin_title.text = tr("CHIAMATA A ") + tr(CALL_NAME).to_upper()
 			pin_hint.text = "Resisti! Non muoverti..."
 			ring.play()
+			# la mamma resta di sasso mentre squilla: niente ciabattate finche' non rispondono
+			_set_mom("pause", RING_TIME + 1.0)
+			mom.rag.set_mode("sconvolta")
+			invuln = maxf(invuln, RING_TIME + 1.0)
+			hud.say("MAMMA", "...CHI STAI CHIAMANDO?! METTI GIU' QUEL TELEFONO!")
+			_say("scioccata", 2)
 			return
 	else:
 		Forme.sfx(self, "sbagliato.wav", -9.0)

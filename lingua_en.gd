@@ -2451,4 +2451,5 @@ const EN := {
 	"Boss finale. Di persona.": "Final boss. In person.",
 	"«Dove credevi di scappare? In Paradiso?»": "“Where did you think you were running? Heaven?”",
 	"INVIO / ESC  salta": "ENTER / ESC  skip",
+	"...CHI STAI CHIAMANDO?! METTI GIU' QUEL TELEFONO!": "...WHO ARE YOU CALLING?! PUT THAT PHONE DOWN!",
 }
