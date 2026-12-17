@@ -87,15 +87,35 @@ class Bocca extends Control:
 			sb2.set_border_width_all(5)
 			draw_style_box(sb2, box)
 			draw_string(font_b, box.position + Vector2(0, 44), tr("NERVO!!!"), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 34, Color(1, 0.92, 0.4))
-			var txt := tr("[A]  STRINGI IL BRACCIOLO SINISTRO") if nerve < 0 else tr("STRINGI IL BRACCIOLO DESTRO  [D]")
+			var txt := tr("STRINGI IL BRACCIOLO SINISTRO") if nerve < 0 else tr("STRINGI IL BRACCIOLO DESTRO")
 			draw_string(font_b, box.position + Vector2(0, 86), txt, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 22, Color(1, 1, 1))
 			draw_rect(Rect2(box.position + Vector2(24, 104), Vector2((box.size.x - 48) * nerve_f, 7)), Color(1, 0.85, 0.2))
-			# freccia grande dalla parte del bracciolo
-			var ax := box.position.x - 60.0 if nerve < 0 else box.end.x + 60.0
-			var d := -1.0 if nerve < 0 else 1.0
-			var arr := PackedVector2Array([Vector2(ax + 34 * d, c.y), Vector2(ax - 6 * d, c.y - 34), Vector2(ax - 6 * d, c.y - 14), Vector2(ax - 34 * d, c.y - 14),
-				Vector2(ax - 34 * d, c.y + 14), Vector2(ax - 6 * d, c.y + 14), Vector2(ax - 6 * d, c.y + 34)])
-			draw_colored_polygon(arr, Color(1, 0.85, 0.2, a))
+			# tasto VERO grande dalla parte del bracciolo (come quelli della schermata prima del livello), che pulsa
+			var kx := box.position.x - 80.0 if nerve < 0 else box.end.x + 80.0
+			_tasto_grande(Vector2(kx, c.y), "A" if nerve < 0 else "D", 1.0 + 0.08 * absf(sin(t * 9.0)))
+
+
+	# tastino della tastiera grande: corpo chiaro con il "gradino" sotto (stesso stile di comandi.gd)
+	func _tasto_grande(centro: Vector2, lettera: String, sc: float) -> void:
+		var lato := 104.0 * sc
+		var base := Rect2(centro - Vector2(lato, lato) * 0.5, Vector2(lato, lato))
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(int(16 * sc))
+		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_size = 10
+		sb.bg_color = Color(0.62, 0.58, 0.55)
+		draw_style_box(sb, base)
+		var top := Rect2(base.position, Vector2(lato, lato - 11.0 * sc))
+		var sb2 := StyleBoxFlat.new()
+		sb2.set_corner_radius_all(int(16 * sc))
+		sb2.bg_color = Color(0.97, 0.95, 0.92)
+		sb2.border_color = Color(1, 0.85, 0.2)
+		sb2.set_border_width_all(4)
+		draw_style_box(sb2, top)
+		var fs := int(58 * sc)
+		var sz := font_b.get_string_size(lettera, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+		var cc := top.get_center()
+		draw_string(font_b, Vector2(cc.x - sz.x * 0.5, cc.y + fs * 0.36), lettera, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.16, 0.1, 0.07))
 
 
 var cam: Camera3D
@@ -445,7 +465,7 @@ func _update_level(delta: float, diff: float) -> void:
 		nerve_cool -= delta * (1.0 if drilling else 0.3)
 		if nerve_cool <= 0.0:
 			nerve = -1 if rng.randf() < 0.5 else 1
-			nerve_lim = lerpf(1.25, 0.62, diff)
+			nerve_lim = lerpf(1.6, 1.1, diff)   # tempo per stringere (era 1.25 -> 0.62: troppo veloce)
 			nerve_t = nerve_lim
 			Forme.sfx(self, "nervo.wav", -4.0)
 			shake = 0.5
@@ -473,7 +493,7 @@ func _update_level(delta: float, diff: float) -> void:
 
 func _nerve_fail(msg: String) -> void:
 	nerve = 0
-	nerve_cool = rng.randf_range(3.2, 5.2)
+	nerve_cool = rng.randf_range(4.0, 6.2)
 	pain += NERVE_PAIN
 	open = clampf(open - 0.32, 0.0, 1.0)       # sobbalzi e chiudi la bocca di colpo
 	flinch = 0.6
@@ -496,7 +516,7 @@ func _level_key(k: int) -> void:
 	squeeze[0 if side < 0 else 1] = 1.0
 	if side == nerve:
 		nerve = 0
-		nerve_cool = rng.randf_range(3.4, 6.0)
+		nerve_cool = rng.randf_range(4.2, 6.8)
 		pain = maxf(0.0, pain - 4.0)
 		Forme.sfx(self, "scricchiolio.wav", -6.0)
 		hud.notice("Stretto! Il bracciolo ringrazia.")
