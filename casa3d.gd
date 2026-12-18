@@ -18,6 +18,7 @@ extends RefCounted
 
 const Forme := preload("res://forme.gd")
 const Sala := preload("res://sala3d.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const W := 14.0
 const D := 11.0
@@ -103,6 +104,10 @@ static func materials() -> void:
 	M["led_blu"] = Forme.mat("led_telefono", "", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(0.3, 0.65, 1.0), "emission_enabled": true, "emission": Color(0.3, 0.6, 1.0), "emission_energy_multiplier": 3.0})
 	M["frutta_arancia"] = Forme.mat("arancia", "", {"albedo_color": Color(0.95, 0.5, 0.08), "roughness": 0.55})
 	M["frutta_mela"] = Forme.mat("mela", "", {"albedo_color": Color(0.7, 0.08, 0.06), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.5})
+	# parquet di rovere vero (Poly Haven, CC0, vedi CREDITI_ASSET.md): se manca resta quello di prima
+	var rv := Pub.mat_ph("oak_wood_planks", {"uv1_triplanar": true, "uv1_scale": Vector3(0.45, 0.45, 0.45), "albedo_color": Color(1.08, 1.02, 0.95)}, Pub.CC0)
+	if rv != null:
+		M["rovere"] = rv
 
 
 # ------------------------------------------------------------ pianta per il gioco
@@ -496,6 +501,15 @@ static func _sofa(root: Node3D, p: Vector3, rot: float, length: float) -> void:
 	n.position = p
 	n.rotation_degrees.y = rot
 	root.add_child(n)
+	# divano vero (Poly Haven, CC0): portato alla lunghezza del posto, se manca resta quello fatto a mano
+	var vero := Pub.modello("sofa_02", Pub.CC0)
+	if vero != null:
+		var bb := Pub.misura(vero)
+		var k := length * 0.95 / bb.size.x
+		vero.scale = Vector3.ONE * k
+		vero.position = -Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * k
+		n.add_child(vero)
+		return
 	var m: Material = M["divano"]
 	var d := 0.9
 	Forme.mi(n, Forme.box(length, 0.22, d), m, Vector3(0, 0.2, 0))
