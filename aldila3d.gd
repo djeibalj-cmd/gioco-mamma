@@ -8,6 +8,7 @@ extends "res://livello_base.gd"
 
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const SINS_START := [
 	"Mette l'ananas sulla pizza",
@@ -249,8 +250,15 @@ void vertex() {
 
 
 func _build_counter() -> void:
-	var marble := Forme.mat("marmo", "marmo", {"albedo_color": Color(0.66, 0.64, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
-	var marble_d := Forme.mat("marmo_scuro_sportello", "marmo", {"albedo_color": Color(0.45, 0.5, 0.6), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "roughness": 0.1, "clearcoat_enabled": true})
+	var marble: Material = Forme.mat("marmo", "marmo", {"albedo_color": Color(0.66, 0.64, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "clearcoat_enabled": true})
+	var marble_d: Material = Forme.mat("marmo_scuro_sportello", "marmo", {"albedo_color": Color(0.45, 0.5, 0.6), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "roughness": 0.1, "clearcoat_enabled": true})
+	# marmi veri (ambientCG, CC0, vedi CREDITI_ASSET.md): se mancano restano quelli di prima
+	var mv := Pub.mat_acg("Marble021", {"albedo_color": Color(0.78, 0.76, 0.74), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "roughness": 0.15, "roughness_texture": null, "clearcoat_enabled": true}, Pub.CC0)
+	if mv != null:
+		marble = mv
+	var md := Pub.mat_acg("Marble012", {"albedo_color": Color(0.6, 0.66, 0.8), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "roughness": 0.1, "roughness_texture": null, "clearcoat_enabled": true}, Pub.CC0)
+	if md != null:
+		marble_d = md
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
 	var glass := Forme.mat("vetro_sportello", "", {"albedo_color": Color(0.9, 0.95, 1.0, 0.1), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "roughness": 0.03, "metallic": 0.3})
 	var paper := Forme.mat("carta", "", {"albedo_color": Color(0.98, 0.96, 0.9), "roughness": 0.9})
