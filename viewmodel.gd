@@ -4,6 +4,7 @@ extends Node3D
 # Va aggiunto come figlio della Camera3D (coordinate della camera: -Z avanti, +Y su).
 
 const Forme := preload("res://forme.gd")
+const Pub := preload("res://pub_asset.gd")
 const A := preload("res://anatomia.gd")
 
 const GOOGLY_EYES := true            # occhietti sul panino (false = panino serio)
@@ -47,7 +48,13 @@ func _ready() -> void:
 	tray_rig = Node3D.new()
 	add_child(tray_rig)
 	var prof := Forme.pts([[0.0, 0.0], [0.19, 0.0], [0.205, 0.004], [0.212, 0.015], [TRAY_R, 0.021], [0.21, 0.022], [0.2, 0.009], [0.19, TRAY_TOP], [0.0, TRAY_TOP]])
-	Forme.mi(tray_rig, Forme.lathe("vassoio", prof, 64), steel)
+	# acciaio vero CC0 (ambientCG "Metal012", acciaio spazzolato come i vassoi dei locali)
+	var tray_m: Material = steel
+	var alu := Pub.mat_acg("Metal012", {"uv1_triplanar": true, "uv1_scale": Vector3(2.0, 2.0, 2.0), "albedo_color": Color(0.9, 0.9, 0.92),
+		"roughness_texture": null, "roughness": 0.32})   # satinato: lucido a specchio sembrava un disco scuro
+	if alu != null:
+		tray_m = alu
+	Forme.mi(tray_rig, Forme.lathe("vassoio", prof, 64), tray_m)
 
 	# --- mano: palmo sotto il bordo del vassoio, quattro dita sotto il piano,
 	# pollice che parte dal lato del palmo e si chiude sopra il bordo. Tutti i pezzi

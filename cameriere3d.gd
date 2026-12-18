@@ -7,6 +7,7 @@ extends Node3D
 
 const Forme := preload("res://forme.gd")
 const Locale := preload("res://locale3d.gd")
+const Pub := preload("res://pub_asset.gd")
 const Viewmodel := preload("res://viewmodel.gd")
 const Hud := preload("res://hud3d.gd")
 const MainScript := preload("res://main.gd")
@@ -101,6 +102,13 @@ func _build_environment() -> void:
 		"sky_energy_multiplier": 0.8,
 	})
 	sky.sky_material = psm
+	# luce ambiente e riflessi da un HDRI vero di un pub (Poly Haven "Warm Bar", CC0); se manca resta il cielo finto
+	var hdr := Pub.hdri()
+	if hdr != null:
+		var pan := PanoramaSkyMaterial.new()
+		pan.panorama = hdr
+		pan.energy_multiplier = 0.55
+		sky.sky_material = pan
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	Forme.put(env, {
@@ -108,7 +116,7 @@ func _build_environment() -> void:
 		"ambient_light_energy": 0.5,
 		"reflected_light_source": Environment.REFLECTION_SOURCE_SKY,
 		"tonemap_mode": Environment.TONE_MAPPER_ACES,
-		"tonemap_exposure": 1.05,
+		"tonemap_exposure": 1.15,
 		"glow_enabled": true,
 		"glow_intensity": 0.7,
 		"glow_strength": 1.0,

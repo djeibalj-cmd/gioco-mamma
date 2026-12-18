@@ -6,6 +6,7 @@ extends RefCounted
 # Coordinate di un modulo: x = larghezza (muri a +/-HALF_W), y = altezza, z da 0 a -L.
 
 const Forme := preload("res://forme.gd")
+const Pub := preload("res://pub_asset.gd")   # modelli e texture CC0 (assets/pub, vedi CREDITI_ASSET.md)
 
 const L := 4.8
 const HALF_W := 2.7
@@ -43,6 +44,19 @@ static func materials() -> void:
 	M["tovagliolo"] = Forme.mat("tovagliolo", "", {"albedo_color": Color(0.95, 0.94, 0.9), "roughness": 0.9})
 	for i in 3:
 		M["quadro%d" % (i + 1)] = Forme.mat("quadro%d" % (i + 1), "quadro%d" % (i + 1), {"roughness": 0.6})
+	# --- texture vere CC0 (se mancano resta il materiale fatto a mano qui sopra)
+	_sostituisci("pavimento", Pub.mat_ph("old_wood_floor", {"uv1_scale": Vector3(HALF_W * 2.0 / 2.0, L / 2.0, 1.0), "albedo_color": Color(1.0, 0.86, 0.72)}))
+	_sostituisci("intonaco", Pub.mat_ph("plastered_wall", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(1.0, 0.82, 0.6)}))
+	_sostituisci("soffitto", Pub.mat_ph("plastered_wall", {"uv1_triplanar": true, "uv1_scale": Vector3(0.45, 0.45, 0.45), "albedo_color": Color(0.5, 0.4, 0.32)}))
+	_sostituisci("mattoni", Pub.mat_ph("red_brick", {"uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55)}))
+	_sostituisci("pelle", Pub.mat_ph("fabric_leather_02", {"uv1_triplanar": true, "uv1_scale": Vector3(1.2, 1.2, 1.2), "albedo_color": Color(1.0, 0.42, 0.36),
+		"clearcoat_enabled": true, "clearcoat": 0.25, "clearcoat_roughness": 0.45}))
+	_sostituisci("tovaglia", Pub.mat_acg("Fabric080", {"uv1_triplanar": true, "uv1_scale": Vector3(2.2, 2.2, 2.2), "cull_mode": BaseMaterial3D.CULL_DISABLED}))
+
+
+static func _sostituisci(k: String, m: Material) -> void:
+	if m != null:
+		M[k] = m
 
 
 # ------------------------------------------------------------ un modulo della sala
@@ -123,14 +137,21 @@ static func build_table(root: Node3D, pos: Vector3, sx: float, cloth: bool, rng:
 	t.rotation_degrees.y = rng.randf_range(0, 360)
 	root.add_child(t)
 	var top := 0.76
-	Forme.mi(t, Forme.cyl(0.26, 0.3, 0.04), M["ferro"], Vector3(0, 0.02, 0))
-	Forme.mi(t, Forme.cyl(0.04, 0.05, 0.7), M["ferro"], Vector3(0, 0.38, 0))
+	# tavolo vero (Poly Haven "Round Wooden Table 01": raggio 0.7, alto 1.0) portato a raggio 0.43 e piano a 0.76 m
+	var vero := Pub.modello("round_wooden_table_01")
+	if vero != null:
+		vero.scale = Vector3(0.43 / 0.7, top / 1.004, 0.43 / 0.7)
+		t.add_child(vero)
+	else:
+		Forme.mi(t, Forme.cyl(0.26, 0.3, 0.04), M["ferro"], Vector3(0, 0.02, 0))
+		Forme.mi(t, Forme.cyl(0.04, 0.05, 0.7), M["ferro"], Vector3(0, 0.38, 0))
 	if cloth:
-		Forme.mi(t, Forme.cyl(0.43, 0.43, 0.03), M["legno"], Vector3(0, top - 0.015, 0))
+		if vero == null:
+			Forme.mi(t, Forme.cyl(0.43, 0.43, 0.03), M["legno"], Vector3(0, top - 0.015, 0))
 		var prof := Forme.pts([[0.47, 0.5], [0.468, 0.56], [0.458, 0.68], [0.445, 0.75], [0.436, 0.768], [0.3, 0.771], [0.0, 0.772]])
 		Forme.mi(t, Forme.lathe("tovaglia", prof, 40, 0.32, 0.03, 9), M["tovaglia"], Vector3.ZERO)
 		top = 0.772
-	else:
+	elif vero == null:
 		Forme.mi(t, Forme.cyl(0.43, 0.43, 0.04), M["legno"], Vector3(0, top - 0.02, 0))
 	# apparecchiatura: due coperti, bicchieri, bottiglia con candela
 	for s in [-1.0, 1.0]:
@@ -142,6 +163,17 @@ static func build_table(root: Node3D, pos: Vector3, sx: float, cloth: bool, rng:
 		if rng.randf() < 0.6:
 			Forme.mi(g, wine_mesh(), M["vino"], Vector3.ZERO, Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(t, bottle_mesh(), M["bottiglia"], Vector3(0, top, 0.02))
+	# bottiglia di vino vera (Poly Haven "Wine Bottles 01": 4 bottiglie, se ne tiene una a caso)
+	var vini := Pub.modello("wine_bottles_01")
+	if vini != null:
+		var keep := rng.randi() % vini.get_child_count()
+		for i in vini.get_child_count():
+			var c := vini.get_child(i) as Node3D
+			if i == keep:
+				c.position = Vector3(0.11, top, -0.07)
+			else:
+				c.queue_free()
+		t.add_child(vini)
 	Forme.mi(t, Forme.cyl(0.011, 0.012, 0.09), M["cera"], Vector3(0, top + 0.27, 0.02), Vector3.ZERO, Vector3.ONE, false)
 	Forme.mi(t, Forme.sphere(0.008, 8), M["fiamma"], Vector3(0, top + 0.327, 0.02), Vector3.ZERO, Vector3(0.8, 1.9, 0.8), false)
 	var candle := OmniLight3D.new()
@@ -162,6 +194,13 @@ static func build_chair(root: Node3D, pos: Vector3, ang: float) -> void:
 	ch.position = pos
 	ch.rotation.y = ang
 	root.add_child(ch)
+	# sedia vera (Poly Haven "Dining Chair 02": imbottita, alta 0.97 m, schienale verso -z: girata di 180 gradi
+	# perche' le sedie fatte a mano avevano lo schienale verso +z)
+	var vera := Pub.modello("dining_chair_02")
+	if vera != null:
+		vera.rotation.y = PI
+		ch.add_child(vera)
+		return
 	var w: Material = M["legno"]
 	Forme.mi(ch, Forme.box(0.42, 0.04, 0.42), w, Vector3(0, 0.46, 0))
 	for lx in [-0.18, 0.18]:
@@ -176,6 +215,16 @@ static func build_chair(root: Node3D, pos: Vector3, ang: float) -> void:
 
 static func build_lamp(root: Node3D, pos: Vector3) -> void:
 	var y := 1.95
+	# lampada vera (Poly Haven "Hanging Industrial Lamp": appesa da y=0 fino a -1.34, catena compresa)
+	var vera := Pub.modello("hanging_industrial_lamp")
+	if vera != null:
+		vera.position = Vector3(pos.x, CEIL, pos.z)
+		root.add_child(vera)
+		var lv := OmniLight3D.new()
+		lv.position = Vector3(pos.x, CEIL - 1.26, pos.z)
+		Forme.put(lv, {"light_color": Color(1.0, 0.74, 0.46), "light_energy": 1.6, "omni_range": 3.6, "omni_attenuation": 1.4, "shadow_enabled": false, "light_volumetric_fog_energy": 0.6})
+		root.add_child(lv)
+		return
 	Forme.mi(root, Forme.cyl(0.004, 0.004, CEIL - y), M["ferro"], Vector3(pos.x, y + (CEIL - y) * 0.5, pos.z), Vector3.ZERO, Vector3.ONE, false)
 	var prof := Forme.pts([[0.22, 0.0], [0.205, 0.05], [0.16, 0.12], [0.09, 0.17], [0.035, 0.19], [0.0, 0.192]])
 	Forme.mi(root, Forme.lathe("paralume", prof, 32), M["paralume"], Vector3(pos.x, y - 0.17, pos.z))
