@@ -11,6 +11,7 @@ const BossCutscene := preload("res://boss_cutscene.gd")
 const Corpo := preload("res://corpo.gd")
 const Auto3D := preload("res://auto3d.gd")
 const Arredo := preload("res://arredo3d.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const AREA := Rect2(-11.4, -7.7, 22.8, 15.0)     # x, z del prato calpestabile
 const ME_R := 0.32
@@ -233,7 +234,11 @@ func _build_garden() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1010
 	# vialetto di ghiaia dalla porta della villa ai due bauli, con il cordolo di pietra
-	var gravel := Forme.mat("ghiaia", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(1.0, 0.95, 0.85)})
+	var gravel: Material = Forme.mat("ghiaia", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(1.0, 0.95, 0.85)})
+	# ghiaia vera (Poly Haven, CC0, vedi CREDITI_ASSET.md): se manca resta quella di prima
+	var gv := Pub.mat_ph("gravel_floor", {"uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "albedo_color": Color(0.82, 0.8, 0.78)}, Pub.CC0)
+	if gv != null:
+		gravel = gv
 	var curb := Forme.mat("cordolo_pietra", "marmo", {"uv1_triplanar": true, "albedo_color": Color(0.8, 0.78, 0.72), "roughness": 0.7})
 	Forme.mi(self, Forme.box(2.2, 0.03, 12.0), gravel, Vector3(0, 0.0, -2.5))
 	Forme.mi(self, Forme.box(20.0, 0.03, 2.4), gravel, Vector3(0, 0.0, 5.0))
@@ -256,7 +261,10 @@ func _build_garden() -> void:
 		var z := -8.0 + float(i % 5) * 4.0
 		Arredo.cypress(self, Vector3(side * 13.6, 0, z), rng.randf_range(6.5, 7.5))
 	# fontana con il putto (in mezzo: ci si gira attorno)
-	var stone := Forme.mat("pietra_fontana", "marmo", {"uv1_triplanar": true, "albedo_color": Color(0.82, 0.8, 0.74), "roughness": 0.6})
+	var stone: Material = Forme.mat("pietra_fontana", "marmo", {"uv1_triplanar": true, "albedo_color": Color(0.82, 0.8, 0.74), "roughness": 0.6})
+	var sv := Pub.mat_ph("marble_01", {"uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "albedo_color": Color(1.0, 0.97, 0.92)}, Pub.CC0)
+	if sv != null:
+		stone = sv
 	var prof := Forme.pts([[0.0, 0.0], [1.52, 0.0], [1.56, 0.06], [1.5, 0.12], [1.52, 0.4], [1.58, 0.46], [1.55, 0.52], [1.4, 0.52], [1.38, 0.2], [0.0, 0.2]])
 	Forme.mi(self, Forme.lathe("vasca_fontana2", prof, 48), stone, Vector3(0, 0, -1.2))
 	var water := Forme.mat("acqua_fontana", "", {"albedo_color": Color(0.16, 0.3, 0.3), "roughness": 0.03, "metallic": 0.4, "clearcoat_enabled": true})
@@ -355,7 +363,10 @@ func _build_garden() -> void:
 
 
 func _build_villa() -> void:
-	var wall := Forme.mat("villa_intonaco", "intonaco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(0.95, 0.78, 0.55)})
+	var wall: Material = Forme.mat("villa_intonaco", "intonaco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(0.95, 0.78, 0.55)})
+	var wv := Pub.mat_ph("white_stucco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(1.05, 0.85, 0.6)}, Pub.CC0)
+	if wv != null:
+		wall = wv
 	var trim := Forme.mat("villa_cornici", "marmo", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.96, 0.94, 0.88), "roughness": 0.7})
 	var tiles := Forme.mat("tegole", "mattoni", {"albedo_color": Color(0.85, 0.45, 0.32), "uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6)})
 	var shutter := Forme.mat("persiana_verde", "persiana", {"albedo_color": Color(0.35, 0.6, 0.4)})
