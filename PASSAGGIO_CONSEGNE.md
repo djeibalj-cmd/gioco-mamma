@@ -252,3 +252,16 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - Profondita' di campo: `dof_lontano` in livello_base, di serie 0 (nei livelli di movimento sfocava il percorso del purgatorio); il funerale 14 m; i livelli seduti 2/4/8/11 avevano gia' la loro.
 - Materiali: metalli veri a metallic 1.0 (metallo_nero, metallo_lampada, ferro_battuto, rame, alluminio_moka, ferro_forcone, stendino_metallo, palo_semaforo, alluminio); pelle dei pazienti/anime/passanti con subsurface + rim. I materiali piatti avevano gia' il micro-dettaglio automatico (Forme._dettaglio). locale3d.gd NON toccato (e' del livello 1).
 - Confronti prima/dopo: scratchpad gfx/prima, gfx/dopo*, foto unite in consegna/grafica_prima_dopo_*.png.
+
+## Asset CC0 veri (zip 69 livello 1, zip 70 livelli 2-14)
+
+- Livello 1: `assets/pub/`; livelli 2-14: `assets/cc0/` (texture in `texture/`, modelli in `modelli/<id>/<id>_2k.gltf`).
+- Si scaricano con `python3 tools/scarica_cc0.py modello|texture|hdri|acg <id> <livello>` (serve l'ambiente cloud
+  "gioco-mamma" con api.polyhaven.com, dl.polyhaven.org, ambientcg.com, acg-download.struffelproductions.com);
+  ogni download finisce in `assets/cc0/elenco.tsv`. Crediti in `CREDITI_ASSET.md`.
+- `pub_asset.gd`: `mat_ph(nome, props, Pub.CC0)`, `mat_acg(id, props, Pub.CC0)`, `modello(id, dove)`,
+  `modello_alto(id, altezza)` (scala a un'altezza e appoggia a terra, centrato), `misura`, `ombre`.
+  Restituiscono null se il file manca: chi li usa tiene la versione fatta a mano.
+- Le piante (`Sala._plant`) sono condivise da livelli 2, 4, 5: cambiano tutte insieme.
+- I `.gltf.import` vanno tenuti nel repo con `meshes/generate_lods=false` (con i LOD l'import della pianta non finisce).
+- Nel progetto di prova: mettere `.gdignore` nelle cartelle di prove vecchie (meshy, exp) o l'import resta bloccato.
