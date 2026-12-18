@@ -7,6 +7,7 @@ extends "res://livello_base.gd"
 # Se la mamma parla mentre il microfono e' acceso, in call si sente tutto.
 # Barra delle FIGURACCE piena: licenziato in diretta.
 
+const Pub := preload("res://pub_asset.gd")
 const EYE := Vector3(0.0, 1.13, 0.02)
 
 
@@ -312,7 +313,11 @@ func _build_level() -> void:
 		"sky_top_color": Color(0.5, 0.65, 0.9), "sky_horizon_color": Color(0.85, 0.88, 0.95),
 		"ground_bottom_color": Color(0.3, 0.3, 0.3), "ground_horizon_color": Color(0.7, 0.7, 0.72)})
 	var wall := Forme.mat("camera_muro", "parati_casa", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(0.85, 0.92, 0.95)})
-	var floor_m := Forme.mat("camera_pavimento", "rovere", {"uv1_scale": Vector3(3, 3, 3)})
+	var floor_m: Material = Forme.mat("camera_pavimento", "rovere", {"uv1_scale": Vector3(3, 3, 3)})
+	# parquet vero (Poly Haven, CC0, vedi CREDITI_ASSET.md): se manca resta quello di prima
+	var pq := Pub.mat_ph("oak_wood_planks", {"uv1_scale": Vector3(2, 2, 1), "albedo_color": Color(1.0, 0.95, 0.9)}, Pub.CC0)
+	if pq != null:
+		floor_m = pq
 	var desk := Forme.mat("scrivania", "rovere", {"uv1_triplanar": true, "uv1_scale": Vector3(1.5, 1.5, 1.5), "albedo_color": Color(0.95, 0.9, 0.85), "roughness": 0.4, "clearcoat_enabled": true, "clearcoat": 0.3})
 	# alluminio anodizzato sabbiato (come i portatili veri): grigio uniforme, opaco, grana finissima, riflesso morbido
 	var alu := Forme.mat("alluminio_opaco", "alluminio_opaco", {"albedo_color": Color(0.54, 0.55, 0.57), "metallic": 1.0, "uv1_triplanar": true, "uv1_scale": Vector3(9, 9, 9),
@@ -407,12 +412,12 @@ func _build_level() -> void:
 	var nb := Forme.mat("quaderno", "cartellina", {"albedo_color": Color(0.9, 0.35, 0.3)})
 	Forme.mi(self, Forme.rbox(0.16, 0.012, 0.22, 0.004), nb, Vector3(-0.52, 0.776, -0.6), Vector3(0, 12, 0))
 	Forme.mi(self, Forme.cyl(0.004, 0.004, 0.14, 8), Forme.mat("penna_blu", "", {"albedo_color": Color(0.1, 0.2, 0.7), "roughness": 0.3}), Vector3(-0.5, 0.786, -0.6), Vector3(90, 30, 0))
-	var pot := Forme.mat("vaso_cotto", "", {"albedo_color": Color(0.7, 0.35, 0.2), "roughness": 0.8})
-	Forme.mi(self, Forme.lathe("vasetto", Forme.pts([[0.0, 0.0], [0.035, 0.0], [0.045, 0.07], [0.05, 0.075], [0.05, 0.085], [0.042, 0.085], [0.042, 0.075], [0.0, 0.075]]), 20), pot, Vector3(0.6, 0.77, -0.75))
-	var succ := Forme.mat("pianta_grassa", "fogliame", {"albedo_color": Color(0.7, 0.95, 0.75), "uv1_triplanar": true, "uv1_scale": Vector3(20, 20, 20)})
-	for k in 9:
-		var an := TAU * float(k) / 9.0
-		Forme.mi(self, Forme.capsule(0.011, 0.06), succ, Vector3(0.6 + cos(an) * 0.018, 0.865, -0.75 + sin(an) * 0.018), Vector3(sin(an) * 35.0, 0, -cos(an) * 35.0))
+	var vera := Pub.modello_alto("potted_plant_04", 0.17)
+	if vera != null:
+		vera.position = Vector3(0.6, 0.77, -0.75)
+		add_child(vera)
+	else:
+		_succulent()
 	var lamp_n := Node3D.new()
 	lamp_n.position = Vector3(0.62, 0.77, -0.95)
 	add_child(lamp_n)
@@ -507,6 +512,15 @@ func _build_level() -> void:
 		Forme.put(attr, {"dof_blur_far_enabled": true, "dof_blur_far_distance": 1.6, "dof_blur_far_transition": 1.6, "dof_blur_amount": 0.05})
 		cam.attributes = attr
 	cam.look_at(Vector3(0.02, 0.92, -0.62), Vector3.UP)
+
+
+func _succulent() -> void:
+	var pot := Forme.mat("vaso_cotto", "", {"albedo_color": Color(0.7, 0.35, 0.2), "roughness": 0.8})
+	Forme.mi(self, Forme.lathe("vasetto", Forme.pts([[0.0, 0.0], [0.035, 0.0], [0.045, 0.07], [0.05, 0.075], [0.05, 0.085], [0.042, 0.085], [0.042, 0.075], [0.0, 0.075]]), 20), pot, Vector3(0.6, 0.77, -0.75))
+	var succ := Forme.mat("pianta_grassa", "fogliame", {"albedo_color": Color(0.7, 0.95, 0.75), "uv1_triplanar": true, "uv1_scale": Vector3(20, 20, 20)})
+	for k in 9:
+		var an := TAU * float(k) / 9.0
+		Forme.mi(self, Forme.capsule(0.011, 0.06), succ, Vector3(0.6 + cos(an) * 0.018, 0.865, -0.75 + sin(an) * 0.018), Vector3(sin(an) * 35.0, 0, -cos(an) * 35.0))
 
 
 func _after_hud() -> void:
