@@ -6,6 +6,7 @@ extends "res://livello_base.gd"
 # Intanto la mamma chiama (I / O / P), ovviamente.
 
 const Ragazza := preload("res://ragazza.gd")
+const Pub := preload("res://pub_asset.gd")
 const EYE := Vector3(-1.45, 1.24, 0.0)
 const KEYS_QTE := [KEY_W, KEY_A, KEY_S, KEY_D]
 const KEY_NAMES := ["W", "A", "S", "D"]
@@ -197,6 +198,16 @@ func _build_church() -> void:
 	var gold := Forme.mat("oro_chiesa", "", {"albedo_color": Color(0.95, 0.72, 0.32), "metallic": 1.0, "roughness": 0.3})
 	var white := Forme.mat("tovaglia_altare", "lino", {"albedo_color": Color(0.96, 0.94, 0.9)})
 	var stars := Forme.mat("volta_stelle", "cielo_stelle", {"uv1_scale": Vector3(3, 2, 1)})
+	# pavimento, intonaco e pietra veri (Poly Haven, CC0, vedi CREDITI_ASSET.md): se mancano restano quelli di prima
+	var pv := Pub.mat_ph("checkered_pavement_tiles", {"uv1_scale": Vector3(3, 7.5, 1), "albedo_color": Color(1.05, 1.0, 0.95)}, Pub.CC0)
+	if pv != null:
+		floor_m = pv
+	var mu := Pub.mat_ph("white_stucco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.3, 0.3, 0.3), "albedo_color": Color(1.0, 0.92, 0.78)}, Pub.CC0)
+	if mu != null:
+		wall = mu
+	var pi := Pub.mat_ph("marble_01", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.95, 0.92, 0.88)}, Pub.CC0)
+	if pi != null:
+		stone = pi
 	# pavimento a scacchi, tappeto con la bordura d'oro, muri, zoccolo di marmo
 	Forme.mi(self, Forme.plane(12, 30), floor_m, Vector3(0, 0, -6))
 	Forme.mi(self, Forme.rbox(1.4, 0.016, 22, 0.006), red, Vector3(0, 0.008, -3))
