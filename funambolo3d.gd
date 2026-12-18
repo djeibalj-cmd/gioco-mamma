@@ -9,6 +9,7 @@ const WIRE_LEN := 72.0         # metri di cavo
 const SAG := 2.6               # quanto e' "pancia" il cavo a meta'
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
+const Pub := preload("res://pub_asset.gd")
 const EYE_H := 1.68
 const CAM_PITCH := -13.0
 const MAX_LEAN := 0.5          # radianti (~29 gradi): oltre si cade (era 0.56)
@@ -184,6 +185,7 @@ uniform sampler2D rock_n : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D grass_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float sc = 0.16;
 uniform float bright = 1.0;
+uniform vec3 tinta = vec3(1.0, 0.78, 0.6);
 varying vec3 wp;
 varying vec3 wn;
 void vertex() {
@@ -203,7 +205,7 @@ void fragment() {
 	float flatness = smoothstep(0.62, 0.82, wn.y);
 	float snow = smoothstep(6.0, 14.0, wp.y + (rock.r - 0.5) * 8.0) * smoothstep(0.55, 0.8, wn.y);
 	float strata = 0.82 + 0.18 * sin(wp.y * 1.7 + rock.g * 4.0);
-	vec3 c = mix(rock * vec3(1.0, 0.78, 0.6) * 0.85 * strata, grass, flatness * (1.0 - snow) * 0.85);
+	vec3 c = mix(rock * tinta * 0.85 * strata, grass, flatness * (1.0 - snow) * 0.85);
 	c = mix(c, vec3(0.95, 0.96, 1.0), snow);
 	ALBEDO = c * bright;
 	ROUGHNESS = mix(0.92, 0.6, snow);
@@ -218,7 +220,24 @@ void fragment() {
 	m.set_shader_parameter("grass_a", Forme.tex("fogliame_a.jpg"))
 	m.set_shader_parameter("sc", sc)
 	m.set_shader_parameter("bright", bright)
+	# roccia e prato veri (Poly Haven, CC0, vedi CREDITI_ASSET.md): se mancano restano quelli di prima
+	var ra := Pub.tex("rock_face_03_diff_2k.jpg", Pub.CC0)
+	var rn := Pub.tex("rock_face_03_nor_gl_2k.jpg", Pub.CC0)
+	var ga := Pub.tex("rocky_terrain_02_diff_2k.jpg", Pub.CC0)
+	if ra != null and rn != null:
+		m.set_shader_parameter("rock_a", ra)
+		m.set_shader_parameter("rock_n", rn)
+		m.set_shader_parameter("tinta", Vector3(1.0, 0.9, 0.82))
+	if ga != null:
+		m.set_shader_parameter("grass_a", ga)
 	return m
+
+
+func _rock_block_mat() -> Material:
+	var m := Pub.mat_ph("rock_face_03", {"uv1_triplanar": true, "uv1_scale": Vector3(1.2, 1.2, 1.2)}, Pub.CC0)
+	if m != null:
+		return m
+	return Forme.mat("roccia_blocco", "roccia", {"uv1_triplanar": true})
 
 
 func _top_y(m: Array, lx: float, lz: float) -> float:
@@ -251,7 +270,7 @@ func _build_landscape() -> void:
 		var base: Vector3 = p - Vector3(0, 1.25, 0)
 		for sx in [-0.5, 0.5]:
 			Forme.mi(self, Forme.cyl(0.08, 0.1, 1.6, 14), wood, base + Vector3(sx, 0.7, 0), Vector3(0, 0, -sx * 14.0))
-			Forme.mi(self, Forme.rbox(0.4, 0.25, 0.4, 0.06), Forme.mat("roccia_blocco", "roccia", {"uv1_triplanar": true}), base + Vector3(sx * 1.2, 0.05, 0.2))
+			Forme.mi(self, Forme.rbox(0.4, 0.25, 0.4, 0.06), _rock_block_mat(), base + Vector3(sx * 1.2, 0.05, 0.2))
 		Forme.mi(self, Forme.rbox(1.3, 0.12, 0.14, 0.03), wood, base + Vector3(0, 1.3, 0))
 		Forme.mi(self, Forme.cyl(0.09, 0.09, 0.08), steel, base + Vector3(0, 1.25, 0), Vector3(90, 0, 0))
 	# bandierina all'arrivo (traguardo) con cartello
