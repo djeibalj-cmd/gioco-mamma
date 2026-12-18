@@ -18,6 +18,7 @@ const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 const A := preload("res://anatomia.gd")
 const Angelo := preload("res://angelo.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const CORNICI := 7
 const INCASSO := 2.7      # le lastre entrano nella roccia fino in fondo alle conche della parete (niente buchi dietro)
@@ -342,6 +343,11 @@ func _mats() -> void:
 	mats["roccia"] = Forme.mat("cemento_muro_purg", "cemento", cem.merged({"albedo_color": Color(0.9, 0.88, 0.84)}))
 	mats["corpo"] = Forme.mat("cemento_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.78, 0.76, 0.72), "uv1_scale": Vector3(0.33, 0.33, 0.33)}))
 	mats["crollo"] = Forme.mat("cemento_crepato_purg", "cemento", cem.merged({"albedo_color": Color(0.74, 0.66, 0.58), "normal_scale": 2.0}))
+	# cemento a cassaforma vero (Poly Haven, CC0, vedi CREDITI_ASSET.md) per muri e corpi: se manca resta quello di prima
+	var cv := Pub.mat_ph("concrete_wall_008", cem.merged({"albedo_color": Color(0.86, 0.88, 0.98)}), Pub.CC0)
+	if cv != null:
+		mats["roccia"] = cv
+		mats["corpo"] = Pub.mat_ph("concrete_wall_008", cem.merged({"albedo_color": Color(0.74, 0.76, 0.84), "uv1_scale": Vector3(0.33, 0.33, 0.33)}), Pub.CC0)
 	mats["roccia_viva"] = mats["corpo"]
 	mats["crollo_corpo"] = Forme.mat("cemento_crollo_corpo_purg", "cemento", cem.merged({"albedo_color": Color(0.6, 0.52, 0.45)}))
 	mats["ghiaia"] = Forme.mat("ghiaia_frana_purg", "lastre", {"albedo_color": Color(0.8, 0.72, 0.62), "uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "normal_scale": 1.4})
