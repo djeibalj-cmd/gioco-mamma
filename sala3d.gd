@@ -11,6 +11,7 @@ extends RefCounted
 # Coordinate: il giocatore e' seduto con gli occhi in (0, 1.22, 0) e guarda verso -Z.
 
 const Forme := preload("res://forme.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const TABLE_Z := -0.66        # centro del nostro tavolo
 const TABLE_HALF := 0.4
@@ -74,6 +75,15 @@ static func materials() -> void:
 	M["quadro"] = Forme.mat("quadro_ristorante", "quadro_ristorante", {})
 	M["pelle"] = Forme.mat("pelle_clienti", "pelle_umana", {"rim_enabled": true, "rim": 0.3, "subsurf_scatter_enabled": true, "subsurf_scatter_strength": 0.3})
 	M["camicia"] = Forme.mat("camicia_clienti", "camicia", {"uv1_triplanar": true, "uv1_scale": Vector3(3, 3, 3)})
+	# texture CC0 vere (Poly Haven, vedi CREDITI_ASSET.md): se mancano resta la versione di prima
+	_sostituisci("pavimento", Pub.mat_ph("herringbone_parquet", {"uv1_triplanar": true, "uv1_scale": Vector3(0.55, 0.55, 0.55), "albedo_color": Color(0.85, 0.72, 0.6)}, Pub.CC0))
+	_sostituisci("velluto", Pub.mat_ph("velour_velvet", {"uv1_triplanar": true, "uv1_scale": Vector3(2.5, 2.5, 2.5), "albedo_color": Color(0.5, 0.35, 0.32),
+		"rim_enabled": true, "rim": 0.6, "rim_tint": 0.8}, Pub.CC0))
+
+
+static func _sostituisci(k: String, m: Material) -> void:
+	if m != null:
+		M[k] = m
 
 
 # ------------------------------------------------------------ costruzione della sala
@@ -462,6 +472,19 @@ static func _rose(root: Node3D, base: Vector3) -> void:
 
 
 static func _bottle(root: Node3D, base: Vector3) -> void:
+	var vini := Pub.modello("wine_bottles_01")
+	if vini != null:
+		# una sola bottiglia del gruppo, scelta dalla posizione (sempre la stessa)
+		var keep := int(absf(base.x * 7.0 + base.z * 13.0)) % vini.get_child_count()
+		for i in vini.get_child_count():
+			var c := vini.get_child(i) as Node3D
+			if i == keep:
+				c.position = Vector3(0, c.position.y, 0)
+			else:
+				c.queue_free()
+		vini.position = base
+		root.add_child(vini)
+		return
 	var prof := Forme.pts([[0.0, 0.0], [0.037, 0.0], [0.039, 0.01], [0.039, 0.19], [0.03, 0.23], [0.014, 0.26], [0.013, 0.31], [0.016, 0.315], [0.0, 0.316]])
 	Forme.mi(root, Forme.lathe("bottiglia_vino", prof, 24), M["bottiglia"], base)
 	Forme.mi(root, Forme.cyl(0.0395, 0.0395, 0.08, 24), M["etichetta"], base + Vector3(0, 0.1, 0))
@@ -532,6 +555,12 @@ static func _other_table(root: Node3D, info: Dictionary, p: Vector3, rng: Random
 
 
 static func _plant(root: Node3D, p: Vector3, size: float, seed_v: int) -> void:
+	var vera := Pub.modello_alto("potted_plant_01" if seed_v % 2 == 1 and size >= 1.0 else "potted_plant_02", 1.55 * size)
+	if vera != null:
+		vera.position = p
+		vera.rotation.y = float(seed_v) * 0.9
+		root.add_child(vera)
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
 	var pot := Forme.pts([[0.0, 0.0], [0.15, 0.0], [0.17, 0.05], [0.2, 0.4], [0.22, 0.42], [0.22, 0.45], [0.19, 0.45], [0.18, 0.42], [0.0, 0.42]])
