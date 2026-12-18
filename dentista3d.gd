@@ -8,6 +8,7 @@ extends "res://livello_base.gd"
 
 const Ragazza := preload("res://ragazza.gd")
 const Corpo := preload("res://corpo.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const OPEN_SPEED := 0.85        # quanto si apre/chiude la bocca al secondo tenendo W/S
 const DRIFT := 0.13             # la mascella stanca si chiude da sola (al secondo, cresce col tempo)
@@ -257,7 +258,7 @@ func _build_room() -> void:
 	add_child(tl)
 	# mobiletto bianco con lavandino in fondo
 	Forme.mi(self, Forme.rbox(1.8, 0.9, 0.55, 0.03), white, Vector3(0.6, 0.45, -3.85))
-	Forme.mi(self, Forme.rbox(1.85, 0.04, 0.6, 0.01), Forme.mat("piano_marmo", "marmo", {"uv1_triplanar": true}), Vector3(0.6, 0.92, -3.85))
+	Forme.mi(self, Forme.rbox(1.85, 0.04, 0.6, 0.01), _piano_marmo(), Vector3(0.6, 0.92, -3.85))
 
 
 func _build_chair() -> void:
@@ -386,6 +387,14 @@ func _build_tools() -> void:
 		Forme.mi(self, Forme.sphere(0.025, 8), Forme.mat("ruota_carrello", "", {"albedo_color": Color(0.1, 0.1, 0.11), "roughness": 0.5}), cart + Vector3(cos(a) * 0.25, 0.025, sin(a) * 0.25))
 	for k in 5:
 		Forme.mi(self, Forme.cyl(0.004, 0.004, 0.18, 6), steel, cart + Vector3(-0.14 + float(k) * 0.07, 1.02, 0), Vector3(90, -20, 0))
+
+
+func _piano_marmo() -> Material:
+	# marmo bianco vero (ambientCG, CC0, vedi CREDITI_ASSET.md): se manca resta quello di prima
+	var m := Pub.mat_acg("Marble021", {"uv1_triplanar": true, "roughness": 0.2, "roughness_texture": null, "clearcoat_enabled": true}, Pub.CC0)
+	if m != null:
+		return m
+	return Forme.mat("piano_marmo", "marmo", {"uv1_triplanar": true})
 
 
 func _after_hud() -> void:
