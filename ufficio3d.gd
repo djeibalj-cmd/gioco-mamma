@@ -15,6 +15,7 @@ extends RefCounted
 
 const Forme := preload("res://forme.gd")
 const Sala := preload("res://sala3d.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const DESK_Z := -0.66
 const DESK_HALF_Z := 0.4
@@ -67,6 +68,10 @@ static func materials() -> void:
 	M["blu_boccione"] = Forme.mat("boccione", "", {"transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "albedo_color": Color(0.55, 0.75, 0.95, 0.35), "roughness": 0.05, "metallic_specular": 0.7})
 	M["plastica_bianca"] = Forme.mat("plastica_bianca", "", {"albedo_color": Color(0.88, 0.88, 0.86), "roughness": 0.4})
 	M["ceramica"] = Forme.mat("ceramica_ufficio", "", {"albedo_color": Color(0.92, 0.92, 0.9), "roughness": 0.15, "clearcoat_enabled": true, "clearcoat": 0.6})
+	# moquette vera (ambientCG, CC0, vedi CREDITI_ASSET.md): se manca resta quella di prima
+	var mq := Pub.mat_acg("Carpet012", {"uv1_triplanar": true, "uv1_scale": Vector3(0.8, 0.8, 0.8), "albedo_color": Color(1.05, 1.05, 1.08)}, Pub.CC0)
+	if mq != null:
+		M["moquette"] = mq
 
 
 # ------------------------------------------------------------ costruzione
@@ -194,6 +199,11 @@ static func _bookcase(root: Node3D, c: Vector3) -> void:
 			else:
 				# soprammobili: vaso in ceramica e due libri sdraiati
 				Forme.mi(root, Forme.lathe("vaso_libreria", Forme.pts([[0.0, 0.0], [0.05, 0.0], [0.075, 0.08], [0.06, 0.18], [0.035, 0.22], [0.04, 0.24], [0.0, 0.24]]), 24), M["ceramica"], c + Vector3(hx - 0.12, y + 0.03, 0.0))
+				var libri := Pub.modello_alto("book_encyclopedia_set_01", 0.17)
+				if libri != null:
+					libri.position = c + Vector3(hx + 0.17, y + 0.03, 0.0)
+					root.add_child(libri)
+					continue
 				for k in 2:
 					var bc := Forme.mat("libro%d" % k, "", {"albedo_color": [Color(0.5, 0.12, 0.1), Color(0.12, 0.2, 0.35)][k], "roughness": 0.6})
 					Forme.mi(root, Forme.box(0.24, 0.035, 0.17), bc, c + Vector3(hx + 0.12, y + 0.048 + float(k) * 0.036, 0.0), Vector3(0, 8.0 - float(k) * 14.0, 0), Vector3.ONE, false)
@@ -406,13 +416,33 @@ static func _desk(root: Node3D, info: Dictionary) -> void:
 	_carafe(root, Vector3(-0.7, TOP_Y, -0.62))
 	_glass(root, Vector3(-0.58, TOP_Y, -0.72), 0.0)
 	var sp := Vector3(0.83, TOP_Y, -0.43)
+	var grassa := Pub.modello_alto("potted_plant_04", 0.17)
+	if grassa != null:
+		grassa.position = sp
+		root.add_child(grassa)
+	else:
+		_succulent(root, sp)
+	# lampada da scrivania vera (spenta: c'e' il sole); se manca, quella fatta a mano
+	var dl := Vector3(-0.8, TOP_Y, -1.0)
+	var lampada := Pub.modello_alto("desk_lamp_arm_01", 0.5)
+	if lampada != null:
+		lampada.position = dl
+		lampada.rotation_degrees.y = 200.0
+		root.add_child(lampada)
+	else:
+		_desk_lamp(root, dl)
+
+
+static func _succulent(root: Node3D, sp: Vector3) -> void:
 	Forme.mi(root, Forme.cyl(0.04, 0.032, 0.07, 20), M["ceramica"], sp + Vector3(0, 0.035, 0))
 	var green := Forme.mat("grassa", "", {"albedo_color": Color(0.25, 0.42, 0.22), "roughness": 0.5})
 	for i in 7:
 		var a := float(i) * TAU / 7.0
 		Forme.mi(root, Forme.sphere(1.0, 10), green, sp + Vector3(cos(a) * 0.018, 0.085 + float(i % 2) * 0.01, sin(a) * 0.018), Vector3(cos(a) * 35.0, 0, -sin(a) * 35.0), Vector3(0.012, 0.03, 0.012), false)
+
+
+static func _desk_lamp(root: Node3D, dl: Vector3) -> void:
 	# lampada da scrivania in metallo nero sul lato sinistro (spenta: c'e' il sole)
-	var dl := Vector3(-0.8, TOP_Y, -1.0)
 	Forme.mi(root, Forme.cyl(0.07, 0.075, 0.015, 24), M["nero_opaco"], dl + Vector3(0, 0.0075, 0))
 	Forme.mi(root, Forme.cyl(0.008, 0.008, 0.42, 10), M["nero_opaco"], dl + Vector3(0.0, 0.22, 0.0), Vector3(0, 0, -8))
 	Forme.mi(root, Forme.cyl(0.006, 0.006, 0.3, 10), M["nero_opaco"], dl + Vector3(0.12, 0.45, 0.0), Vector3(0, 0, -70))
