@@ -8,6 +8,7 @@ extends RefCounted
 # Coordinate: strada da x = -ROAD_HALF a +ROAD_HALF, corsie a LANES, facciate a x = +/-FACADE_X.
 
 const Forme := preload("res://forme.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const L := 10.0
 const ROAD_HALF := 3.0
@@ -47,6 +48,11 @@ static func materials() -> void:
 	M["targa"] = Forme.mat("targa_marmo", "", {"albedo_color": Color(0.92, 0.9, 0.86), "roughness": 0.35})
 	for i in PLASTER_COLS.size():
 		M["intonaco%d" % i] = Forme.mat("intonaco_strada%d" % i, "intonaco_vecchio", {"uv1_triplanar": true, "uv1_scale": Vector3(0.45, 0.45, 0.45), "albedo_color": PLASTER_COLS[i]})
+	# texture CC0 vere (Poly Haven, vedi CREDITI_ASSET.md): se mancano resta la versione di prima
+	_sostituisci("strada", Pub.mat_ph("square_cobblestone", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.5, 0.5, 0.55)}, Pub.CC0))
+	_sostituisci("marciapiede", Pub.mat_ph("stone_pavers", {"uv1_triplanar": true, "uv1_scale": Vector3(0.6, 0.6, 0.6), "albedo_color": Color(1.2, 1.2, 1.22)}, Pub.CC0))
+	for i in PLASTER_COLS.size():
+		_sostituisci("intonaco%d" % i, Pub.mat_ph("white_stucco", {"uv1_triplanar": true, "uv1_scale": Vector3(0.4, 0.4, 0.4), "albedo_color": PLASTER_COLS[i] * 1.12}, Pub.CC0))
 	for i in CLOTH_COLS.size():
 		M["panno%d" % i] = Forme.mat("panno%d" % i, "lino", {"albedo_color": CLOTH_COLS[i], "cull_mode": BaseMaterial3D.CULL_DISABLED, "uv1_scale": Vector3(2, 2, 2)})
 	# ostacoli
@@ -71,6 +77,11 @@ static func materials() -> void:
 
 
 # ------------------------------------------------------------ un modulo di strada
+
+static func _sostituisci(k: String, m: Material) -> void:
+	if m != null:
+		M[k] = m
+
 
 static func build_module(k: int, quality: int) -> Node3D:
 	materials()
@@ -354,7 +365,13 @@ static func build_obstacle(kind: String, rng: RandomNumberGenerator) -> Node3D:
 					var td: float = t
 					Forme.mi(o, Forme.cyl(0.06, 0.06, 0.05, 12), M["gomma"], Vector3(sd * 0.5, 0.06, td * 0.35), Vector3(0, 0, 90))
 			for i in 3:
-				Forme.mi(o, Forme.sphere(0.28, 12), M["sacco"], Vector3(rng.randf_range(-0.5, 0.5), 0.22, 0.6 + rng.randf() * 0.2), Vector3(0, rng.randf() * 90, 0), Vector3(1.0, 0.8, 0.9))
+				var bag := Pub.modello_alto("trashbag", rng.randf_range(0.42, 0.55))
+				if bag != null:
+					bag.position = Vector3(rng.randf_range(-0.45, 0.45), 0, 0.62 + rng.randf() * 0.15)
+					bag.rotation_degrees.y = rng.randf() * 360.0
+					o.add_child(bag)
+				else:
+					Forme.mi(o, Forme.sphere(0.28, 12), M["sacco"], Vector3(rng.randf_range(-0.5, 0.5), 0.22, 0.6 + rng.randf() * 0.2), Vector3(0, rng.randf() * 90, 0), Vector3(1.0, 0.8, 0.9))
 		"vespa":
 			_scooter(o, rng)
 		"tavolino":
@@ -382,6 +399,11 @@ static func build_obstacle(kind: String, rng: RandomNumberGenerator) -> Node3D:
 				cr.position = p
 				cr.rotation_degrees.y = rng.randf_range(-8, 8)
 				o.add_child(cr)
+				var cassa := Pub.modello_alto("wooden_crate_01", 0.26)
+				if cassa != null:
+					cassa.scale = Vector3(0.92, 1.0, 1.2)
+					cr.add_child(cassa)
+					continue
 				for s in [-1.0, 1.0]:
 					var sd: float = s
 					Forme.mi(cr, Forme.box(0.56, 0.24, 0.02), M["legno"], Vector3(0, 0.13, sd * 0.19))
