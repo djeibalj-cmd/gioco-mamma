@@ -11,6 +11,7 @@ const Arredo := preload("res://arredo3d.gd")
 const Ragazza := preload("res://ragazza.gd")
 const GD := preload("res://giulia_dati.gd")
 const A := preload("res://anatomia.gd")
+const Pub := preload("res://pub_asset.gd")
 
 const MOD_L := 30.0
 const MODULES := 7
@@ -144,8 +145,15 @@ func _build_level() -> void:
 
 func _module(seed_i: int) -> Node3D:
 	var m := Node3D.new()
-	var asphalt := Forme.mat("asfalto", "asfalto", {"uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "roughness": 0.9})
-	var walk := Forme.mat("marciapiede", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5)})
+	var asphalt: Material = Forme.mat("asfalto", "asfalto", {"uv1_triplanar": true, "uv1_scale": Vector3(0.22, 0.22, 0.22), "roughness": 0.9})
+	var walk: Material = Forme.mat("marciapiede", "sampietrini", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5)})
+	# asfalto e sampietrini veri (Poly Haven, CC0, vedi CREDITI_ASSET.md): se mancano restano quelli di prima
+	var av := Pub.mat_ph("asphalt_02", {"uv1_triplanar": true, "uv1_scale": Vector3(0.25, 0.25, 0.25)}, Pub.CC0)
+	if av != null:
+		asphalt = av
+	var sv := Pub.mat_ph("square_cobblestone", {"uv1_triplanar": true, "uv1_scale": Vector3(0.5, 0.5, 0.5), "albedo_color": Color(0.8, 0.8, 0.82)}, Pub.CC0)
+	if sv != null:
+		walk = sv
 	var curb := Forme.mat("cordolo", "lastre", {"uv1_triplanar": true, "albedo_color": Color(0.8, 0.8, 0.78)})
 	var paint := Forme.mat("vernice_strada", "", {"albedo_color": Color(0.95, 0.95, 0.92), "roughness": 0.6})
 	Forme.mi(m, Forme.box(ROAD_W * 2.0, 0.1, MOD_L), asphalt, Vector3(0, -0.05, -MOD_L / 2.0))
