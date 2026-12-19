@@ -2210,7 +2210,7 @@ func _polvere(p: Vector3, size: float) -> void:
 func _scintille(p: Vector3, col: Color, size: float) -> void:
 	var d := CPUParticles3D.new()
 	var m := StandardMaterial3D.new()
-	Forme.put(m, {"albedo_color": col, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+	Forme.put(m, {"albedo_color": col, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 		"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "billboard_mode": BaseMaterial3D.BILLBOARD_PARTICLES, "albedo_texture": Forme.tex("scintilla.png")})
 	var q := QuadMesh.new()
 	q.size = Vector2(0.25, 0.25) * size
@@ -2973,7 +2973,7 @@ func _build_polline() -> void:
 	# polline dorato che galleggia sull'arena
 	var d := CPUParticles3D.new()
 	var m := StandardMaterial3D.new()
-	Forme.put(m, {"albedo_color": Color(1.0, 0.85, 0.5, 0.8), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+	Forme.put(m, {"albedo_color": Color(1.0, 0.85, 0.5, 0.8), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 		"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "billboard_mode": BaseMaterial3D.BILLBOARD_PARTICLES, "albedo_texture": Forme.tex("scintilla.png")})
 	var q := QuadMesh.new()
 	q.size = Vector2(0.09, 0.09)

@@ -200,6 +200,8 @@ const MOOD_COLORS := {
 }
 
 const KEYS := ["I", "O", "P"]   # tasti per rispondere
+# livelli dove 1 / 2 / 3 rispondono all'ALTRA persona (selezionatrice, capo): li' la mamma si risponde solo con I / O / P
+const SENZA_NUMERI := ["colloquio3d", "call3d"]
 
 var level_title := "LIVELLO 1  ·  IL CAMERIERE"   # da impostare prima di add_child
 var notice_y := 300.0                             # altezza degli avvisi al centro (prima di add_child)
@@ -292,6 +294,8 @@ var comandi_grid: Control
 const Scenette := preload("res://scenette.gd")
 var scenetta: Control
 var _lascia_invio := false
+var _mouse_auto := false           # il puntatore l'ha mostrato l'HUD (mouse mosso in un livello col mouse nascosto)
+var _mouse_fermo := 0.0
 const PAD_RISPOSTE := ["X", "Y", "B"]
 const PAD_RISPOSTE2 := ["←", "↑", "→"]
 
@@ -486,9 +490,12 @@ void fragment() {
 		var st := _style(Color(1, 1, 1, 0.07), 14)
 		var p := _panel(card, Vector2(20, 246 + i * 62), Vector2(340, 54), st)
 		var key := _panel(p, Vector2(10, 9), Vector2(36, 36), _style(Color(1, 1, 1, 0.15), 10))
-		var kl := _label(key, KEYS[i], Vector2(0, 4), Vector2(36, 28), 18, Color.WHITE)
+		# sul tastino: "1 I" = si risponde col numero o con la lettera (dove i numeri non servono ad altro)
+		var kt: String = KEYS[i] if _level_scene() in SENZA_NUMERI else "%d %s" % [i + 1, KEYS[i]]
+		var kl := _label(key, kt, Vector2(0, 6), Vector2(36, 28), 18 if kt.length() == 1 else 14, Color.WHITE)
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		key_caps.append([key, kl, KEYS[i], PAD_RISPOSTE[i], Color(1, 1, 1, 0.15)])
+		key_caps.append([key, kl, kt, PAD_RISPOSTE[i], Color(1, 1, 1, 0.15)])
+		_cliccabile(p, [KEY_I, KEY_O, KEY_P][i], true)
 		var al := _label(p, "", Vector2(56, 6), Vector2(276, 44), 16, Color(1, 1, 1, 0.92))
 		al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		answer_panels.append(p)
@@ -526,6 +533,7 @@ void fragment() {
 		var kl := _label(key, str(i + 1), Vector2(0, 3), Vector2(32, 26), 17, Color.WHITE)
 		kl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key_caps.append([key, kl, str(i + 1), PAD_RISPOSTE2[i], Color(0.45, 0.6, 1.0, 0.3)])
+		_cliccabile(p, [KEY_1, KEY_2, KEY_3][i], false)
 		var al := _label(p, "", Vector2(48, 3), Vector2(292, 40), 15, Color(1, 1, 1, 0.92))
 		al.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		answer2_panels.append(p)
@@ -969,6 +977,27 @@ func _layout_intro(body: String, _unused: float) -> void:
 	overlay_mat.set_shader_parameter("size", Vector2(bw, bh))
 
 
+# le risposte si possono anche cliccare col mouse. Nei livelli dove il mouse muove la visuale
+# il puntatore e' catturato e i clic non arrivano qui: li' restano solo i tasti.
+func _cliccabile(p: Panel, key: int, mamma: bool) -> void:
+	p.mouse_filter = Control.MOUSE_FILTER_STOP
+	p.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	p.gui_input.connect(func(ev: InputEvent) -> void:
+		var mb := ev as InputEventMouseButton
+		if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE or overlay.visible:
+			return
+		p.accept_event()
+		if mamma:
+			# solo se c'e' davvero una domanda e le risposte si vedono (nel livello 2 bisogna guardare il telefono)
+			if cur_answers.size() != 3 or not peek:
+				return
+		elif p.modulate.a < 0.9:
+			return
+		_press_key(key))
+
+
 func _level_scene() -> String:
 	var p := get_parent()
 	if p != null and p.scene_file_path != "":
@@ -1101,6 +1130,14 @@ func _overlay_button(txt: String, key: int, primary: bool) -> Button:
 # INIZIA (INVIO, spazio o il bottone) la prima volta: prima la scenetta, poi il livello.
 # Durante la scenetta l'HUD si tiene tutti i tasti; alla fine "preme" INVIO per il livello.
 func _input(event: InputEvent) -> void:
+	# nei livelli col mouse nascosto (non quelli dove il mouse gira la visuale: li' e' catturato)
+	# muovendo il mouse compare il puntatore, cosi' si possono cliccare le risposte alla mamma
+	if event is InputEventMouseMotion and not overlay.visible and not get_tree().paused:
+		if Input.mouse_mode == Input.MOUSE_MODE_HIDDEN and (event as InputEventMouseMotion).relative.length() > 2.0:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			_mouse_auto = true
+		if _mouse_auto:
+			_mouse_fermo = 0.0
 	if scenetta == null:
 		return
 	var ke := event as InputEventKey
@@ -1149,6 +1186,14 @@ func hide_overlay() -> void:
 
 func _process(delta: float) -> void:
 	call_time += delta
+	# puntatore per cliccare le risposte: sparisce dopo 2 secondi di mouse fermo
+	if _mouse_auto and not get_tree().paused:
+		_mouse_fermo += delta
+		if overlay.visible or Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+			_mouse_auto = false
+		elif _mouse_fermo > 2.0:
+			_mouse_auto = false
+			Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 	if overlay != null and overlay.visible:
 		overlay_t += delta
 		if overlay_mood == "win":

@@ -92,6 +92,7 @@ func _build_angel() -> void:
 	var am := StandardMaterial3D.new()
 	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	am.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	am.disable_fog = true   # niente nebbia sui bagliori: col bordo nero facevano un quadrato
 	am.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	am.albedo_texture = Forme.tex("scintilla.png")
 	am.albedo_color = Color(1.0, 0.9, 0.6, 0.7)

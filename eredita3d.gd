@@ -63,6 +63,8 @@ var me_p := Vector2(-4.0, 3.5)
 var me_v := Vector2.ZERO
 var me_dir := Vector2(0, -1)
 var me_item: Dictionary = {}
+var me_mollato: Dictionary = {}    # oggetto appena mollato con E: non si riprende finche' non ti allontani
+var me_mollato_t := 0.0
 var me_stun := 0.0
 var invuln := 0.0
 var dash_t := 0.0
@@ -798,7 +800,10 @@ func _level_key(k: int) -> void:
 		_dash()
 	elif k == KEY_E:
 		if not me_item.is_empty():
-			_drop_item(me_item, me_p + me_dir.normalized() * 0.8)
+			# lo posa davanti e per un attimo non lo riprende (prima cadeva a 0.8 m, dentro PICK_R: lo riprendeva subito)
+			_drop_item(me_item, me_p + me_dir.normalized() * 1.0)
+			me_mollato = me_item
+			me_mollato_t = 1.2
 			me_item = {}
 
 
@@ -895,8 +900,17 @@ func _update_me(delta: float) -> void:
 	if dash_t > 0.0 and zia_state != "stun" and me_p.distance_to(zia_p) < ME_R + ZIA_R + 0.25:
 		_shove_zia()
 	# raccoglie da solo quello che tocca (se ha le mani libere)
+	if me_mollato_t > 0.0:
+		me_mollato_t -= delta
+		# finche' ci resti sopra non lo riprendi: si riprende solo dopo esserti allontanato
+		if not me_mollato.is_empty() and me_p.distance_to(me_mollato["p"]) < PICK_R + 0.2:
+			me_mollato_t = maxf(me_mollato_t, 0.05)
+		if me_mollato_t <= 0.0:
+			me_mollato = {}
 	if me_item.is_empty() and me_stun <= 0.0:
 		for it in items:
+			if is_same(it, me_mollato):
+				continue
 			if it["state"] == "ground" and me_p.distance_to(it["p"]) < PICK_R:
 				_take(it, true)
 				break

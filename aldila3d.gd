@@ -393,7 +393,7 @@ func _build_gates() -> void:
 	for k in 9:
 		Forme.mi(g, Forme.sphere(1.0, 16), puff, Vector3(r.randf_range(-2.4, 2.4), r.randf_range(-0.6, -0.2), r.randf_range(-0.6, 0.8)), Vector3.ZERO, Vector3.ONE * r.randf_range(0.6, 1.1), false)
 	# raggi di luce dietro il cancello
-	var ray := Forme.mat("raggio_paradiso", "", {"albedo_color": Color(1, 0.92, 0.6, 0.08), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD})
+	var ray := Forme.mat("raggio_paradiso", "", {"albedo_color": Color(1, 0.92, 0.6, 0.08), "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "cull_mode": BaseMaterial3D.CULL_DISABLED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true})
 	for k in 7:
 		Forme.mi(g, Forme.quad(0.5, 9.0), ray, Vector3(0, 2.0, -0.6), Vector3(0, 0, -45.0 + float(k) * 15.0), Vector3.ONE, false)
 	gate_l = OmniLight3D.new()

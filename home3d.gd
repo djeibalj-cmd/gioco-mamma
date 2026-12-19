@@ -360,7 +360,7 @@ func _build_characters() -> void:
 	for i in 3:
 		var m := StandardMaterial3D.new()
 		Forme.put(m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
-			"albedo_color": Color(1.0, 0.8, 0.6, 0.0), "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "cull_mode": BaseMaterial3D.CULL_DISABLED})
+			"albedo_color": Color(1.0, 0.8, 0.6, 0.0), "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true, "cull_mode": BaseMaterial3D.CULL_DISABLED})
 		var tm := TorusMesh.new()
 		tm.inner_radius = 0.92
 		tm.outer_radius = 1.0

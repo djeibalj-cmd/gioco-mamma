@@ -142,7 +142,7 @@ func _build_environment() -> void:
 	if QUALITY >= 2:
 		Forme.put(env, {
 			"ssil_enabled": true, "ssil_radius": 2.5, "ssil_intensity": 0.9,
-			"ssr_enabled": true, "ssr_max_steps": 48, "ssr_fade_in": 0.15, "ssr_fade_out": 2.0,
+			# niente ssr: rifletteva il panino sul vassoio (l'utente non lo vuole)
 		})
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -415,11 +415,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		ring.play()
 		gap_timer = 2.4
 	elif state == S.PLAY:
-		if k == KEY_I:
+		if k == KEY_I or k == KEY_1 or k == KEY_KP_1:
 			_answer(0)
-		elif k == KEY_O:
+		elif k == KEY_O or k == KEY_2 or k == KEY_KP_2:
 			_answer(1)
-		elif k == KEY_P:
+		elif k == KEY_P or k == KEY_3 or k == KEY_KP_3:
 			_answer(2)
 	elif state == S.OVER and enter:
 		if won:

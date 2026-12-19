@@ -59,9 +59,10 @@ func update(delta: float, ph: float, run: float, voice: bool, call_time: float) 
 	phone.transform = Transform3D(b, pos)
 	phone.update_screen(delta, true, voice, call_time)
 	# presa come nel livello 2: dita in diagonale che avvolgono il bordo sinistro, pollice a destra
-	var hf := (-x * 0.72 + y * 0.69).normalized()
+	# dita piu' in verticale e la mano piu' dietro: prima le dita uscivano dritte dal bordo come se lo trapassassero
+	var hf := (-x * 0.42 + y * 0.91).normalized()
 	var hb := Basis(hf.cross(n).normalized(), hf, n)
-	var wrist := pos + x * 0.058 - y * 0.082 - n * 0.019
+	var wrist := pos + x * 0.046 - y * 0.088 - n * 0.03
 	hand_r.transform = Transform3D(hb.scaled(Vector3(1.05, 1.05, 1.05)), wrist)
 	_place_between(fore_r, ELBOW_R + Vector3(0, sw * 0.03, sw * 0.04) * run, wrist - hf * 0.03)
 	_place_between(cuff_r, wrist - hf * 0.05, wrist - hf * 0.012)

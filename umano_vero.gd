@@ -124,6 +124,12 @@ static func materiale(n: String) -> StandardMaterial3D:
 		m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 		m.metallic = 1.0
 	m.metallic_specular = 0.4
+	if n == "giulia":
+		# la pelle sembrava cartapesta: rilievi piu' leggeri e un velo di lucido in piu'
+		# (il reticolo su collo e petto lo facevano i riflessi SSR del livello 2, spenti li')
+		m.normal_scale = 0.5
+		m.roughness = 0.82                 # moltiplica la mappa: da ~0.68 a ~0.56
+		m.metallic_specular = 0.5
 	_mat_cache[n] = m
 	return m
 

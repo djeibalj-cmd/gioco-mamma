@@ -265,3 +265,19 @@ Come la bomba, sono pensate come **anteprime di livelli speciali futuri**.
 - Le piante (`Sala._plant`) sono condivise da livelli 2, 4, 5: cambiano tutte insieme.
 - I `.gltf.import` vanno tenuti nel repo con `meshes/generate_lods=false` (con i LOD l'import della pianta non finisce).
 - Nel progetto di prova: mettere `.gdignore` nelle cartelle di prove vecchie (meshy, exp) o l'import resta bloccato.
+
+## Correzioni zip 71 (richieste dell'utente dopo aver provato lo zip 70)
+- Livello 1: vassoio opaco (roughness 0.75, metallic 0.6) e SSR spento in cameriere3d: niente piu' riflesso del panino.
+- Livello 5: tornato il parquet fatto a mano (tolto oak_wood_planks da casa3d.gd).
+- Paradiso (e tutti i bagliori additivi: anime, angeli, fuoco, Lucifero, boss): `disable_fog = true`. Con la nebbia
+  della passata grafica il bordo nero della texture scintilla.png diventava un quadrato colorato.
+- Risposte alla mamma: 1 / 2 / 3 in TUTTI i livelli tranne colloquio3d e call3d (li' i numeri rispondono all'altra
+  persona, vedi hud3d.SENZA_NUMERI). Sul tastino compare "1 I". Le risposte si CLICCANO col mouse (hud3d._cliccabile):
+  nei livelli col mouse nascosto, muovendo il mouse compare il puntatore e sparisce dopo 2 s fermo; nei livelli dove
+  il mouse gira la visuale (catturato) non cambia niente.
+- Zia (eredita3d): con E l'oggetto cadeva a 0.8 m, dentro PICK_R 0.9, e si riprendeva subito. Ora cade a 1 m e non
+  si riprende finche' non ti allontani (me_mollato).
+- Giulia: normal_scale 0.5, roughness x0.82, metallic_specular 0.5 (umano_vero.materiale, solo "giulia"); SSR spento
+  nel livello 2 e ombra della lampada piu' pulita. Provati e scartati: subsurface (sfocava gli occhi), rim (cera).
+- Lucifero: il manico del forcone viene spostato ogni fotogramma per passare dal centro del pugno (_presa_ossa).
+- Livello 3: mano col telefono piu' dietro e piu' verticale (corsa_mani.gd): le dita non escono piu' dal bordo.

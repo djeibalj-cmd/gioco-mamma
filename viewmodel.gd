@@ -50,8 +50,8 @@ func _ready() -> void:
 	var prof := Forme.pts([[0.0, 0.0], [0.19, 0.0], [0.205, 0.004], [0.212, 0.015], [TRAY_R, 0.021], [0.21, 0.022], [0.2, 0.009], [0.19, TRAY_TOP], [0.0, TRAY_TOP]])
 	# acciaio vero CC0 (ambientCG "Metal012", acciaio spazzolato come i vassoi dei locali)
 	var tray_m: Material = steel
-	var alu := Pub.mat_acg("Metal012", {"uv1_triplanar": true, "uv1_scale": Vector3(2.0, 2.0, 2.0), "albedo_color": Color(0.9, 0.9, 0.92),
-		"roughness_texture": null, "roughness": 0.32})   # satinato: lucido a specchio sembrava un disco scuro
+	var alu := Pub.mat_acg("Metal012", {"uv1_triplanar": true, "uv1_scale": Vector3(2.0, 2.0, 2.0), "albedo_color": Color(0.78, 0.78, 0.8),
+		"roughness_texture": null, "roughness": 0.5, "metallic": 0.9})   # acciaio satinato; il riflesso del panino lo faceva l'SSR, spento nel livello 1
 	if alu != null:
 		tray_m = alu
 	Forme.mi(tray_rig, Forme.lathe("vassoio", prof, 64), tray_m)

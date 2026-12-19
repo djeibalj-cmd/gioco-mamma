@@ -104,10 +104,7 @@ static func materials() -> void:
 	M["led_blu"] = Forme.mat("led_telefono", "", {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "albedo_color": Color(0.3, 0.65, 1.0), "emission_enabled": true, "emission": Color(0.3, 0.6, 1.0), "emission_energy_multiplier": 3.0})
 	M["frutta_arancia"] = Forme.mat("arancia", "", {"albedo_color": Color(0.95, 0.5, 0.08), "roughness": 0.55})
 	M["frutta_mela"] = Forme.mat("mela", "", {"albedo_color": Color(0.7, 0.08, 0.06), "roughness": 0.3, "clearcoat_enabled": true, "clearcoat": 0.5})
-	# parquet di rovere vero (Poly Haven, CC0, vedi CREDITI_ASSET.md): se manca resta quello di prima
-	var rv := Pub.mat_ph("oak_wood_planks", {"uv1_triplanar": true, "uv1_scale": Vector3(0.45, 0.45, 0.45), "albedo_color": Color(1.08, 1.02, 0.95)}, Pub.CC0)
-	if rv != null:
-		M["rovere"] = rv
+	# pavimento: l'utente preferisce il parquet fatto a mano di prima (il rovere CC0 e' stato tolto)
 
 
 # ------------------------------------------------------------ pianta per il gioco

@@ -447,6 +447,7 @@ func _base() -> void:
 	var am := StandardMaterial3D.new()
 	am.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	am.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	am.disable_fog = true   # niente nebbia sui bagliori: col bordo nero facevano un quadrato
 	am.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	am.albedo_texture = Forme.tex("scintilla.png")
 	am.vertex_color_use_as_albedo = true

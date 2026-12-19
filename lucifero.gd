@@ -648,6 +648,7 @@ func _build_aura() -> void:
 	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	fm.disable_fog = true   # niente nebbia sui bagliori: col bordo nero facevano un quadrato
 	fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	fm.vertex_color_use_as_albedo = true
 	fm.albedo_texture = gt
@@ -1209,6 +1210,7 @@ var _bn := {}
 var _fork_ax := Vector3.UP
 var fork_mod: Node3D
 var _fork_rest := Transform3D.IDENTITY
+var _presa_ossa: Array[int] = []   # nocche e ultime falangi della mano destra: il loro centro e' dove passa il manico
 var _pelle_fuoco: ShaderMaterial
 var _aura_em: Array = []          # [CPUParticles3D, osso, osso figlio]
 var _aura_braci: CPUParticles3D
@@ -1297,6 +1299,11 @@ func _build_modello() -> void:
 	var xa := (Vector3.RIGHT - ya * ya.x).normalized()
 	var za := xa.cross(ya).normalized()
 	_fork_rest = Transform3D(Basis(xa, ya, za).scaled(Vector3.ONE * k), FORK_BOT_REST)
+	for dn in ["Index", "Middle", "Ring", "Pinky"]:
+		for j in [1, 3]:
+			var bi: int = _bn.get("RightHand%s%d" % [dn, j], -1)
+			if bi >= 0:
+				_presa_ossa.append(bi)
 	# seconda fase: fiamme vere che escono dal corpo (seguono le ossa) e lingue di fuoco sulla pelle
 	_pelle_fuoco = Fuoco.pelle_in_fiamme()
 	mod_mat.next_pass = _pelle_fuoco
@@ -1421,7 +1428,18 @@ func _place_modello() -> void:
 		skel.set_bone_pose_rotation(i, loc.basis.get_rotation_quaternion())
 	_glob = g
 	if fork_mod != null:
-		fork_mod.transform = g[B_RHAND] * _bind[B_RHAND] * _fork_rest
+		var fx: Transform3D = g[B_RHAND] * _bind[B_RHAND] * _fork_rest
+		# il manico deve passare DENTRO il pugno: si sposta di lato finche' l'asse attraversa
+		# il centro della presa (media delle nocche e delle ultime falangi), non piu' accanto alle dita
+		if not _presa_ossa.is_empty():
+			var c := Vector3.ZERO
+			for b in _presa_ossa:
+				c += g[b].origin
+			c /= float(_presa_ossa.size())
+			var ax := fx.basis.y.normalized()
+			var dv := c - fx.origin
+			fx.origin += dv - ax * dv.dot(ax)
+		fork_mod.transform = fx
 	var on := fase2 > 0.3
 	var sg := skel.global_transform
 	for e in _aura_em:

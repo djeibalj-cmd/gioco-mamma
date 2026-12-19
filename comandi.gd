@@ -10,17 +10,17 @@ const WASD := ["W", "A", "S", "D"]
 const FRECCE := ["SX", "SU", "GIU", "DX"]
 
 const TASTI := {
-	"cameriere3d": [["inclini il vassoio", ["A", "D"], ["SX", "DX"]], ["rispondi alla mamma", IOP]],
-	"appuntamento3d": [["tieni premuto: guardi il telefono", ["SPAZIO"]], ["rispondi alla mamma", IOP]],
+	"cameriere3d": [["inclini il vassoio", ["A", "D"], ["SX", "DX"]], ["rispondi alla mamma", IOP, N123]],
+	"appuntamento3d": [["tieni premuto: guardi il telefono", ["SPAZIO"]], ["rispondi alla mamma", IOP, N123]],
 	"fuga3d": [["cambi corsia", ["A", "D"], ["SX", "DX"]], ["salti cassette e transenne", ["SPAZIO"]], ["rispondi alla mamma", IOP, N123]],
 	"colloquio3d": [["tieni premuto: ti asciughi la fronte", ["SPAZIO"]], ["rispondi alla selezionatrice", N123], ["rispondi alla mamma", IOP]],
 	"mamma3d": [["corri", WASD], ["scatto", ["SHIFT"]], ["nasconditi", ["E"]], ["finale segreto", ["T"]], ["rispondi alla mamma", IOP, N123]],
-	"funambolo3d": [["sposti il peso", ["A", "D"], ["SX", "DX"]], ["rispondi alla mamma", IOP]],
+	"funambolo3d": [["sposti il peso", ["A", "D"], ["SX", "DX"]], ["rispondi alla mamma", IOP, N123]],
 	"funerale3d": [["premi il tasto che compare, per trattenerti", WASD], ["rispondi alla mamma (sottovoce)", IOP, N123]],
 	"call3d": [["accendi / spegni il microfono", ["M"]], ["rispondi al capo (microfono ACCESO)", N123], ["rispondi alla mamma (microfono SPENTO)", IOP]],
-	"patente3d": [["sterzi", ["A", "D"], ["SX", "DX"]], ["freni (l'auto accelera da sola)", ["S"], ["SPAZIO"]], ["rispondi alla mamma", IOP]],
+	"patente3d": [["sterzi", ["A", "D"], ["SX", "DX"]], ["freni (l'auto accelera da sola)", ["S"], ["SPAZIO"]], ["rispondi alla mamma", IOP, N123]],
 	"eredita3d": [["corri", WASD, FRECCE], ["spintone: le fa mollare quello che porta", ["SHIFT"]], ["molli l'oggetto", ["E"]], ["rispondi alla mamma", IOP, N123]],
-	"aldila3d": [["mandi l'anima in PARADISO", ["A"]], ["mandi l'anima all'INFERNO", ["D"]], ["rispondi alla mamma", IOP]],
+	"aldila3d": [["mandi l'anima in PARADISO", ["A"]], ["mandi l'anima all'INFERNO", ["D"]], ["rispondi alla mamma", IOP, N123]],
 	"dentista3d": [["apri / chiudi la bocca", ["W", "S"]], ["stringi il bracciolo sul nervo", ["A", "D"]], ["rispondi alla mamma", IOP, N123]],
 	"inferno3d": [["ti sposti mentre cadi", WASD], ["rispondi alla mamma", IOP, N123]],
 	"purgatorio3d": [["cammini", WASD], ["corri", ["SHIFT"]], ["salti", ["SPAZIO"]], ["ti aggrappi al bordo, poi SPAZIO per salire", ["E"]], ["rispondi alla mamma", IOP, N123]],

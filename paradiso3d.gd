@@ -518,7 +518,7 @@ func _anima(parent: Node3D, dn: Vector3, r: float) -> Dictionary:
 	q.size = Vector2(2.2, 2.2)
 	halo.mesh = q
 	var hm := StandardMaterial3D.new()
-	Forme.put(hm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+	Forme.put(hm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 		"billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": Color(1.0, 0.85, 0.5, 0.9), "disable_receive_shadows": true})
 	halo.material_override = hm
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -529,7 +529,7 @@ func _anima(parent: Node3D, dn: Vector3, r: float) -> Dictionary:
 	pq.size = Vector2(0.16, 0.16)
 	pt.mesh = pq
 	var pm := StandardMaterial3D.new()
-	Forme.put(pm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+	Forme.put(pm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 		"billboard_mode": BaseMaterial3D.BILLBOARD_PARTICLES, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": Color(1.0, 0.9, 0.6), "vertex_color_use_as_albedo": true})
 	pt.material_override = pm
 	Forme.put(pt, {"amount": 16, "lifetime": 1.8, "local_coords": true, "emission_shape": CPUParticles3D.EMISSION_SHAPE_SPHERE, "emission_sphere_radius": 0.35,
@@ -1003,7 +1003,7 @@ func _mover(Q: Dictionary, kind: String, w: float, h: float, rad: float, dmg: fl
 		Forme.put(lt, {"light_color": Color(1.0, 0.5, 0.75), "light_energy": 1.6, "omni_range": 4.0})
 		n.add_child(lt)
 		var hm := StandardMaterial3D.new()
-		Forme.put(hm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+		Forme.put(hm, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 			"billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": Color(1.0, 0.5, 0.75, 0.9)})
 		var q := QuadMesh.new()
 		q.size = Vector2(2.6, 2.6)

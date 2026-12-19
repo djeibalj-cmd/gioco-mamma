@@ -170,7 +170,7 @@ void fragment() {
 	dive.visible = false
 	marks = {"dive": dive}
 	timbro_mat = StandardMaterial3D.new()
-	Forme.put(timbro_mat, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD,
+	Forme.put(timbro_mat, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true,
 		"albedo_color": Color(1.0, 0.75, 0.35, 0.75), "cull_mode": BaseMaterial3D.CULL_DISABLED, "no_depth_test": false})
 	front_light = OmniLight3D.new()
 	Forme.put(front_light, {"light_color": Color(1.0, 0.8, 0.6), "light_energy": 0.7, "omni_range": 14.0, "omni_attenuation": 0.8, "shadow_enabled": false})
@@ -1135,7 +1135,7 @@ func _bagliore(size: float, col: Color) -> MeshInstance3D:
 	var q := MeshInstance3D.new()
 	q.mesh = Forme.quad(size, size)
 	var m := StandardMaterial3D.new()
-	Forme.put(m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
+	Forme.put(m, {"shading_mode": BaseMaterial3D.SHADING_MODE_UNSHADED, "blend_mode": BaseMaterial3D.BLEND_MODE_ADD, "disable_fog": true, "transparency": BaseMaterial3D.TRANSPARENCY_ALPHA,
 		"billboard_mode": BaseMaterial3D.BILLBOARD_ENABLED, "albedo_texture": Forme.tex("scintilla.png"), "albedo_color": col, "no_depth_test": false,
 		"cull_mode": BaseMaterial3D.CULL_DISABLED})
 	q.material_override = m

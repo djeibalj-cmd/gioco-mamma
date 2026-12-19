@@ -201,7 +201,7 @@ func _build_environment() -> void:
 	if QUALITY >= 2:
 		Forme.put(env, {
 			"ssil_enabled": true, "ssil_radius": 2.0, "ssil_intensity": 0.9,
-			"ssr_enabled": true, "ssr_max_steps": 48, "ssr_fade_in": 0.15, "ssr_fade_out": 2.0,
+			# niente ssr: sulla pelle di Giulia faceva un reticolo (effetto cartapesta)
 		})
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -217,7 +217,8 @@ func _build_environment() -> void:
 	add_child(main_l)
 	main_l.look_at(Vector3(0.0, 1.15, Sala.GIULIA_Z), Vector3.UP)
 	Forme.put(main_l, {"light_color": Color(1.0, 0.78, 0.55), "light_energy": 1.1, "spot_range": 3.2, "spot_angle": 24.0, "spot_angle_attenuation": 1.6,
-		"shadow_enabled": QUALITY >= 1, "shadow_blur": 2.5, "light_size": 0.25, "light_specular": 0.25, "light_volumetric_fog_energy": 0.25})
+		"shadow_enabled": QUALITY >= 1, "shadow_blur": 1.2, "light_size": 0.06, "shadow_bias": 0.08, "shadow_normal_bias": 2.5,
+		"light_specular": 0.25, "light_volumetric_fog_energy": 0.25})   # ombra piu' pulita: prima faceva un reticolo sulla pelle (sembrava cartapesta)
 	# CONTROLUCE: alle spalle di lei, fredda (luna dalla vetrata), stacca capelli e spalle dal fondo scuro
 	var rim := SpotLight3D.new()
 	rim.position = Vector3(-0.5, 2.1, Sala.GIULIA_Z - 1.1)
@@ -621,11 +622,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		_start_attention(0.0)
 		phase_len = 2.2      # la prima domanda della mamma arriva mentre lei e' distratta
 	elif state == S.PLAY:
-		if k == KEY_I:
+		if k == KEY_I or k == KEY_1 or k == KEY_KP_1:
 			_answer(0)
-		elif k == KEY_O:
+		elif k == KEY_O or k == KEY_2 or k == KEY_KP_2:
 			_answer(1)
-		elif k == KEY_P:
+		elif k == KEY_P or k == KEY_3 or k == KEY_KP_3:
 			_answer(2)
 	elif state == S.OVER and enter and over_t > 0.6:
 		if won:

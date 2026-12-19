@@ -45,7 +45,7 @@ I modelli hanno il file `.import` con i LOD spenti: senza, Godot impiega moltiss
 | 4 | Libri sugli scaffali | Book Encyclopedia Set 01 | Poly Haven | https://polyhaven.com/a/book_encyclopedia_set_01 | CC0 |
 | 4 | Lampada da scrivania | Desk Lamp Arm 01 | Poly Haven | https://polyhaven.com/a/desk_lamp_arm_01 | CC0 |
 | 5 | Divano del soggiorno | Sofa 02 | Poly Haven | https://polyhaven.com/a/sofa_02 | CC0 |
-| 5, 8 | Parquet di rovere | Oak Wood Planks | Poly Haven | https://polyhaven.com/a/oak_wood_planks | CC0 |
+| 8 | Parquet di rovere (nel 5 tolto: l'utente preferisce quello di prima) | Oak Wood Planks | Poly Haven | https://polyhaven.com/a/oak_wood_planks | CC0 |
 | 6 | Pareti di roccia delle montagne | Rock Face 03 | Poly Haven | https://polyhaven.com/a/rock_face_03 | CC0 |
 | 6 | Prato alpino | Rocky Terrain 02 | Poly Haven | https://polyhaven.com/a/rocky_terrain_02 | CC0 |
 | 7 | Pavimento a scacchi della chiesa | Checkered Pavement Tiles | Poly Haven | https://polyhaven.com/a/checkered_pavement_tiles | CC0 |
